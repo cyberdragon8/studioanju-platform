@@ -15,6 +15,28 @@ const todayInBrisbane = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Aust
 const shortDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const longDay = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
+const stepHeading = (page: Page, name: string) => page.getByRole("heading", { level: 2, name: new RegExp(`^${name}`) }).filter(shown);
+
+// The Project Setup Wizard's Fresh path: a client and a project name, then Continue through to Review and Create.
+async function createWithWizard(page: Page, client: string, name: string) {
+  await page.goto("/projects/new");
+  await expect(stepHeading(page, "Start From")).toBeVisible();
+  await button(page, /^Fresh/).click();
+  await button(page, /^Continue/).click();
+  await expect(stepHeading(page, "Client")).toBeVisible();
+  await page.getByLabel("Client Name").filter(shown).fill(client);
+  await button(page, /^Continue/).click();
+  await expect(stepHeading(page, "Project")).toBeVisible();
+  await page.getByLabel("Project Name").filter(shown).fill(name);
+  for (const step of ["Rooms", "Brief and Inspiration", "Team and Client", "Next Step", "Review"]) {
+    await button(page, /^Continue/).click();
+    await expect(stepHeading(page, step)).toBeVisible();
+  }
+  await button(page, /^Create$/).click();
+  await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  return page.url();
+}
+
 test("planning: one Inbox with three tabs, old Mail links redirect, and the Planning group in the menu", async ({ page }) => {
   await signIn(page, people.pm.email);
 
@@ -81,13 +103,8 @@ test("planning: a chosen item gets an order by date, and a delivery after instal
   await button(page, "Add Product").click();
   await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
 
-  // A project with a start and a target completion gets its milestones.
-  await page.goto("/projects/new");
-  const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
-  await create.getByLabel("Project Name").fill(`Planning Check ${run}`);
-  await create.getByRole("button", { name: "Create Project" }).click();
-  await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
-  const projectUrl = page.url();
+  // A project made through the wizard's Fresh path, then given a start and a target completion, gets its milestones.
+  const projectUrl = await createWithWizard(page, `Planning Client ${run}`, `Planning Check ${run}`);
   await page.goto(`${projectUrl}/edit`);
   await settled(page);
   await page.getByLabel("Start Date").filter(shown).fill(today);

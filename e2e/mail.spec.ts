@@ -36,7 +36,7 @@ async function postWebhook(page: Page, event: unknown, id: string) {
 }
 
 async function newProject(page: Page, name: string, address: string) {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(name);
   await create.getByLabel("Site Address").fill(address);

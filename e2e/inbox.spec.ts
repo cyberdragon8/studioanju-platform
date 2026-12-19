@@ -23,7 +23,7 @@ test("inbox: a client comment shows on the bell, in the panel, on the dashboard 
   await expect(panel(page)).toBeHidden();
 
   // A project with a published presentation of one note, shared by a one time link.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Inbox Check");
   await create.getByRole("button", { name: "Create Project" }).click();
