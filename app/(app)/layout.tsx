@@ -40,7 +40,7 @@ async function inboxCount(ctx: StudioContext): Promise<number | null> {
   }
 }
 
-// Unread project mail, for the Mail link. A problem reading it never stops the page from showing.
+// Unread project mail, counted in the Inbox link's number. A problem reading it never stops the page from showing.
 async function mailCount(ctx: StudioContext): Promise<number> {
   try {
     return await unreadMailCount(ctx.studio.id, ctx.user.id, can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team"));
@@ -56,17 +56,17 @@ async function Shell({ children }: { children: ReactNode }) {
   const [unread, mail] = await Promise.all([inboxCount(ctx), can(actor, "projects.manage") ? mailCount(ctx) : 0]);
   const studioItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "Work" },
-    ...(unread !== null ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work" } as const] : []),
+    // One Inbox: what needs you, the activity feed and project email. Its number counts new items and unread email.
+    ...(unread !== null ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work", count: unread + mail } as const] : []),
     ...(can(actor, "projects.manage")
       ? [
-          { href: "/mail", label: "Mail", icon: "mail", group: "Work", count: mail } as const,
           { href: "/leads", label: "Leads", icon: "leads", group: "Work" } as const,
           { href: "/projects", label: "Projects", icon: "projects", group: "Work" } as const,
-          { href: "/tasks", label: "Tasks", icon: "tasks", group: "Work" } as const,
           { href: "/clients", label: "Clients", icon: "clients", group: "Work" } as const,
-          { href: "/calendar", label: "Calendar", icon: "calendar", group: "Work" } as const,
-          { href: "/arriving", label: "Arriving", icon: "arriving", group: "Work" } as const,
-          { href: "/time", label: "My Time", icon: "time", group: "Work" } as const,
+          { href: "/tasks", label: "Tasks", icon: "tasks", group: "Planning" } as const,
+          { href: "/calendar", label: "Calendar", icon: "calendar", group: "Planning" } as const,
+          { href: "/arriving", label: "Arriving", icon: "arriving", group: "Planning" } as const,
+          { href: "/time", label: "My Time", icon: "time", group: "Planning" } as const,
         ]
       : []),
     ...(can(actor, "suppliers.manage")

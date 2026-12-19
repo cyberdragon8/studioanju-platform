@@ -38,6 +38,9 @@ export const roomSlots = pgTable(
     customValues: jsonb("custom_values").$type<Record<string, string | number | boolean>>().notNull().default({}),
     // What it costs to make or assemble one finished item from its components, including GST.
     makingCostCents: integer("making_cost_cents"),
+    // Days the item's order by date has been moved later, because the client approved it after it was due.
+    // Every move is written to the audit log (see lib/planning).
+    orderByShiftDays: integer("order_by_shift_days").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("room_slots_room_idx").on(t.roomId, t.sortOrder)],

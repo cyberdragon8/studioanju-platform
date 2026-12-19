@@ -10,6 +10,7 @@ import { audit } from "@/lib/db/audit";
 import { clients, documents, projects, proposals, rooms } from "@/lib/db/schema";
 import { marginGate } from "@/lib/finance/margin-guard";
 import { jobs } from "@/lib/jobs/start";
+import { ensureProjectSchedule, syncTargetMilestone } from "@/lib/planning/server";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import { getClient, getDocument, getProject, getProposal, getRoom, listRooms } from "@/lib/projects/queries";
 import { signatureLocked } from "@/lib/signatures/queries";
@@ -108,11 +109,25 @@ export async function saveProject(projectId: string | null, input: unknown, marg
       .returning({ id: projects.id });
     if (!updated[0]) return gone("project");
     await log(ctx, "project.updated", "project", projectId);
+    await planFromDates(ctx, projectId, values);
     return { ok: true as const, id: projectId };
   }
   const [row] = await db.insert(projects).values({ studioId: ctx.studio.id, createdBy: ctx.user.id, assignedTo: ctx.user.id, ...values }).returning({ id: projects.id });
   await log(ctx, "project.created", "project", row.id);
+  await planFromDates(ctx, row.id, values);
   return { ok: true as const, id: row.id };
+}
+
+// A project with a start and a target completion gets its phase dates and its Installation and Target Completion
+// milestones (see lib/planning). It never makes them twice. A problem here never undoes the save.
+async function planFromDates(ctx: StudioContext, projectId: string, values: { startDate?: string | null; targetDate?: string | null }) {
+  if (!values.startDate || !values.targetDate) return;
+  try {
+    await ensureProjectSchedule(ctx.studio.id, projectId, { userId: ctx.user.id, userName: ctx.user.name });
+    await syncTargetMilestone(ctx.studio.id, projectId, values.targetDate, { id: ctx.user.id, name: ctx.user.name });
+  } catch (error) {
+    console.error("Planning the project from its dates failed", error instanceof Error ? error.message : error);
+  }
 }
 
 export async function setStage(projectId: string, stage: unknown) {

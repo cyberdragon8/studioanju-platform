@@ -1,6 +1,7 @@
 import { ChartGantt, Columns3, List } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OrderByPanel } from "@/components/planning/order-by-panel";
 import { SectionHeader } from "@/components/shell/page-header";
 import { TaskBoard } from "@/components/tasks/board-view";
 import { TaskListView } from "@/components/tasks/list-view";
@@ -69,7 +70,9 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/pr
         {view === "timeline" ? <TaskTimeline projectId={project.id} tasks={tasks} phases={phases} milestones={milestones} today={today} /> : null}
       </div>
 
-      <Panel className="mt-10" title="Phases" description="Each stage of the project is a phase, and you can add your own, such as Defects or Styling Day. Planned dates are optional and draw the phase on the Timeline." flush>
+      <OrderByPanel studioId={ctx.studio.id} projectId={project.id} today={today} className="mt-10" />
+
+      <Panel className="mt-6" title="Phases" description="Each stage of the project is a phase, and you can add your own, such as Defects or Styling Day. Planned dates are optional and draw the phase on the Timeline." flush>
         <PhasesPanel projectId={project.id} phases={phases} taskCounts={taskCounts} />
       </Panel>
 

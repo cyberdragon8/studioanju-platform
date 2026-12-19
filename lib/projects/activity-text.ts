@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { stageLabel } from "@/lib/validation/projects";
 
 // Turns audit log entries into plain sentences for a project's activity timeline. Pure, so it can be tested.
@@ -430,6 +431,30 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
       text = `${who} finished a task${str(meta.title) ? `: ${str(meta.title)}` : ""}`;
       to(`${base}/tasks`, "View Tasks");
       break;
+    case "planning.schedule_created": {
+      const parts = [num(meta.phases) ? plural(num(meta.phases)!, "phase", "phases") + " dated" : null, Array.isArray(meta.milestones) && meta.milestones.length ? "the Installation and Target Completion milestones added" : null].filter(Boolean).join(" and ");
+      text = `The schedule was planned from the project's dates${parts ? `: ${parts}` : ""}${str(meta.installation) ? `. Installation ${formatDate(str(meta.installation))}` : ""}`;
+      to(`${base}/tasks?view=timeline`, "View Timeline");
+      break;
+    }
+    case "planning.deliveries_estimated": {
+      const supplier = str(meta.requestId) ? (ctx.labels[str(meta.requestId)!] ?? null) : null;
+      text = `${entry.actor ? who : "Studio Anju"} set the expected delivery of ${plural(num(meta.lines) ?? 0, "item", "items")}${supplier ? ` from ${supplier}` : ""} to ${formatDate(str(meta.date))}, from the lead time`;
+      link = costLink(`${base}/orders/${str(meta.requestId) ?? ""}`, "View Order");
+      break;
+    }
+    case "planning.delivery_date_updated": {
+      const supplier = str(meta.requestId) ? (ctx.labels[str(meta.requestId)!] ?? null) : null;
+      text = `${who} moved the expected delivery of ${plural(num(meta.lines) ?? 0, "item", "items")}${supplier ? ` from ${supplier}` : ""} to ${formatDate(str(meta.date))}${meta.atRisk ? ". It now arrives after installation" : ""}`;
+      link = costLink(`${base}/orders/${str(meta.requestId) ?? ""}`, "View Order");
+      break;
+    }
+    case "planning.approval_late": {
+      const days = num(meta.days) ?? 0;
+      text = `The client approved ${str(meta.item) ?? "an item"} ${plural(days, "day", "days")} late, so its order by date moved to ${formatDate(str(meta.orderBy))}${num(meta.lines) ? " and its expected delivery moved too" : ""}${meta.atRisk ? ". Installation is now at risk" : ""}`;
+      to(`${base}/tasks#order-by`, "View Order By Dates");
+      break;
+    }
     default:
       text = `${who} made a change: ${humanise(entry.action)}`;
   }

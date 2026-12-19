@@ -16,8 +16,10 @@ import { nextPoNumber, standardDraft, stripQuotedReply, type DraftLine } from "@
 import { renderPurchaseOrder } from "@/lib/orders/po-pdf";
 import { getRequest, selectedBySupplier } from "@/lib/orders/queries";
 import { orderPaymentProblem } from "@/lib/orders/supplier-payments";
+import { applyDeliveryDate, estimateOrderDeliveries } from "@/lib/planning/server";
 import { getProject } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
+import { brisbaneDate } from "@/lib/weekly/week";
 import { lineStatusSchema, pastedReplySchema, requestEmailSchema, startRequestSchema } from "@/lib/validation/orders";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
@@ -128,6 +130,9 @@ export async function sendRequest(requestId: string, input: unknown) {
   await db.update(supplierRequests).set({ ...email, status: "sent", sentAt: new Date(), updatedAt: new Date() }).where(eq(supplierRequests.id, requestId));
   if (request.kind === "order") await db.update(supplierRequestLines).set({ status: "ordered" }).where(and(eq(supplierRequestLines.studioId, ctx.studio.id), eq(supplierRequestLines.requestId, requestId)));
   await log(ctx, "order.request_sent", requestId, { kind: request.kind, to: email.toEmail });
+  // Each line expects delivery a lead time after today, so it shows on the Calendar and Arriving and is checked
+  // against installation. A problem here never undoes the order.
+  if (request.kind === "order") await estimateOrderDeliveries(ctx.studio.id, requestId, ctx.user.id, brisbaneDate(new Date())).catch((error) => console.error("Estimating deliveries failed", error instanceof Error ? error.message : error));
   if (request.kind === "order") await advanceStage(ctx.studio.id, request.projectId, "ordering", { userId: ctx.user.id, reason: "order_sent" });
   return { ok: true as const, repliesTracked };
 }
@@ -176,4 +181,24 @@ export async function deleteDraftRequest(requestId: string) {
   if (s.request.status !== "draft") return fail("Only a draft can be deleted. Sent requests are kept as a record.");
   await db.delete(supplierRequests).where(eq(supplierRequests.id, requestId));
   return { ok: true as const, projectId: s.request.projectId };
+}
+
+const isoDay = z.iso.date("Choose a date");
+
+/**
+ * Sets the expected delivery of every item still to come on an order, from a supplier's reply or by hand, then
+ * checks it against installation again. The change is kept in each line's delivery history and the project's activity.
+ */
+export async function updateDeliveryFromReply(requestId: string, input: { date: unknown; messageId?: unknown }) {
+  const date = isoDay.safeParse(input.date);
+  if (!date.success) return fail("Choose a date.");
+  const s = await scope(requestId);
+  if (!s) return missing;
+  if (s.request.kind !== "order" || s.request.status === "draft") return fail("Only an order that has been sent has delivery dates.");
+  const message = typeof input.messageId === "string" ? s.messages.find((m) => m.id === input.messageId && m.direction === "in") : null;
+  const reason = message ? `From the supplier's reply of ${formatTimestamp(message.createdAt)}` : "Updated by hand";
+  const result = await applyDeliveryDate({ studioId: s.ctx.studio.id, user: { id: s.ctx.user.id, name: s.ctx.user.name }, requestId, date: date.data, reason, today: brisbaneDate(new Date()) });
+  if (!result) return missing;
+  if (!result.lines) return fail("Nothing on this order is still to come, or it already has that date.");
+  return { ok: true as const, lines: result.lines, risk: result.risks[0]?.text ?? null };
 }

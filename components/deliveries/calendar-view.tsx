@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, Pill } from "@/components/ui/panel";
 import { byDay, dayLabel, entryAccent, entryTypeLabels, entryTypes, eventStatusLabels, filterEntries, monthGrid, monthLabel, monthRange, shiftMonthKey, windowText, type CalendarEntry } from "@/lib/deliveries/calendar";
-import { calendarSoft, calendarSolid } from "@/lib/ui/accents";
+import { accentText, calendarSoft, calendarSolid } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 
 // The month grid and the agenda list, shared by the studio calendar and each project's Calendar tab. Rendered on
@@ -153,7 +153,7 @@ function MonthGrid({ month, entries, today, agendaHref }: { month: string; entri
                             title={`${entryTypeLabels[e.type]}: ${e.title}, ${e.projectName}`}
                             className={cn("block truncate rounded-md px-1.5 py-1 text-xs font-medium leading-tight transition-opacity hover:opacity-80 pointer-coarse:py-3.5", e.late ? "bg-destructive/10 text-destructive" : calendarSoft[entryAccent[e.type]], e.status === "cancelled" && "line-through opacity-60")}
                           >
-                            {e.late ? "Late: " : e.startTime ? `${windowText(e.startTime, null).replace("From ", "")} ` : ""}
+                            {e.late ? "Late: " : e.atRisk ? "At Risk: " : e.startTime ? `${windowText(e.startTime, null).replace("From ", "")} ` : ""}
                             {e.title}
                           </Link>
                         </li>
@@ -186,6 +186,7 @@ export function EntryRow({ entry, showProject }: { entry: CalendarEntry; showPro
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <Pill tone={entryAccent[entry.type]}>{entryTypeLabels[entry.type]}</Pill>
           {entry.late ? <Pill tone="warn">Late</Pill> : null}
+          {entry.atRisk ? <span className={cn("text-[13px] font-medium", accentText.clay)}>At Risk</span> : null}
           {entry.status && entry.status !== "planned" ? <Pill tone={entry.status === "done" ? "good" : entry.status === "cancelled" ? "neutral" : "ink"}>{eventStatusLabels[entry.status]}</Pill> : null}
           <span className="text-[13px] text-muted-foreground tabular-nums">{windowText(entry.startTime, entry.endTime)}</span>
         </div>

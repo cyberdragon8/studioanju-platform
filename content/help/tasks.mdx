@@ -107,12 +107,22 @@ At the top of the Tasks page, **Needs Attention** gathers what should not wait. 
 
 <KeyFacts items={[
   { label: "Overdue", value: "Open tasks past their due date" },
+  { label: "At Risk", value: "Goods that will arrive after the project's installation day" },
   { label: "Due Today", value: "Open tasks due today" },
+  { label: "To Order", value: "Chosen items to order within 7 days, or already past their order by date" },
   { label: "Client Approval", value: "A presentation the client has had for more than 3 days with items unanswered" },
   { label: "Waiting on a Supplier", value: "An order or stock check sent more than 3 days ago with no reply, and Waiting tasks linked to an order line" },
 ]} />
 
 A studio admin sees the whole studio. A designer sees their own tasks and the projects they run.
+
+Overdue tasks and items marked **At Risk** also show in **Needs You** in the [Inbox](/help/inbox).
+
+## Milestones and Order By Dates
+
+A project with a start date and a target completion date gets two milestones on its Tasks tab: **Installation** and **Target Completion**. They are tasks with a date, so they show on the list, the Timeline and the Calendar. Move the Installation milestone if installation moves. Target Completion follows the target date on the project's details.
+
+Under the tasks, **Order By Dates** lists every chosen item that has not been ordered yet, with the last day to order it. See [Planning and Deadlines](/help/planning-and-deadlines).
 
 ## Studio Tasks
 

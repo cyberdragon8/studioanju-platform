@@ -58,6 +58,7 @@ Every document in this folder, with one line each. Start with the Overview group
 | [Live Presenting](features/live-presenting.md) | Presenting while clients follow on their own devices |
 | [E-Signature](features/e-signature.md) | Sending a document to sign |
 | [Ordering](features/ordering.md) | Availability checks, purchase orders and supplier replies |
+| [Planning and Deadlines](features/planning.md) | Milestones, order by dates, expected deliveries and At Risk |
 | [Invoices and Bills](features/invoices-and-bills.md) | Client invoices, supplier bills and payments through Xero |
 | [Card Payments](features/card-payments.md) | Clients paying an invoice by card |
 | [Finance](features/finance.md) | Project profit and loss, GST and BAS guide, ageing and payments |

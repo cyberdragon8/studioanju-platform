@@ -40,6 +40,7 @@ In the diagrams, a line label is the foreign key column on the child. The `studi
 | [Site Visits](#site-visits) | `site_visits`, `site_visit_items` |
 | [Finishes and Samples](#finishes-and-samples) | `finishes`, `project_finishes`, `sample_requests` |
 | [Security and Audit](#security-and-audit) | `sign_in_events`, `rate_limits`, `audit_log`, `support_requests` |
+| [Planning](#planning) | `planning_settings`, with `project_tasks.milestone` and `room_slots.order_by_shift_days` |
 
 ## Identity and Studios
 
@@ -645,6 +646,7 @@ A slot is one thing a room needs, such as "Sofa" or "Pendant Light". Options are
 | `sell_override_cents` | integer |  | Optional. An exact client price for one of this item, including GST. Overrides the project's pricing when set. |
 | `notes` | text |  | Optional. |
 | `sort_order` | integer |  |  |
+| `order_by_shift_days` | integer |  | Default 0. Days a late client approval has moved the item's order by date later. Each move is in `audit_log` as `planning.approval_late`. |
 | `created_at` | timestamptz |  |  |
 
 ### slot_options
@@ -1680,6 +1682,27 @@ Requests sent from the Contact Support screen. Always saved, and emailed when `S
 | `page_url` | text |  | Optional. |
 | `status` | text |  |  |
 | `created_at` | timestamptz |  |  |
+
+## Planning
+
+The dates that join a project up: its Installation and Target Completion milestones, each chosen item's order by date and each order line's expected delivery. Order by dates are worked out, not stored: the installation day less the supplier's lead time (or the studio default), plus `room_slots.order_by_shift_days`. Expected deliveries live in `line_deliveries.expected_delivery_date`, with each change in `line_eta_changes`. See `lib/planning/`.
+
+Schema: `lib/db/schema/tasks.ts`, `lib/db/schema/assistants.ts`, `lib/db/schema/selection.ts`.
+
+### planning_settings
+
+The studio's planning defaults. One row per studio, made the first time it is saved.
+
+| Column | Type | Key | Notes |
+|---|---|---|---|
+| `studio_id` | uuid | PK, FK to `studios.id` | On delete: cascade. |
+| `default_lead_time_days` | integer |  | Default 56. Used for an item whose supplier has no lead time. |
+| `updated_by` | text | FK to `users.id` | Optional. On delete: set null. |
+| `updated_at` | timestamptz |  |  |
+
+### project_tasks.milestone
+
+`project_tasks.milestone` is `installation`, `target_completion` or empty. A unique index on `(project_id, milestone)` keeps at most one of each per project, so making the milestones again never adds a second.
 
 ## Migrations
 

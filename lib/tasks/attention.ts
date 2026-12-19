@@ -4,13 +4,14 @@ import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { presentationDecisions, presentationSections, presentations, projects, projectTasks, roomSlots, slotOptions, supplierRequests, suppliers, taskLinks, users } from "@/lib/db/schema";
+import { planningAttention } from "@/lib/planning/server";
 import { tallyApprovals } from "@/lib/projects/next-step";
 import { brisbaneDate, daysBetween, daysSinceDate } from "@/lib/weekly/week";
 import { attentionOrder, type AttentionItem } from "./attention-items";
 import { canUseTasks } from "./permissions";
 
 // The daily Needs Attention list: overdue tasks, tasks due today, client approvals that have waited too long,
-// and things waiting on suppliers. Built from records that already exist. Every query filters on the studio.
+// things waiting on suppliers, goods at risk of arriving after installation and items to order soon. Built from records that already exist. Every query filters on the studio.
 // A studio admin sees the whole studio. A designer sees their own tasks and the projects they run.
 
 export type AttentionOptions = { now?: Date; /** Days a client can sit on a presentation before it is listed. */ approvalDays?: number; /** Days a supplier can leave a request unanswered before it is listed. */ supplierDays?: number; limit?: number };
@@ -113,5 +114,7 @@ export async function needsAttention(ctx: StudioContext, options: AttentionOptio
       return { id: `waiting:${t.id}`, kind: "supplier", title: t.title, detail: `Waiting on the supplier for ${t.label}.`, projectName: t.projectName, href: `/projects/${t.projectId}/tasks/${t.id}`, days };
     }),
   ];
+  // Goods that will arrive after installation, and items to order soon, from lib/planning.
+  items.push(...(await planningAttention(ctx, now)));
   return attentionOrder(items).slice(0, options.limit ?? 100);
 }

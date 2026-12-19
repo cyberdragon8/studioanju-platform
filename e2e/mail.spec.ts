@@ -137,8 +137,8 @@ test("mail: templated supplier email, threaded reply, AI draft approved and sent
   await page.reload();
   await expect(page.getByRole("list", { name: "Messages" }).filter(shown).getByText("Delivered", { exact: true }).first()).toBeVisible();
 
-  // The conversation is listed under Mail with the project code, and the internal note is never sent.
-  await page.goto("/mail?view=all");
+  // The conversation is listed in the Email tab of the Inbox with the project code, and the internal note is never sent.
+  await page.goto("/inbox/email?view=all");
   await expect(page.getByRole("list", { name: "Conversations" }).filter(shown)).toContainText(code);
   await page.goto(`${projectUrl}/mail?view=all`);
   await page.getByRole("list", { name: "Conversations" }).filter(shown).getByRole("link").first().click();
@@ -162,7 +162,9 @@ test("mail: an unknown sender lands in Needs Sorting and is filed to a project",
   // Mail to an address no studio uses is ignored.
   expect(await postWebhook(page, { ...event, data: { ...event.data, email_id: `e2e-mail-stray-${run}`, to: ["nobody-here@mail.studioanju.test"] } }, `msg-mail-5-${run}`)).toEqual({ ignored: true });
 
+  // An old Mail address still opens the same view, now in the Email tab of the Inbox.
   await page.goto("/mail?view=sorting");
+  await page.waitForURL(/\/inbox\/email\?view=sorting$/);
   const list = page.getByRole("list", { name: "Conversations" }).filter(shown);
   await list.getByRole("link", { name: new RegExp(`Cushions for ${name}`) }).click();
   // The list beside it is the "Needs Sorting conversations" region, so wait for the conversation itself to open
@@ -185,7 +187,7 @@ test("mail: a trade contact is added to a project and emailed", async ({ page })
   await signIn(page, people.pm.email);
   const projectUrl = await newProject(page, `Trade Mail ${run}`, "3 Placeholder Street, Brisbane");
 
-  await page.goto("/mail/contacts");
+  await page.goto("/inbox/email/contacts");
   await settled(page);
   const add = form(page, "Add a trade contact");
   await add.getByLabel("Name", { exact: true }).fill(`Quinn Harlow ${run}`);

@@ -22,6 +22,7 @@ import { timingLabel, type EnquiryTiming } from "@/lib/validation/enquiry";
 import { metresToMm, percentToBps } from "@/lib/validation/projects";
 import type { SetupRow } from "./queries";
 import type { SetupData } from "./wizard";
+import { ensureProjectSchedule } from "@/lib/planning/server";
 
 // Create: turns a finished wizard into the client, the project, its rooms and the rest, in one database batch.
 // Every record gets an id worked out from the setup's id and every insert skips a record already there, so a
@@ -287,6 +288,14 @@ export async function createFromSetup(ctx: StudioContext, setup: SetupRow, data:
     await log("setup.completed", "project", ids.project, { setupId: setup.id, leadId: lead?.id ?? null, via: lead ? (startNow ? "lead_started" : "lead_proposal_first") : "fresh" });
     if (portal === "invited") await emailPortalWelcome({ studioId, to: inviteEmail, name: lead?.contactName || clientName, studioName: ctx.studio.name, projectNames: [name] });
     if (board) await syncNewBoard(studioId, board.id);
+  }
+  // Phases and the Installation and Target Completion milestones (see lib/planning). A lead started for work agreed
+  // offline is dated like a signed agreement; otherwise this waits until the project has a start date. Safe to repeat,
+  // and a problem here never undoes the project.
+  try {
+    await ensureProjectSchedule(studioId, ids.project, { userId: ctx.user.id, userName: ctx.user.name, fillDates: created && Boolean(lead) && startNow });
+  } catch (error) {
+    console.error("Planning the new project failed", error instanceof Error ? error.message : error);
   }
   return { projectId: ids.project, projectName: name, created, portal, leadId: lead?.id ?? null, proposalFirst: Boolean(lead) && !startNow };
 }

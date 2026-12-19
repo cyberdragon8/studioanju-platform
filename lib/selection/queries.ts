@@ -57,6 +57,8 @@ export type ScheduleSlot = {
   makingCostCents: number | null;
   // What components and making add to the cost of one finished item, including GST.
   buildUpCents: number;
+  // Days a late client approval has moved the item's order by date (see lib/planning).
+  orderByShiftDays?: number;
 };
 export type ScheduleRoom = { id: string; name: string; budgetCents: number | null; lengthMm: number | null; widthMm: number | null; slots: ScheduleSlot[]; totals: Totals };
 
@@ -167,6 +169,7 @@ export async function loadSchedule(studioId: string, projectId: string, policyOv
           components,
           makingCostCents: slot.makingCostCents,
           buildUpCents,
+          orderByShiftDays: slot.orderByShiftDays,
         };
       });
     return { id: room.id, name: room.name, budgetCents: room.budgetCents, lengthMm: room.lengthMm, widthMm: room.widthMm, slots, totals };

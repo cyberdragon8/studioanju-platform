@@ -4,6 +4,7 @@ import { DeliverySummary } from "@/components/deliveries/overview-summary";
 import { HelpTip } from "@/components/help-tip";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
+import { PlanningStatus } from "@/components/planning/planning-status";
 import { NextStepCard } from "@/components/projects/next-step-card";
 import { SetupChecklist } from "@/components/projects/setup-checklist";
 import { StageSelect } from "@/components/projects/stage-select";
@@ -95,6 +96,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
       <Panel className="rise">
         <StageSelect key={project.stage} projectId={project.id} stage={project.stage} dates={dates} />
       </Panel>
+      <PlanningStatus studioId={ctx.studio.id} projectId={project.id} className="mt-4" />
 
       {step ? <NextStepCard step={step} /> : null}
       {checklist && !checklist.allDone ? <SetupChecklist projectId={project.id} items={checklist.items} done={checklist.done} /> : null}

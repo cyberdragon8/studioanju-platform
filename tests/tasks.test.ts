@@ -659,6 +659,6 @@ describe("needs attention", () => {
   });
 
   it("counts each kind", () => {
-    expect(attentionCounts([item("a", "overdue", 1), item("b", "overdue", 2), item("c", "supplier", 3)])).toEqual({ overdue: 2, today: 0, approval: 0, supplier: 1 });
+    expect(attentionCounts([item("a", "overdue", 1), item("b", "overdue", 2), item("c", "supplier", 3)])).toEqual({ overdue: 2, at_risk: 0, today: 0, order_by: 0, approval: 0, supplier: 1 });
   });
 });

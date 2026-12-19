@@ -507,7 +507,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       detail: `${m.subject}: "${oneLine(m.body, 100)}"`,
       projectName: m.projectName ?? (m.needsSorting ? "Needs Sorting" : "No Project"),
       at: m.at.toISOString(),
-      href: m.projectId ? `/projects/${m.projectId}/mail?thread=${m.threadId}` : `/mail?view=${m.needsSorting ? "sorting" : "all"}&thread=${m.threadId}`,
+      href: m.projectId ? `/projects/${m.projectId}/mail?thread=${m.threadId}` : `/inbox/email?view=${m.needsSorting ? "sorting" : "all"}&thread=${m.threadId}`,
     })),
     ...billRows.map((b) => ({
       id: `bill:${b.id}`,

@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useId, useState } from "react";
-import { searchMailSuggestions } from "@/app/(app)/mail/actions";
+import { searchMailSuggestions } from "@/app/(app)/inbox/email/actions";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { PendingLine, PendingNote, useFilterNavigation } from "@/components/ui/filter-navigation";
 import { kindLabels, mailKinds } from "@/lib/mail/labels";

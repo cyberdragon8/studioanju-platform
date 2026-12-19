@@ -35,7 +35,10 @@ flowchart TD
 |---|---|---|
 | `/dashboard` | Studio dashboard | Studio admin, designer |
 | `/dashboard` | Client home, the same component as `/portal` | Client |
-| `/inbox` | Inbox. `?type=` filters by kind, `?project=` by project name | Studio admin, designer |
+| `/inbox` | Inbox, Needs You tab: replies, drafts to approve, client decisions, enquiries, supplier answers, overdue tasks and At Risk deliveries, urgent first. An old `?type=` or `?project=` address redirects to Activity | Studio admin, designer |
+| `/inbox/activity` | Inbox, Activity tab: the full feed. `?type=` filters by kind, `?project=` by project name | Studio admin, designer |
+| `/inbox/email` | Inbox, Email tab: project email, as Mail was. `/mail` and every `/mail/...` address redirect here in `proxy.ts`, keeping the query | Studio admin, designer |
+| `/inbox/email/contacts` | Trade Contacts | Studio admin, designer |
 | Every signed in page | Inbox bell in the side menu or top bar | Studio admin, designer |
 
 On the app host, `/` redirects to `/dashboard` in `proxy.ts`.
@@ -45,7 +48,12 @@ On the app host, `/` redirects to `/dashboard` in `proxy.ts`.
 | File | Role |
 |---|---|
 | `app/(app)/dashboard/page.tsx` | Dashboard, with the client branch |
-| `app/(app)/inbox/page.tsx` | Inbox page |
+| `app/(app)/inbox/page.tsx` | Needs You tab |
+| `app/(app)/inbox/activity/page.tsx` | Activity tab |
+| `app/(app)/inbox/email/page.tsx`, `app/(app)/inbox/email/actions.ts` | Email tab and its actions (formerly under `app/(app)/mail`) |
+| `lib/inbox/needs-you.ts` | `buildNeedsYou`: which items wait on someone, urgent first then newest |
+| `lib/inbox/redirects.ts` | `inboxPathForMail`, the tabs |
+| `components/inbox/inbox-tabs.tsx` | The three tabs, with arrow key movement |
 | `app/(app)/inbox/actions.ts` | `latestInbox` (for the bell) and `markInboxSeen` |
 | `app/(app)/layout.tsx` | Builds the menu and reads the unread count for the bell |
 | `lib/inbox/feed.ts` | `inboxFeed`, `hasInbox`, `setInboxSeen` |

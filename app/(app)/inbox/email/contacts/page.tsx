@@ -23,8 +23,8 @@ export default async function TradeContactsPage() {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Mail", href: "/mail" }, { label: "Trade Contacts" }]} />
-      <PageHeader title="Trade Contacts" intro="Builders, electricians, painters and everyone else on site. Add them here, put them on projects, and email them from Mail." route="/mail/contacts" />
+      <Breadcrumbs items={[{ label: "Inbox", href: "/inbox" }, { label: "Email", href: "/inbox/email" }, { label: "Trade Contacts" }]} />
+      <PageHeader title="Trade Contacts" intro="Builders, electricians, painters and everyone else on site. Add them here, put them on projects, and email them from the Email tab of the Inbox." route="/inbox/email/contacts" />
 
       <div className="grid gap-8">
         <Panel className="rise" title="Add a Trade Contact" description="Once they are on a project, their emails file there on their own.">

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Camera, CornerDownLeft, FolderKanban, Inbox, Monitor, Moon, Plus, Search, Sofa, Sparkles, Sun, Truck, UserRound, Wand2, type LucideIcon } from "lucide-react";
+import { AtSign, BookOpen, Camera, CornerDownLeft, FolderKanban, Inbox, Monitor, Moon, PenLine, Plus, Search, Sofa, Sparkles, Sun, Truck, UserRound, Wand2, type LucideIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -185,7 +185,10 @@ export function CommandPalette() {
       projectId
         ? { id: "new-render", group: "Actions", label: "New Render", detail: "For this project", icon: Camera, href: `/projects/${projectId}/renders` }
         : { id: "new-render", group: "Actions", label: "New Render", detail: "Choose a project first", icon: Camera, href: "/projects" },
-      { id: "inbox", group: "Actions", label: "Open Inbox", icon: Inbox, href: "/inbox" },
+      { id: "inbox", group: "Actions", label: "Open Inbox", detail: "Needs You", icon: Inbox, href: "/inbox" },
+      { id: "inbox-email", group: "Actions", label: "Open Email", detail: "In the Inbox", icon: AtSign, href: "/inbox/email" },
+      { id: "new-email", group: "Actions", label: "New Email", icon: PenLine, href: "/inbox/email?compose=new" },
+      { id: "inbox-activity", group: "Actions", label: "Open Inbox Activity", icon: Inbox, href: "/inbox/activity" },
       ...(theme !== "light" ? [{ id: "theme-light", group: "Actions", label: "Switch to Light Theme", icon: Sun, run: () => setTheme("light") }] : []),
       ...(theme !== "dark" ? [{ id: "theme-dark", group: "Actions", label: "Switch to Dark Theme", icon: Moon, run: () => setTheme("dark") }] : []),
       ...(theme !== "system" ? [{ id: "theme-system", group: "Actions", label: "Use the Device Theme", icon: Monitor, run: () => setTheme("system") }] : []),

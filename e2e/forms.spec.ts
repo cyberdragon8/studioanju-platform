@@ -84,7 +84,7 @@ test("forms: a client's email and phone are checked, tidied and shown the usual 
 
 test("forms: a trade contact's email and phone are checked beside each field", async ({ page }) => {
   await signIn(page, people.pm.email);
-  await page.goto("/mail/contacts");
+  await page.goto("/inbox/email/contacts");
   await settled(page);
   const add = form(page, "Add a trade contact");
   const name = `Forms Trade ${run}`;
@@ -108,7 +108,7 @@ test("forms: a trade contact's email and phone are checked beside each field", a
 
 test("forms: a new email names the address that is wrong", async ({ page }) => {
   await signIn(page, people.pm.email);
-  await page.goto("/mail");
+  await page.goto("/inbox/email");
   await settled(page);
   await page.getByRole("link", { name: "New Email" }).filter(shown).click();
   const compose = form(page, "New email");

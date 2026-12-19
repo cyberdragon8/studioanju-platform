@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { deleteTrade, linkTrade, saveTrade, unlinkTrade } from "@/app/(app)/mail/contacts/actions";
+import { deleteTrade, linkTrade, saveTrade, unlinkTrade } from "@/app/(app)/inbox/email/contacts/actions";
 import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";

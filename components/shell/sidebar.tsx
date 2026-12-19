@@ -112,7 +112,7 @@ export function Sidebar({
           const open = collapsed || !closed.includes(group);
           const listId = `nav-${group.toLowerCase()}`;
           return (
-            <div key={group}>
+            <div key={group} data-guide={group === "Planning" ? "planning.group" : undefined}>
               {collapsed ? (
                 gi > 0 ? <div aria-hidden className="mx-auto mb-3 h-px w-6 bg-sidebar-border" /> : null
               ) : (

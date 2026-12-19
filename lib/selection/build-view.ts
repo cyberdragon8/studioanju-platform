@@ -4,7 +4,7 @@ import type { FitNote } from "@/lib/sourcing/fit-notes";
 import { isApprovedSelection } from "@/lib/variations/totals";
 import { arrivalCheck } from "./lead-time";
 import type { ScheduleOption, ScheduleRoom } from "./queries";
-import type { ItemView, OptionView, ScheduleView } from "./view-model";
+import type { ItemView, OptionView, SchedulePlanning, ScheduleView } from "./view-model";
 
 // Turns a loaded schedule into what the Selections page shows. Trade cost and margin are removed here, on the
 // server, for people who may not see costs, so they never reach the browser.
@@ -17,6 +17,7 @@ export type ViewInputs = {
   decisions: Map<string, { decision: string; variantId: string | null }>;
   ordered: Set<string>;
   fitFor: (roomId: string, option: ScheduleOption) => FitNote | null;
+  planning?: SchedulePlanning;
 };
 
 export const optionTitle = (o: { productName: string; variantName: string }) => (o.variantName === "Standard" ? o.productName : `${o.productName}, ${o.variantName}`);
@@ -56,6 +57,7 @@ export function buildScheduleView(input: ViewInputs): ScheduleView {
     budgetCents: project.budgetCents,
     gstInclusive: project.gstInclusive,
     targetMarginBps: project.targetMarginBps,
+    planning: input.planning,
     rooms: input.rooms.map((room) => ({
       id: room.id,
       name: room.name,
@@ -83,6 +85,7 @@ export function buildScheduleView(input: ViewInputs): ScheduleView {
           components: slot.components.map((c) => ({ id: c.id, name: c.name, kind: c.kind, variantId: c.variantId, productName: c.productName, supplierName: canSeeCosts ? c.supplierName : null, quantityMilli: c.quantityMilli, unit: c.unit, unitCostCents: canSeeCosts ? c.unitCostCents : null, typedCost: canSeeCosts ? moneyInputValue(c.typedCostCents) : "" })),
           makingCost: canSeeCosts ? moneyInputValue(slot.makingCostCents) : "",
           buildUpCents: canSeeCosts ? slot.buildUpCents : null,
+          orderByShift: slot.orderByShiftDays ?? 0,
         };
       }),
     })),

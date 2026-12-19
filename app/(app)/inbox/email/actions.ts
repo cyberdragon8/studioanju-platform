@@ -15,8 +15,12 @@ import { fillFields, unfilledFields } from "@/lib/mail/merge";
 import { kindForAddress, listProjectChoices, mergeValuesFor } from "@/lib/mail/queries";
 import { createThread, deliverMessage } from "@/lib/mail/send";
 import { ensureProjectCode } from "@/lib/mail/settings";
+import { applyDeliveryDate } from "@/lib/planning/server";
+import { deliveryUpdateFrom } from "@/lib/planning/rules";
 import { appOrigin } from "@/lib/presentations/notify";
 import { scheduleResponse } from "@/lib/schedules/document";
+import { formatDate } from "@/lib/format";
+import { brisbaneDate } from "@/lib/weekly/week";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { composeSchema, noteSchema } from "@/lib/validation/mail";
 
@@ -289,8 +293,13 @@ export async function runSuggestedAction(messageId: string, index: number) {
         .where(eq(supplierRequestLines.id, line.id));
     }
     await db.update(supplierRequests).set({ updatedAt: new Date() }).where(and(eq(supplierRequests.studioId, ctx.studio.id), eq(supplierRequests.id, thread.supplierRequestId)));
+    // When the email gives a date or a lead time, the order's expected delivery moves to it and is checked against installation.
+    const today = brisbaneDate(new Date());
+    const update = deliveryUpdateFrom(message.bodyText ?? "", brisbaneDate(message.createdAt));
+    const moved = update ? await applyDeliveryDate({ studioId: ctx.studio.id, user: { id: ctx.user.id, name: ctx.user.name }, requestId: thread.supplierRequestId, lineIds: action.lineId ? [action.lineId] : null, date: update.date, reason: `From the supplier's email (${update.words})`, today }).catch(() => null) : null;
     await done();
-    return { ok: true as const, message: action.kind === "mark_backordered" ? "Marked as on back order" : "Delivery date added to the order" };
+    const risk = moved?.risks[0] ? ` At risk: ${moved.risks[0].text}.` : "";
+    return { ok: true as const, message: `${action.kind === "mark_backordered" ? "Marked as on back order" : "Delivery date added to the order"}${moved?.lines ? `, expected ${formatDate(update!.date)}` : ""}.${risk}` };
   }
   if (action.kind === "follow_up") {
     await db.update(mailThreads).set({ followUpAt: new Date(Date.now() + (action.days ?? 3) * 86_400_000), updatedAt: new Date() }).where(eq(mailThreads.id, thread.id));

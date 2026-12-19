@@ -5,7 +5,7 @@ import { CalendarClock, FileText, Link2, Paperclip, Sparkles, X } from "lucide-r
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { applyTemplate, composeExtras, composeMail, discardMessage, fillMergeFields } from "@/app/(app)/mail/actions";
+import { applyTemplate, composeExtras, composeMail, discardMessage, fillMergeFields } from "@/app/(app)/inbox/email/actions";
 import { FormError, genericFailure } from "@/components/form/field";
 import { Autocomplete, type Suggestion } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";

@@ -73,6 +73,7 @@ How a project moves between stages, and what moves it automatically, is in [Proj
 | Guide | Covers |
 |---|---|
 | [Ordering](features/ordering.md) | Availability checks, purchase orders, supplier replies, delivery tracking |
+| [Planning and Deadlines](features/planning.md) | Milestones, order by dates, expected deliveries and At Risk |
 | [Invoices and Bills](features/invoices-and-bills.md) | Client invoices, supplier bills and payments through Xero |
 | [Card Payments](features/card-payments.md) | Clients paying an invoice by card |
 | [Finance](features/finance.md) | Project profit and loss, GST and BAS guide, ageing, payments |

@@ -7,6 +7,10 @@ import { EmptyState, Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { destinationLabel } from "@/lib/deliveries/calendar";
 import { loadReceiving, type ReceivingLine } from "@/lib/deliveries/queries";
+import { formatDate } from "@/lib/format";
+import { installDays } from "@/lib/planning/server";
+import { accentText } from "@/lib/ui/accents";
+import { cn } from "@/lib/utils";
 import { addDays, todayInBrisbane } from "@/lib/xero/drafts";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -22,13 +26,19 @@ export default async function ArrivingPage() {
   const today = todayInBrisbane();
   const weekEnd = addDays(today, 7);
   const waiting = (await loadReceiving(ctx.studio.id, today)).filter((l) => l.progress.outstandingQty > 0 || l.progress.held).sort((a, b) => (when(a) ?? "9999").localeCompare(when(b) ?? "9999") || a.projectName.localeCompare(b.projectName));
+  // Each line is checked against its project's installation day. A problem reading it never stops the page.
+  const install = await installDays(ctx.studio.id, [...new Set(waiting.map((l) => l.projectId))]).catch(() => new Map<string, { date: string }>());
+  const installOf = (line: ReceivingLine) => install.get(line.projectId)?.date ?? null;
+  const atRisk = (line: ReceivingLine) => Boolean(when(line) && installOf(line) && when(line)! > installOf(line)!);
+  const usual = (l: ReceivingLine) => !l.late && !l.progress.held && !atRisk(l);
 
   const groups: { title: string; description: string; lines: ReceivingLine[] }[] = [
     { title: "Running Late", description: "The supplier's date has passed.", lines: waiting.filter((l) => l.late) },
-    { title: "Held by a Claim", description: "Damaged, wrong or missing parts. Waiting on the supplier.", lines: waiting.filter((l) => l.progress.held && !l.late) },
-    { title: "Next Seven Days", description: "Booked or expected this week.", lines: waiting.filter((l) => !l.late && !l.progress.held && when(l) != null && when(l)! <= weekEnd) },
-    { title: "Later", description: "Booked or expected after this week.", lines: waiting.filter((l) => !l.late && !l.progress.held && when(l) != null && when(l)! > weekEnd) },
-    { title: "No Date Yet", description: "On order, with no date from the supplier.", lines: waiting.filter((l) => !l.late && !l.progress.held && when(l) == null) },
+    { title: "Arrives After Installation", description: "Expected after the project's installation day. At risk.", lines: waiting.filter((l) => !l.late && atRisk(l)) },
+    { title: "Held by a Claim", description: "Damaged, wrong or missing parts. Waiting on the supplier.", lines: waiting.filter((l) => l.progress.held && !l.late && !atRisk(l)) },
+    { title: "Next Seven Days", description: "Booked or expected this week.", lines: waiting.filter((l) => usual(l) && when(l) != null && when(l)! <= weekEnd) },
+    { title: "Later", description: "Booked or expected after this week.", lines: waiting.filter((l) => usual(l) && when(l) != null && when(l)! > weekEnd) },
+    { title: "No Date Yet", description: "On order, with no date from the supplier.", lines: waiting.filter((l) => usual(l) && when(l) == null) },
   ].filter((g) => g.lines.length);
 
   return (
@@ -59,6 +69,11 @@ export default async function ArrivingPage() {
                       <span className="block text-sm text-muted-foreground">
                         {arrivalText(line)}. Going to {destinationLabel(line.destination)}.
                       </span>
+                      {installOf(line) ? (
+                        <span className={cn("block text-sm", atRisk(line) ? cn("font-medium", accentText.clay) : "text-muted-foreground")}>
+                          {atRisk(line) ? "At Risk: arrives after installation" : "Needed for installation"} on {formatDate(installOf(line))}.
+                        </span>
+                      ) : null}
                     </span>
                     <span className="flex flex-wrap items-center gap-3">
                       <LineState line={line} today={today} />

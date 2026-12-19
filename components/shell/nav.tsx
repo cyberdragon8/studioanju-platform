@@ -41,7 +41,7 @@ const icons = {
 } satisfies Record<string, LucideIcon>;
 
 /** count: new things behind the link, such as unread mail. Shown as a number, never a dot. */
-export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Sourcing" | "Studio" | "Account" | "Your Project"; count?: number };
+export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Planning" | "Sourcing" | "Studio" | "Account" | "Your Project"; count?: number };
 
 /** The number beside a menu link, with words for screen readers. */
 export function NavCount({ count, className }: { count?: number; className?: string }) {
@@ -62,7 +62,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-7">
       {groups.map((group) => (
-        <div key={group}>
+        <div key={group} data-guide={group === "Planning" ? "planning.group" : undefined}>
           <p className="mb-2 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">{group}</p>
           <ul className="flex flex-col gap-0.5">
             {items

@@ -8,6 +8,7 @@ import { getFinanceSettings } from "@/lib/finance/queries";
 import { getLead, type Lead } from "@/lib/leads/queries";
 import { planClientUser } from "@/lib/portal/access";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
+import { ensureProjectSchedule } from "@/lib/planning/server";
 import { getProject } from "@/lib/projects/queries";
 import { normaliseMobile } from "@/lib/sms";
 import { addDays, todayInBrisbane } from "@/lib/xero/drafts";
@@ -181,6 +182,13 @@ async function convert(studioId: string, source: Source, options: { actorUserId:
 
   if (created) await audit({ studioId, userId: options.actorUserId, action: "project.created", targetType: "project", targetId: projectId, meta: { via: agreement ? "signed_agreement" : "lead" } });
   if (lead && !lead.projectId) await audit({ studioId, userId: options.actorUserId, action: "lead.converted", targetType: "lead", targetId: lead.id, meta: { projectId, projectName, automatic: !options.actorUserId } });
+  // The signed proposal becomes a schedule: phases and the Installation and Target Completion milestones. A new
+  // project starts the day it is signed. Safe to repeat, and a problem here never undoes the conversion.
+  try {
+    await ensureProjectSchedule(studioId, projectId, { userId: options.actorUserId, fillDates: created });
+  } catch (error) {
+    console.error("Planning the converted project failed", error instanceof Error ? error.message : error);
+  }
   return { projectId, projectName, clientId, created, portal, portalEmail: portal === "invited" ? email : null, invoiceId, documentId: ids.document };
 }
 

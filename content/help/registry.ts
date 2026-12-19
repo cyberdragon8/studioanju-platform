@@ -21,10 +21,10 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "inbox",
     title: "Your Inbox and Notifications",
-    summary: "One list of client comments, supplier replies, finished work and overdue invoices that need you.",
+    summary: "Needs You, Activity and Email in one place: what is waiting on you, everything that happened, and project email.",
     category: "Basics",
     audience: "studio",
-    keywords: ["inbox", "notifications", "bell", "needs you", "comments", "replies", "overdue", "new", "seen", "alerts"],
+    keywords: ["inbox", "notifications", "bell", "needs you", "activity", "email", "mail", "drafts", "comments", "replies", "overdue", "at risk", "new", "seen", "alerts", "tabs"],
   },
   {
     slug: "signing-in",
@@ -145,6 +145,14 @@ export const helpArticles: HelpArticle[] = [
     category: "Projects",
     audience: "studio",
     keywords: ["timeline", "gantt", "schedule", "plan", "phase", "phases", "bar", "drag", "milestone", "dependency", "comes after", "today", "zoom", "weeks", "months", "target date", "stage"],
+  },
+  {
+    slug: "planning-and-deadlines",
+    title: "Planning and Deadlines",
+    summary: "Milestones from the project's dates, order by dates for every chosen item, expected deliveries, and what is at risk of arriving after installation.",
+    category: "Projects",
+    audience: "studio",
+    keywords: ["planning", "deadline", "deadlines", "order by", "lead time", "installation", "install", "milestone", "target completion", "at risk", "on track", "expected delivery", "late approval", "back order", "supplier date", "schedule", "default lead time"],
   },
   {
     slug: "project-templates",
@@ -453,7 +461,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "email",
     title: "Project Mail, Templates and AI Drafts",
-    summary: "Send and receive every project email in one place, filed by project code, with templates, signatures and AI drafts you approve.",
+    summary: "Send and receive every project email in the Email tab of the Inbox, filed by project code, with templates, signatures and AI drafts you approve.",
     category: "Projects",
     audience: "studio",
     keywords: ["mail", "email", "inbox", "reply", "project code", "bcc", "forward", "outlook", "gmail", "template", "signature", "ai", "draft", "approve", "needs sorting", "trade", "builder", "dns", "resend", "domain", "digest", "bounce", "unsubscribe", "opt out", "spam", "consent", "email log", "delivered", "footer", "abn", "stop texts", "sms", "reminder"],
@@ -600,8 +608,9 @@ export const helpArticles: HelpArticle[] = [
 export const routeHelp: Record<string, string> = {
   "/dashboard": "getting-started",
   "/inbox": "inbox",
-  "/mail": "email",
-  "/mail/contacts": "email",
+  "/inbox/activity": "inbox",
+  "/inbox/email": "email",
+  "/inbox/email/contacts": "email",
   "/projects/[projectId]/mail": "email",
   "/settings/email": "email",
   "/settings/email/log": "email",

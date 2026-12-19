@@ -1,0 +1,80 @@
+Planning joins a project's dates together. The installation day sets when each item must be ordered. Each order sets when goods should arrive. If anything will arrive too late, the project says so. Planning is for the studio only. Clients never see it.
+
+<Flow label="One connected timeline" steps={[
+  { title: "The Project Is Signed", text: "Phases and milestones are made from its dates.", icon: "pen-line" },
+  { title: "Items Are Chosen", text: "Each gets an order by date.", icon: "sofa" },
+  { title: "Orders Are Sent", text: "Each item gets an expected delivery date.", icon: "truck" },
+  { title: "Dates Are Checked", text: "Anything arriving after installation is At Risk.", icon: "calendar" },
+]} />
+
+## Where to Find It
+
+The **Planning** group in the side menu holds **Tasks**, **Calendar**, **Arriving** and **My Time**. Open the group's name to fold it away, and it stays that way next time.
+
+## Phases and Milestones
+
+When a client signs their agreement and the project is set up, or when you save a project with a start date and a target completion date, the project gets:
+
+- Dates on each phase, from your studio's standard project template, stretched or squeezed to fit the project's dates.
+- An **Installation** milestone, on the day of the template's install task.
+- A **Target Completion** milestone, on the target date.
+
+A project made from a signed agreement starts on the day it was signed. If it has no target date, it gets one from the length of the template. Change either date on the project's details at any time.
+
+This only ever fills gaps. Phases that already have dates keep them, and a milestone is never made twice. If an install day is already on the calendar, the Installation milestone uses it.
+
+<Callout type="tip" title="Move the Installation Milestone, Not Each Date">
+Every order by date counts back from the Installation milestone. When installation moves, move the milestone on the Tasks tab or the Timeline, and every order by date moves with it.
+</Callout>
+
+## Order By Dates
+
+Each chosen item that has not been ordered gets an order by date. It is the installation day less the supplier's lead time. That is the last day you can order it and still have it in time.
+
+<KeyFacts items={[
+  { label: "Order by date", value: "Installation day less the lead time" },
+  { label: "Lead time", value: "The supplier's, or your studio default" },
+  { label: "Studio default", value: "8 weeks, until you change it" },
+]} />
+
+You will find order by dates:
+
+- In the **Order By** column on the project's **Selections** schedule. Add the column to a saved view if your view does not show it.
+- Under **Order By Dates** on the project's **Tasks** tab, soonest first.
+- In **Needs Attention**, under **To Order**, when the date is 7 days away or less, or has passed.
+
+Set a supplier's lead time on the supplier's page. Studio admins set the studio default under **Project Templates**, in **Planning Defaults**.
+
+## Expected Deliveries
+
+When you send a purchase order, each item on it gets an expected delivery date: today plus the supplier's lead time. It shows on the **Calendar** and on **Arriving**, and it is kept in the item's delivery date history. A date you have already entered is never replaced.
+
+## At Risk
+
+An item is **At Risk** when it will arrive after the installation day. That happens when:
+
+- Its expected delivery date is after installation.
+- It has not been ordered, and even ordered today it would arrive after installation.
+
+At Risk items show in **Needs Attention**, in **Needs You** in the [Inbox](/help/inbox), on the **Calendar**, on **Arriving**, and on the project's overview.
+
+## When a Supplier Gives a New Date
+
+Open the order. Under the supplier's latest reply, if it mentions a date or a lead time, you will see **Update the Delivery Date?** with the date filled in. Check it, then choose **Update Date**. Any other reply has an **Update Date** link so you can set one by hand.
+
+The date is saved for every item still to come on that order, and checked against installation straight away. If it is now late, you are told it is At Risk.
+
+## When the Client Approves Late
+
+The client should approve an item by its order by date. If they approve it later, the order by date moves later by the same number of days. Any expected delivery for that item moves too. The move is recorded in the project's **Activity**, and if installation is now at risk, the item is marked At Risk.
+
+Dates never move without a record. Every move says what moved, by how much and why.
+
+## The Project Overview
+
+The overview shows the schedule in one line:
+
+- **On Track**, when nothing will arrive after installation.
+- **At Risk**, with the main reason, such as "Sofa arrives after installation".
+
+Below it are the next three deadlines, such as an order by date, a milestone or a task.

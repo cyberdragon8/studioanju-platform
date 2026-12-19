@@ -80,7 +80,7 @@ export async function GET(request: Request) {
         .onConflictDoUpdate({ target: [mailPreferences.studioId, mailPreferences.userId], set: { lastDigestAt: now } });
       const total = counts.reduce((sum, c) => sum + c.n, 0);
       if (!total) continue;
-      const link = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}/mail`;
+      const link = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}/inbox/email`;
       await sendEmail({
         kind: "mail_digest",
         studioId: pref.studioId,

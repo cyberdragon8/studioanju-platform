@@ -125,6 +125,9 @@ export const projectTasks = pgTable(
     doneAt: stamp("done_at"),
     // manual, meeting, template or copy.
     source: text("source").notNull().default("manual"),
+    // Set when the task stands for a dated moment in the project rather than work: "installation" or
+    // "target_completion". At most one of each per project, so making them again never adds a second.
+    milestone: text("milestone"),
     meetingId: uuid("meeting_id").references(() => projectMeetings.id, { onDelete: "set null" }),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: stamp("created_at").notNull().defaultNow(),
@@ -134,6 +137,7 @@ export const projectTasks = pgTable(
     index("project_tasks_project_idx").on(t.projectId, t.done, t.dueDate),
     index("project_tasks_owner_idx").on(t.studioId, t.ownerUserId, t.done, t.dueDate),
     index("project_tasks_due_idx").on(t.studioId, t.done, t.dueDate),
+    uniqueIndex("project_tasks_milestone_idx").on(t.projectId, t.milestone),
   ],
 );
 

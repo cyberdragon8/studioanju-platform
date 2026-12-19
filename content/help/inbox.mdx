@@ -1,49 +1,73 @@
-The inbox gathers everything across your projects that is waiting on you into one list, so nothing slips while you are busy with another job. Open it from **Inbox** in the side menu, from the bell, or from **Needs You** on the dashboard.
+The Inbox is one place for everything that needs you. It has three tabs: **Needs You**, **Activity** and **Email**. Open it from **Inbox** in the side menu, from the bell, or from **Needs You** on the dashboard.
 
-<Flow label="How something reaches your inbox" steps={[
-  { title: "It Happens", text: "A client comments, a supplier replies, a render finishes.", icon: "message-square" },
-  { title: "The Bell Counts It", text: "A number on the bell shows how many are new.", icon: "bell" },
-  { title: "You Open It", text: "Each item links straight to where you deal with it.", icon: "inbox" },
-  { title: "Mark as Seen", text: "The count clears until something else arrives.", icon: "circle-check" },
+The number beside **Inbox** in the side menu counts new items and unread email together.
+
+<Flow label="How something reaches your Inbox" steps={[
+  { title: "It Happens", text: "A client approves, a supplier replies, an email arrives.", icon: "message-square" },
+  { title: "It Is Counted", text: "The number in the menu and on the bell goes up.", icon: "bell" },
+  { title: "You Deal With It", text: "Each item links straight to where you act on it.", icon: "inbox" },
+  { title: "It Leaves", text: "Once it is answered or done, it drops off Needs You.", icon: "circle-check" },
 ]} />
 
-## What Shows Up
+## The Three Tabs
 
-<ScreenMap label="Kinds of items" items={[
-  { name: "Messages", text: "A message from a client that nobody has answered yet. It leaves the inbox once someone replies from the project's Messages tab.", icon: "mail", href: "/help/client-home" },
-  { name: "Comments", text: "A client comment you have not replied to yet. It leaves the inbox once you reply on the presentation.", icon: "message-square", href: "/help/presentations" },
-  { name: "Decisions", text: "A client approves an item or a section, or asks for changes.", icon: "thumbs-up", href: "/help/presentations" },
-  { name: "Suppliers", text: "A supplier replies to a stock check or order, or an item is on back order or not available.", icon: "truck", href: "/help/ordering" },
-  { name: "Renders", text: "A render has finished, or could not be made.", icon: "camera", href: "/help/renders" },
-  { name: "Schemes", text: "Three proposed schemes for a room are ready to compare, or could not be made.", icon: "sparkles", href: "/help/room-schemes" },
-  { name: "Plans and Documents", text: "An uploaded floor plan or imported document has been read and is ready to check.", icon: "ruler", href: "/help/floor-plans" },
-  { name: "Invoices and Bills", text: "A client invoice is past its due date, or a supplier bill in Xero is waiting for approval.", icon: "receipt", href: "/help/invoices-and-bills" },
+<ScreenMap label="The tabs in the Inbox" items={[
+  { name: "Needs You", text: "Only what is waiting on you, most urgent first. This is where the Inbox opens.", icon: "inbox" },
+  { name: "Activity", text: "Everything that happened across your projects, newest first, with filters.", icon: "history" },
+  { name: "Email", text: "All project email: its folders, New Email, search, Trade Contacts and Email Settings.", icon: "mail" },
 ]} />
 
-Finished renders, schemes, plans and documents stay for two weeks. Comments, decisions and supplier replies stay for a month. Overdue invoices and bills waiting for approval stay until they are paid or approved. Replies on a request you have closed drop off.
+On a computer, press the Left and Right arrow keys to move between the tabs once one has focus.
+
+## Needs You
+
+Needs You lists the things you need to act on:
+
+- Emails waiting for a reply
+- Drafts waiting for you to approve
+- Client approvals and requests for changes
+- New website enquiries
+- Supplier replies, and items on back order
+- Client messages and comments nobody has answered
+- Overdue tasks from **Needs Attention**
+- Deliveries that will arrive after a project's installation day, marked **At Risk**
+
+Urgent items come first. These are overdue tasks, late deliveries, items on back order and requests for changes. Everything else follows, newest first.
+
+<Callout type="tip" title="Start Your Day Here">
+Open Needs You each morning. When it is empty, nothing is waiting on you.
+</Callout>
+
+## Activity
+
+Activity is the full feed. It shows client comments, decisions, supplier replies, finished renders and schemes, plans and documents to check, overdue invoices, bills to approve and task news.
+
+Items are grouped into **Today**, **This Week** and **Earlier**. Use the list on the left to show one kind of item, such as **Comments** or **Suppliers**, or one project. Choose **All** to show everything again.
+
+Choose **Mark All as Seen** to clear the count. The items stay. Only the count and the **New** labels go.
+
+Finished renders, schemes, plans and documents stay for two weeks. Comments, decisions and supplier replies stay for a month. Overdue invoices and bills waiting for approval stay until they are paid or approved.
+
+## Email
+
+The Email tab is project email, and it works just as Mail did. See [Project Mail, Templates and AI Drafts](/help/email) for how it works. Old links to Mail, including the ones in the daily mail digest, open the same view in this tab.
 
 <Callout type="note" title="Who Sees What">
-Studio admins and designers each have their own inbox. Supplier replies and invoices show only to people who can see costs, and bills waiting for approval show only to studio admins. Clients have no inbox.
+Studio admins and designers each have their own Inbox. Supplier replies and invoices show only to people who can see costs. Bills waiting for approval and new enquiries show only to studio admins. Clients have no Inbox.
 </Callout>
 
 ## Using the Bell
 
 <Steps>
 <Step title="Look for the Number">
-The bell sits at the top of the side menu, or next to **Menu** on a phone or upright tablet. A number on it means that many items are new since you last marked them as seen.
+The bell sits at the top of the side menu, or next to **Menu** on a phone or upright tablet. A number on it means that many items are new.
 </Step>
 <Step title="Open the Bell">
-The latest eight items show, newest first. New ones are labelled **New**. Choose one to go straight to it.
+The latest eight items show, newest first. Choose one to go straight to it.
 </Step>
-<Step title="Mark All as Seen">
-Choose **Mark All as Seen** to clear the count. The items stay in your inbox until they are dealt with. Only the count and the **New** labels go.
+<Step title="Mark All as Seen or Open Inbox">
+**Mark All as Seen** clears the count. **Open Inbox** takes you to Needs You.
 </Step>
 </Steps>
 
-## The Inbox Page
-
-Items are grouped into **Today**, **This Week** and **Earlier**. Use the buttons along the top to show one kind of item only, such as **Comments** or **Suppliers**, and **All** to show everything again.
-
-<Callout type="tip" title="Start Your Day Here">
-**Needs You** on the dashboard shows the top five items, so a quick look each morning tells you what to do first.
-</Callout>
+Search can open each tab too. Press **Cmd K** or **Ctrl K** and type **Email**, **New Email** or **Inbox**.

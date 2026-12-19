@@ -4,13 +4,17 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { OrderPanels } from "@/components/deliveries/order-panels";
 import { LineStatusSelect, RequestActions, RequestEmailForm } from "@/components/orders/order-forms";
+import { ReplyDate } from "@/components/orders/reply-date";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { lineStatusLabels, orderTotal, requestStatusLabels, type LineStatus } from "@/lib/orders/compose";
 import { loadProjectForOrders } from "@/lib/orders/load";
 import { getRequest } from "@/lib/orders/queries";
+import { deliveryUpdateFrom } from "@/lib/planning/rules";
+import { expectedDates } from "@/lib/planning/server";
 import { formatMoney } from "@/lib/pricing/money";
+import { brisbaneDate } from "@/lib/weekly/week";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -27,6 +31,12 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
   const { request, supplier, lines, messages } = found;
   const isOrder = request.kind === "order";
   const draft = request.status === "draft";
+  // A reply on an order that still has goods to come can set their expected delivery.
+  const toCome = lines.filter((l) => l.status === "ordered" || l.status === "backordered");
+  const canDate = isOrder && !draft && request.status !== "closed" && toCome.length > 0;
+  // Only the newest reply asks, and only while its date is not already the one on the order.
+  const dates = canDate ? await expectedDates(ctx.studio.id, toCome.map((l) => l.id)) : new Map<string, string>();
+  const latestReply = [...messages].reverse().find((m) => m.direction === "in")?.id ?? null;
   const statuses: LineStatus[] = isOrder ? ["ordered", "backordered", "unavailable", "delivered"] : ["requested", "available", "backordered", "unavailable"];
 
   return (
@@ -106,6 +116,7 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
                   </p>
                   <p className="text-[13px] text-muted-foreground">{m.subject}</p>
                   <p className="mt-1 whitespace-pre-line">{m.bodyText}</p>
+                  {canDate && m.direction === "in" ? <ReplyForDate requestId={request.id} message={m} ask={m.id === latestReply} current={toCome.map((l) => dates.get(l.id) ?? null)} /> : null}
                 </li>
               ))}
             </ol>
@@ -117,4 +128,11 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
       )}
     </>
   );
+}
+
+// Reads a new date or lead time from the supplier's reply, the same way the mail suggestions do.
+function ReplyForDate({ requestId, message, ask, current }: { requestId: string; message: { id: string; bodyText: string; createdAt: Date }; ask: boolean; current: (string | null)[] }) {
+  const update = deliveryUpdateFrom(message.bodyText, brisbaneDate(message.createdAt));
+  const applied = update ? current.every((d) => d === update.date) : false;
+  return <ReplyDate requestId={requestId} messageId={message.id} suggested={update?.date ?? null} words={update?.words ?? null} backorder={update?.backorder ?? false} ask={ask && !applied} />;
 }

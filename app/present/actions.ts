@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { presentationComments, presentationDecisions, presentationEvents, presentationSections, presentationSessions, presentations, roomSlots, shareLinks, slotOptions } from "@/lib/db/schema";
+import { applyLateApprovals } from "@/lib/planning/server";
 import { getViewer, viewerIds } from "@/lib/presentations/access";
 import { advanceWhenApproved } from "@/lib/projects/stage";
 import { loadSections, shownItems } from "@/lib/presentations/content";
@@ -15,6 +16,16 @@ import { allowRequest, clientIp } from "@/lib/security/rate-limit";
 import { commentSchema, decisionSchema } from "@/lib/validation/presentations";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
+
+// An approval that comes after an item's order by date moves that date and its expected delivery later, and records
+// it (see lib/planning). The client's approval stands whatever happens here.
+async function shiftForLateApproval(studioId: string, projectId: string, slotIds: string[]) {
+  try {
+    await applyLateApprovals(studioId, projectId, slotIds, new Date());
+  } catch (error) {
+    console.error("Moving dates after a late approval failed", error instanceof Error ? error.message : error);
+  }
+}
 const denied = fail("This presentation is no longer available to you.");
 
 // Exchanges a one time link for a viewing session. The link is spent in the same step, so it works exactly once.
@@ -110,6 +121,7 @@ export async function decide(presentationId: string, sectionId: string, slotId: 
   await db.insert(presentationDecisions).values({ studioId: presentation.studioId, presentationId, sectionId, slotId, decision: parsed.data.decision, note: parsed.data.note || null, decidedByName: viewer.name, ...snapshot, ...viewerIds(viewer) });
   await db.insert(presentationEvents).values({ studioId: presentation.studioId, presentationId, kind: parsed.data.decision, viewerName: viewer.name, ...viewerIds(viewer) });
   if (parsed.data.decision === "approved") await advanceWhenApproved(presentation.studioId, presentation.projectId, presentationId, viewerIds(viewer).userId);
+  if (parsed.data.decision === "approved" && slotId) await shiftForLateApproval(presentation.studioId, presentation.projectId, [slotId]);
   await notifyDesigner({ presentationId, viewerName: viewer.name, what: `${parsed.data.decision} ${itemName ? `${itemName} in ${section.title}` : section.title}`, detail: parsed.data.note || null, origin: await appOrigin() });
   return { ok: true as const };
 }
@@ -163,6 +175,7 @@ export async function approveEverything(presentationId: string, input: unknown) 
   if (slots.length) await db.update(slotOptions).set({ locked: true }).where(and(eq(slotOptions.studioId, presentation.studioId), inArray(slotOptions.slotId, slots), eq(slotOptions.selected, true)));
   await db.insert(presentationEvents).values({ studioId: presentation.studioId, presentationId, kind: "approved", viewerName: viewer.name, ...viewerIds(viewer) });
   await advanceWhenApproved(presentation.studioId, presentation.projectId, presentationId, viewerIds(viewer).userId);
+  await shiftForLateApproval(presentation.studioId, presentation.projectId, slots);
   await notifyDesigner({ presentationId, viewerName: viewer.name, what: `approved everything shown (${approve.length === 1 ? "1 decision" : `${approve.length} decisions`})`, detail: approve.map((t) => t.label).join("\n"), origin: await appOrigin() });
   return { ok: true as const, approved: approve.length, skipped };
 }

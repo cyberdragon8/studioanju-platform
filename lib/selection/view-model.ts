@@ -66,12 +66,16 @@ export type ItemView = {
   makingCost: string;
   // What parts and making add to the cost of one finished item. Null for people who may not see costs.
   buildUpCents: number | null;
+  // Days a late client approval has moved the order by date later.
+  orderByShift?: number;
 };
 
 export type ComponentView = { id: string; name: string; kind: string; variantId: string | null; productName: string | null; supplierName: string | null; quantityMilli: number; unit: string; unitCostCents: number | null; typedCost: string };
 
 export type RoomView = { id: string; name: string; budgetCents: number | null; items: ItemView[] };
-export type ScheduleView = { projectId: string; budgetCents: number | null; gstInclusive: boolean; targetMarginBps: number; rooms: RoomView[] };
+// What the Order By column counts back from: the project's installation day and the studio's default lead time.
+export type SchedulePlanning = { installDate: string | null; defaultLeadDays: number; today: string };
+export type ScheduleView = { projectId: string; budgetCents: number | null; gstInclusive: boolean; targetMarginBps: number; rooms: RoomView[]; planning?: SchedulePlanning };
 
 export type Sums = { items: number; chosen: number; units: number; sellCents: number; sellExGstCents: number; costCents: number; marginCents: number };
 export const emptySums = (): Sums => ({ items: 0, chosen: 0, units: 0, sellCents: 0, sellExGstCents: 0, costCents: 0, marginCents: 0 });

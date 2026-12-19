@@ -160,7 +160,7 @@ const builders: Record<SampleKind, { label: string; build: () => BuiltEmail }> =
         },
       ),
   },
-  mail_digest: { label: "Daily Mail Digest", build: () => mailDigestEmail({ name: "Anju Patel", studioName: studio, projects: [{ code: "HAR-014", name: "Hartley Residence", count: 3 }, { code: null, name: "Needs Sorting", count: 1 }], link: `${app}/mail` }) },
+  mail_digest: { label: "Daily Mail Digest", build: () => mailDigestEmail({ name: "Anju Patel", studioName: studio, projects: [{ code: "HAR-014", name: "Hartley Residence", count: 3 }, { code: null, name: "Needs Sorting", count: 1 }], link: `${app}/inbox/email` }) },
 };
 
 // A second way a kind is sent, previewed beside the first.

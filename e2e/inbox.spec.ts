@@ -88,20 +88,29 @@ test("inbox: a client comment shows on the bell, in the panel, on the dashboard 
   await page.reload();
   await expect(bell(page)).toHaveAccessibleName("Notifications");
 
-  // The inbox page groups it under Today, and the type filters narrow the list.
+  // The Inbox opens on Needs You, where the unanswered comment waits.
   await bell(page).click();
   await panel(page).getByRole("link", { name: "Open Inbox" }).click();
   await page.waitForURL(/\/inbox$/);
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Inbox");
+  const tabs = page.getByRole("navigation", { name: "Inbox" }).filter(shown);
+  await expect(tabs.getByRole("link", { name: /^Needs You/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("list", { name: "Waiting on You" }).filter(shown).getByRole("link", { name: /Comment From Riley Guest/ })).toBeVisible();
+
+  // The Activity tab groups it under Today, and the type filters narrow the list.
+  await tabs.getByRole("link", { name: /^Activity/ }).click();
+  await page.waitForURL(/\/inbox\/activity$/);
   await expect(text(page, "Nothing new since you last marked the inbox as seen.")).toBeVisible();
   const today = page.getByRole("list", { name: "Today" }).filter(shown);
   await expect(today.getByRole("link", { name: /Comment From Riley Guest/ })).toBeVisible();
   const filters = page.getByRole("navigation", { name: "Filter by type" }).filter(shown);
   await filters.getByRole("link", { name: /^Comments/ }).click();
-  await page.waitForURL(/\/inbox\?type=comment$/);
+  await page.waitForURL(/\/inbox\/activity\?type=comment$/);
   await expect(filters.getByRole("link", { name: /^Comments/ })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: /Comment From Riley Guest/ }).filter(shown)).toBeVisible();
+  // An old filtered Inbox address lands on the same filter in Activity.
   await page.goto("/inbox?type=money");
+  await page.waitForURL(/\/inbox\/activity\?type=money$/);
   await expect(page.getByRole("link", { name: /Comment From Riley Guest/ }).filter(shown)).toHaveCount(0);
   // Other tests add money items to the shared studio, so this view is not always empty.
 
@@ -129,7 +138,10 @@ test("inbox: the bell sits in the phone top bar, and clients have no inbox", asy
   await expect(panel(page).getByRole("link", { name: "Open Inbox" })).toBeVisible();
   await page.keyboard.press("Escape");
   await button(page, "Menu").click();
-  await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Inbox", exact: true })).toBeVisible();
+  // One Inbox in the menu, its number counting new items and unread email. Mail is no longer a menu item of its own.
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu.getByRole("link", { name: /^Inbox/ })).toBeVisible();
+  await expect(menu.getByRole("link", { name: /^Mail/ })).toHaveCount(0);
 
   const clientContext = await browser.newContext();
   const client = await clientContext.newPage();

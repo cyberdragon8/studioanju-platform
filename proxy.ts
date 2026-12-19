@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { inboxPathForMail } from "@/lib/inbox/redirects";
 
 const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au";
 // Every signed-in area of the product. A new top-level folder under app/(app) belongs here.
 const protectedPaths = [
   "/dashboard",
   "/inbox",
-  "/mail",
   "/leads",
   "/proposals",
   "/projects",
@@ -27,7 +27,8 @@ const protectedPaths = [
 ];
 // Everything the app host serves: the signed-in areas, plus the pages people reach without signing in.
 // /unsubscribe is public on purpose: the link in an email must work without signing in.
-const appPaths = ["/present", "/sign", "/sign-in", "/unsubscribe", ...protectedPaths];
+// /mail is the old home of project email. It now redirects to the Email tab of the Inbox.
+const appPaths = ["/present", "/sign", "/sign-in", "/unsubscribe", "/mail", ...protectedPaths];
 const sessionCookies = ["better-auth.session_token", "__Secure-better-auth.session_token"];
 
 const under = (paths: string[], pathname: string) => paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -43,6 +44,9 @@ export function proxy(request: NextRequest) {
   if ((host === rootDomain || host === `www.${rootDomain}`) && under(appPaths, pathname)) {
     return NextResponse.redirect(`https://app.${rootDomain}${pathname}${search}`);
   }
+  // Mail moved into the Inbox. Old links, bookmarks and emails land on the same view there.
+  const moved = inboxPathForMail(pathname, search);
+  if (moved) return NextResponse.redirect(new URL(moved, request.url));
   // A quick check that a session cookie exists. The real session check happens on the server for every page and action.
   if (under(protectedPaths, pathname) && !sessionCookies.some((name) => request.cookies.has(name))) {
     return NextResponse.redirect(new URL("/sign-in", request.url));

@@ -30,6 +30,7 @@ const defs: ColumnDef[] = [
   { key: "type", label: "Schedule", width: 6 },
   { key: "revision", label: "Revision", width: 5 },
   { key: "lead", label: "Lead Time", width: 5 },
+  { key: "orderBy", label: "Order By", width: 6.5 },
   { key: "notes", label: "Note", width: 10 },
   { key: "options", label: "Options", width: 3.75, align: "center" },
   { key: "qty", label: "Qty", width: 4, align: "center" },
@@ -74,11 +75,11 @@ const f = (key: string) => fieldColumnKey(key);
 
 /** The columns each schedule starts with. */
 export const scheduleColumns: Record<ScheduleType | "all", string[]> = {
-  all: ["image", "item", "options", "qty", "price", "cost", "margin", "status"],
-  ffe: ["image", "item", "options", "qty", "price", "cost", "margin", "status"],
-  lighting: ["image", "item", f("spec.lighting.lamp_type"), f("spec.lighting.wattage"), f("spec.lighting.colour_temperature"), "qty", "price", "status"],
-  finishes: ["image", "item", f("spec.finish.finish"), f("spec.finish.colour"), "supplier", "qty", "price", "status"],
-  joinery: ["image", "item", f("spec.joinery.material"), f("spec.joinery.hardware"), "qty", "price", "cost", "margin", "status"],
+  all: ["image", "item", "options", "qty", "price", "cost", "margin", "orderBy", "status"],
+  ffe: ["image", "item", "options", "qty", "price", "cost", "margin", "orderBy", "status"],
+  lighting: ["image", "item", f("spec.lighting.lamp_type"), f("spec.lighting.wattage"), f("spec.lighting.colour_temperature"), "qty", "price", "orderBy", "status"],
+  finishes: ["image", "item", f("spec.finish.finish"), f("spec.finish.colour"), "supplier", "qty", "price", "orderBy", "status"],
+  joinery: ["image", "item", f("spec.joinery.material"), f("spec.joinery.hardware"), "qty", "price", "cost", "margin", "orderBy", "status"],
 };
 
 /** The Financial view: money across the row, with each line's share of its room's budget. */
@@ -87,7 +88,7 @@ export const financialColumns = ["code", "item", "qty", "price", "cost", "margin
 /** The fields a List view can show beside each item. At most six are shown at once. */
 export const MAX_LIST_FIELDS = 6;
 export const defaultListFields = ["supplier", "lead"];
-export const listFieldKeys = ["room", "supplier", "brand", "sku", "category", "type", "revision", "lead", "notes", "each", "costEach", "cost", "margin", "marginRate"];
+export const listFieldKeys = ["room", "supplier", "brand", "sku", "category", "type", "revision", "lead", "orderBy", "notes", "each", "costEach", "cost", "margin", "marginRate"];
 
 // The Item column never squashes below this, and the last column holds the row's actions. Both in rem.
 export const ITEM_MIN_WIDTH = 9.5;

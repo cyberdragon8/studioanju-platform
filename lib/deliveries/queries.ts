@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { calendarEvents, calendarFeedTokens, claims, invoices, lineDeliveries, lineEtaChanges, lineReceipts, memberships, projects, receiptPhotos, supplierRequestLines, supplierRequests, suppliers, users } from "@/lib/db/schema";
+import { installDays } from "@/lib/planning/server";
 import { projectSchedule } from "@/lib/projects/workspace";
 import { datedOpenTasks } from "@/lib/tasks/queries";
 import { buildEntries, isLate, type CalendarEntry, type EventRow, type LineRow } from "./calendar";
@@ -155,7 +156,11 @@ export async function calendarData(studioId: string, today: string, projectId?: 
   ]);
   const projectNames = new Map(projectRows.map((p) => [p.id, p.name]));
   const tasks = taskRows.map((t) => ({ id: t.id, projectId: t.projectId, title: t.title, dueDate: t.dueDate!, owner: t.assigneeName ?? t.owner }));
-  return { entries: buildEntries({ events: events.map(toEventRow), lines: lines.map(toLineRow), tasks, projectNames, today }), events, lines, projects: projectRows };
+  // Each delivery is checked against its project's installation day. A problem reading it never stops the calendar.
+  const waiting = [...new Set(lines.filter((l) => l.expectedDeliveryDate || l.bookedDate).map((l) => l.projectId))];
+  const install = await installDays(studioId, waiting).catch(() => new Map<string, { date: string }>());
+  const installDates = new Map([...install].map(([id, day]) => [id, day.date]));
+  return { entries: buildEntries({ events: events.map(toEventRow), lines: lines.map(toLineRow), tasks, projectNames, today, installDates }), events, lines, projects: projectRows };
 }
 
 /** The studio's own people, for choosing who is responsible for an event. Clients are never listed. */

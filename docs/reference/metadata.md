@@ -103,11 +103,12 @@ All inherit `noindex, nofollow` from `app/(app)/layout.tsx`.
 | `/help/[slug]` | `{Article Title}`, or `Help Centre` when there is no record | Platform default | noindex, nofollow | Platform default |
 | `/help/support` | `Contact Support` | Platform default | noindex, nofollow | Platform default |
 | `/inbox` | `Inbox` | Platform default | noindex, nofollow | Platform default |
+| `/inbox/activity` | `Inbox Activity` | Platform default | noindex, nofollow | Platform default |
+| `/inbox/email` | `Email` | Platform default | noindex, nofollow | Platform default |
+| `/inbox/email/contacts` | `Trade Contacts` | Platform default | noindex, nofollow | Platform default |
 | `/leads` | `Leads` | Platform default | noindex, nofollow | Platform default |
 | `/leads/[leadId]` | `{Lead Name}`, or `Lead` when there is no record | Platform default | noindex, nofollow | Platform default |
 | `/leads/new` | `New Lead` | Platform default | noindex, nofollow | Platform default |
-| `/mail` | `Mail` | Platform default | noindex, nofollow | Platform default |
-| `/mail/contacts` | `Trade Contacts` | Platform default | noindex, nofollow | Platform default |
 | `/projects` | `Projects` | Platform default | noindex, nofollow | Platform default |
 | `/projects/new` | `New Project` | Platform default | noindex, nofollow | Platform default |
 | `/proposals/[agreementId]` | `Proposal for {Lead or Project}`, or `Proposal` when there is no record | Platform default | noindex, nofollow | Platform default |

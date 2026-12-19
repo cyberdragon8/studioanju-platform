@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type { CalendarAccent } from "@/lib/ui/accents";
 
 // What goes on the delivery and install calendar, and how it is laid out. Pure functions, shared by the
@@ -94,6 +95,8 @@ export type CalendarEntry = {
   requestId: string | null;
   /** Set for tasks. A task is read only on the calendar and opens on its project's Tasks tab. */
   taskId?: string | null;
+  /** Goods expected after the project's installation day (see lib/planning). */
+  atRisk?: boolean;
 };
 
 /** An open task with a due date, as the calendar needs it. */
@@ -105,7 +108,7 @@ const itemsText = (names: string[]) => (names.length === 1 ? names[0] : `${names
  * One list of everything dated: the events, a delivery for each booked slot, and an expected arrival for goods that
  * only have the supplier's date. Lines on the same order and day are shown as one entry. Sorted by day, then time.
  */
-export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; tasks?: TaskDueRow[]; projectNames: Map<string, string>; today: string }): CalendarEntry[] {
+export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; tasks?: TaskDueRow[]; projectNames: Map<string, string>; today: string; installDates?: Map<string, string> }): CalendarEntry[] {
   const name = (projectId: string) => input.projectNames.get(projectId) ?? "Project";
   const entries: CalendarEntry[] = input.events.map((e) => {
     const kind = (eventKinds as readonly string[]).includes(e.kind) ? (e.kind as EventKind) : "other";
@@ -143,6 +146,11 @@ export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; task
     const names = group.lines.map((l) => l.productName);
     const order = first.poNumber ? `Order ${first.poNumber}` : "Order";
     const allIn = group.lines.every((l) => l.delivered);
+    // Goods still to come that will arrive after the project's installation day are flagged, with the day they are needed.
+    const install = input.installDates?.get(first.projectId) ?? null;
+    const arrives = group.booked ? first.bookedDate! : first.expectedDeliveryDate!;
+    const atRisk = Boolean(install && !allIn && arrives > install);
+    const needed = install && !allIn ? (atRisk ? `. Arrives after installation on ${formatDate(install)}` : `. Needed for installation on ${formatDate(install)}`) : "";
     entries.push(
       group.booked
         ? {
@@ -152,7 +160,7 @@ export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; task
             startTime: first.bookedFrom,
             endTime: first.bookedTo,
             title: `Delivery to ${destinationLabel(first.destination)}: ${itemsText(names)}`,
-            detail: `${first.supplierName}, ${order}`,
+            detail: `${first.supplierName}, ${order}${needed}`,
             location: first.destinationAddress,
             projectId: first.projectId,
             projectName: name(first.projectId),
@@ -160,6 +168,7 @@ export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; task
             late: !allIn && first.bookedDate! < input.today,
             eventId: null,
             requestId: first.requestId,
+            atRisk,
           }
         : {
             key,
@@ -168,7 +177,7 @@ export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; task
             startTime: null,
             endTime: null,
             title: `Expected: ${itemsText(names)}`,
-            detail: `${first.supplierName}, ${order}`,
+            detail: `${first.supplierName}, ${order}${needed}`,
             location: null,
             projectId: first.projectId,
             projectName: name(first.projectId),
@@ -176,6 +185,7 @@ export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; task
             late: isLate(first.expectedDeliveryDate, false, input.today),
             eventId: null,
             requestId: first.requestId,
+            atRisk,
           },
     );
   }

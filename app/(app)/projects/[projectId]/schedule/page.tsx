@@ -8,6 +8,7 @@ import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
+import { getPlanningSettings, installDays } from "@/lib/planning/server";
 import { loadProject } from "@/lib/projects/load";
 import { projectSchedule } from "@/lib/projects/workspace";
 import { buildScheduleView } from "@/lib/selection/build-view";
@@ -30,20 +31,23 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
   const { ctx, project } = await loadProject(params);
   // The client's latest decision on each item, so a change to something they approved can prompt a variation.
   // The openings each room is reached through, so anything that will not get in is flagged.
-  const [schedule, decisions, fit, ordered, studioFields, views] = await Promise.all([
+  const [schedule, decisions, fit, ordered, studioFields, views, install, planning] = await Promise.all([
     projectSchedule(ctx.studio.id, project.id),
     latestDecisions(ctx.studio.id, project.id),
     loadFitChecker(ctx.studio.id, project.id),
     orderedSlots(ctx.studio.id, project.id),
     listStudioFields(ctx.studio.id),
     listSavedViews(ctx.studio.id, project.id, ctx.user.id),
+    // The Order By column counts back from the installation day by each supplier's lead time.
+    installDays(ctx.studio.id, [project.id]),
+    getPlanningSettings(ctx.studio.id),
   ]);
   const canSeeCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const basis = project.gstInclusive ? "including GST" : "before GST";
   const itemCount = schedule.rooms.reduce((n, r) => n + r.slots.length, 0);
   const chosenCount = schedule.rooms.reduce((n, r) => n + r.slots.filter((s) => s.options.some((o) => o.selected)).length, 0);
   const over = overBudget(schedule, project);
-  const view = buildScheduleView({ project, rooms: schedule.rooms, canSeeCosts, today: todayInBrisbane(), decisions, ordered, fitFor: (roomId, option) => fitWarning(fit, roomId, option) });
+  const view = buildScheduleView({ project, rooms: schedule.rooms, canSeeCosts, today: todayInBrisbane(), decisions, ordered, fitFor: (roomId, option) => fitWarning(fit, roomId, option), planning: { installDate: install.get(project.id)?.date ?? null, defaultLeadDays: planning.defaultLeadTimeDays, today: todayInBrisbane() } });
   const tools = schedule.rooms.length > 0 && ((canSeeCosts && itemCount > 0) || chosenCount > 0);
 
   return (

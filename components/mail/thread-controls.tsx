@@ -4,7 +4,7 @@ import { Forward, Reply, ReplyAll, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { addNote, assignThread, draftWithAi, followUp, markThreadRead, runSuggestedAction, setThreadProject, setThreadStatus, snoozeThread } from "@/app/(app)/mail/actions";
+import { addNote, assignThread, draftWithAi, followUp, markThreadRead, runSuggestedAction, setThreadProject, setThreadStatus, snoozeThread } from "@/app/(app)/inbox/email/actions";
 import { FormError, genericFailure } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
