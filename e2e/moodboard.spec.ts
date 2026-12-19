@@ -12,7 +12,7 @@ test("moodboard: arrange a board, it saves itself, and exports a PDF", async ({ 
   await signIn(page, people.pm.email);
 
   // A project with one uploaded inspiration image.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Moodboard Arrange");
   await create.getByRole("button", { name: "Create Project" }).click();

@@ -12,7 +12,7 @@ const form = (page: Page, name: string) => page.getByRole("form", { name }).filt
 const figure = (page: Page, label: string) => page.locator("dl > div", { hasText: label }).locator("dd").filter(shown).first();
 
 async function createProject(page: Page, name: string, budget?: string) {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(name);
   if (budget) await create.getByLabel("Client Budget (AUD)").fill(budget);

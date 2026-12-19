@@ -77,7 +77,7 @@ test("cash flow, reminders and margin guardrails work together on one project", 
   await button(page, "Add Client").click();
   await page.waitForURL(/\/clients(\/[0-9a-f-]{36})?$/);
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(projectName);
   await create.getByLabel("Client", { exact: true }).selectOption({ label: clientName });

@@ -37,7 +37,7 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
     .poll(async () => (await db.select({ id: products.id }).from(products).where(and(eq(products.supplierId, supplierId), isNotNull(products.lookedAt)))).length, { timeout: 60_000 })
     .toBe(3);
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Scheme Check");
   await create.getByRole("button", { name: "Create Project" }).click();

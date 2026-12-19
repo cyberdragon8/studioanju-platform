@@ -23,7 +23,7 @@ test("signatures: studio sends a proposal, the client signs with a typed name, t
   test.setTimeout(300_000);
   await signIn(page, people.pm.email);
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Signature Check");
   await create.getByRole("button", { name: "Create Project" }).click();

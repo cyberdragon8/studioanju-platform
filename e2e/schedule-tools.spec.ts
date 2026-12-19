@@ -32,7 +32,7 @@ test("schedule tools: rooms, codes, specification, components, views, export and
   await button(page, "Add Product").click();
   await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Schedule Tools Check");
   await create.getByRole("button", { name: "Create Project" }).click();

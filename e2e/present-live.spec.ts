@@ -12,7 +12,7 @@ test("present live: the designer presents, a client joins by code and follows, a
   await signIn(page, people.pm.email);
 
   // A project with a short published presentation: the opening screen, a note, a moodboard, then the summary.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Live Presenting Check");
   await create.getByRole("button", { name: "Create Project" }).click();

@@ -7,7 +7,7 @@ const form = (page: Page, name: string) => page.getByRole("form", { name }).filt
 const tab = (page: Page, name: string) => page.getByRole("tab", { name }).filter(shown).click();
 
 async function newProject(page: Page, name: string) {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(name);
   await create.getByLabel("Design Brief").fill("A relaxed coastal family home with natural timber and linen.");

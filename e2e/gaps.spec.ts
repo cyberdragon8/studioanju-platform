@@ -112,7 +112,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await button(page, "Add Product").click();
   await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Pricing Policy Check");
   await create.getByRole("button", { name: "Create Project" }).click();
@@ -188,7 +188,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
 
 test("client pricing: a designer cannot change the policy", async ({ page }) => {
   await signIn(page, people.pmDesigner.email);
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   await expect(page.getByLabel("Client Prices Are").filter(shown)).toHaveAttribute("aria-disabled", "true");
 });
 
@@ -209,7 +209,7 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await button(page, "Add Product").click();
   await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Render Change Check");
   await create.getByRole("button", { name: "Create Project" }).click();

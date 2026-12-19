@@ -31,7 +31,7 @@ test("clipper: add from a link, refresh from the supplier page, and clip with a 
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
 
   // A project with one room and one item to send products to.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Clipper Check");
   await create.getByRole("button", { name: "Create Project" }).click();

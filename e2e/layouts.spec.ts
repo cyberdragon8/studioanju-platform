@@ -31,7 +31,7 @@ test("layouts: place selected products on a plan at true size, and they stay aft
   }
 
   // A project with a living room, and both products selected for it.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Layout Check");
   await create.getByRole("button", { name: "Create Project" }).click();

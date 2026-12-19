@@ -9,7 +9,7 @@ const field = (page: Page, name: string) => page.getByLabel(name, { exact: true 
 test("renders: from a description, new versions, from the 3D plan, and privacy", async ({ page, browser }) => {
   test.setTimeout(300_000);
   await signIn(page, people.pm.email);
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Render Check");
   await create.getByRole("button", { name: "Create Project" }).click();

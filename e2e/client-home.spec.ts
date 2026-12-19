@@ -30,7 +30,7 @@ test("client home: the client sees their project, messages the studio, the studi
   await expect(page).toHaveURL(/\/inbox\?type=message$/);
 
   // A project with a published presentation, shared with an invited client.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Client Home Check");
   await create.getByRole("button", { name: "Create Project" }).click();

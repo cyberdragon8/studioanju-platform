@@ -12,7 +12,7 @@ const signer = { name: "Vera Varies", email: "e2e-variation-signer@studioanju.te
 
 // A project in the throwaway studio, with a client so it can be invoiced.
 async function newProject(page: Page, name: string) {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(name);
   await create.getByLabel("Client", { exact: true }).selectOption({ label: "Add a New Client" });

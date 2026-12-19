@@ -140,7 +140,7 @@ test("forms: a new email names the address that is wrong", async ({ page }) => {
 
 test("forms: the project form has one action bar, list rows and keyboard saving", async ({ page }) => {
   await signIn(page, people.pm.email);
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   await settled(page);
   const name = `Forms Layout ${run}`;
   const create = page.locator("form", { has: button(page, "Create Project") });

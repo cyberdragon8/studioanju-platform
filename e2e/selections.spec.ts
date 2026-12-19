@@ -36,7 +36,7 @@ test("selections: suggest items, find products, select, change a quantity, lock 
   await page.waitForURL(/\/catalogue\?supplier=/);
 
   // A project with an $8,800 budget and one room.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Selection Check");
   await create.getByLabel("Client Budget (AUD)").fill("8800");

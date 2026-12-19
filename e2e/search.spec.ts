@@ -35,7 +35,7 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   const productUrl = new URL(page.url()).pathname;
 
   // A project with one room.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(projectName);
   await create.getByRole("button", { name: "Create Project" }).click();

@@ -10,7 +10,7 @@ const visible = (page: Page) => ({
 });
 
 async function createProject(page: Page, name: string) {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
   await form.getByLabel("Project Name").filter({ visible: true }).fill(name);
   await form.getByRole("button", { name: "Create Project" }).filter({ visible: true }).click();

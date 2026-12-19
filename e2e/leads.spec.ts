@@ -358,7 +358,7 @@ test("clients: give portal access from the client page for chosen projects, rese
   await signIn(page, people.pm.email);
 
   // A client with two projects.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Portal Check Lounge");
   await create.getByLabel("Client", { exact: true }).selectOption("new");
@@ -371,9 +371,20 @@ test("clients: give portal access from the client page for chosen projects, rese
   const clientUrl = page.url();
   await page.getByRole("link", { name: "New Project" }).filter(shown).first().click();
   await page.waitForURL(/\/projects\/new\?client=/);
-  const second = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
-  await second.getByLabel("Project Name").fill("Portal Check Study");
-  await second.getByRole("button", { name: "Create Project" }).click();
+  // The New Project wizard opens with this client already chosen.
+  const step = (name: string) => page.getByRole("heading", { level: 2, name: new RegExp(`^${name}`) }).filter(shown);
+  const next = () => page.getByRole("button", { name: /^Continue/ }).filter(shown).click();
+  await expect(step("Start From")).toBeVisible();
+  await next();
+  await expect(step("Client")).toBeVisible();
+  await next();
+  await expect(step("Project")).toBeVisible();
+  await page.getByLabel("Project Name").filter(shown).fill("Portal Check Study");
+  for (const name of ["Rooms", "Brief and Inspiration", "Team and Client", "Next Step", "Review"]) {
+    await next();
+    await expect(step(name)).toBeVisible();
+  }
+  await page.getByRole("button", { name: /^Create$/ }).filter(shown).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
 
   // Give access to the first project only.

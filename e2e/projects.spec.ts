@@ -9,7 +9,7 @@ const figure = (page: Page, label: string) => page.locator("dl > div", { hasText
 const briefText = `Hi team, we would love your help refreshing our family home in Hawthorne. We want a warm, relaxed coastal feel in the living room, dining room and main bedroom. Our budget is $88,000 including GST and we need it finished before the end of March.`;
 
 async function createProject(page: Page, name: string, budget = "110000") {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
   await form.getByLabel("Project Name").filter({ visible: true }).fill(name);
   await form.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill(budget);
@@ -24,7 +24,7 @@ test.describe("projects", () => {
   });
 
   test("project form validates, then budget, GST and margin add up", async ({ page }) => {
-    await page.goto("/projects/new");
+    await page.goto("/projects/new?start=scratch");
     const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
     await form.getByRole("button", { name: "Create Project" }).filter({ visible: true }).click();
     await expect(errors(page)).toHaveText(["Enter a project name"]);
@@ -38,7 +38,7 @@ test.describe("projects", () => {
     await expect(page.getByText("Enter an amount like 45000 or 45,000.50").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("The target date cannot be before the start date").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("Enter a percentage between 0 and 90").filter({ visible: true })).toBeVisible();
-    await expect(page).toHaveURL(/\/projects\/new$/);
+    await expect(page).toHaveURL(/\/projects\/new\?start=scratch$/);
 
     await form.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill("110,000");
     await form.getByLabel("Target Completion Date").filter({ visible: true }).fill("2027-05-28");
@@ -151,8 +151,42 @@ test.describe("projects", () => {
     await expect(page.getByText("Parker created the project").filter({ visible: true })).toBeVisible();
   });
 
-  test("pasted document becomes a reviewed draft before anything is saved", async ({ page }) => {
+  test("the New Project page is a step by step wizard that checks each step, with the full form a link away", async ({ page }) => {
+    const shown = { visible: true } as const;
+    const step = (name: string) => page.getByRole("heading", { level: 2, name: new RegExp(`^${name}`) }).filter(shown);
+    const next = () => page.getByRole("button", { name: /^Continue/ }).filter(shown).click();
+    const name = `Wizard Check ${Date.now().toString(36)}`;
+
     await page.goto("/projects/new");
+    await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("New Project");
+    await expect(step("Start From")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Use the full project form" }).filter(shown)).toHaveAttribute("href", "/projects/new?start=scratch");
+
+    // Nothing moves on until each step has what it needs.
+    await next();
+    await expect(page.getByText("Choose how to start").filter(shown)).toBeVisible();
+    await page.getByRole("button", { name: /^Fresh/ }).filter(shown).click();
+    await next();
+    await expect(step("Client")).toBeVisible();
+    await next();
+    await expect(page.getByText("Enter the client's name").filter(shown)).toBeVisible();
+    await page.getByLabel("Client Name").filter(shown).fill("Wizard Client");
+    await next();
+    await expect(step("Project")).toBeVisible();
+    await next();
+    await expect(page.getByText("Enter a project name").filter(shown)).toBeVisible();
+    await page.getByLabel("Project Name").filter(shown).fill(name);
+    for (const s of ["Rooms", "Brief and Inspiration", "Team and Client", "Next Step", "Review"]) {
+      await next();
+      await expect(step(s)).toBeVisible();
+    }
+    await page.getByRole("button", { name: /^Create$/ }).filter(shown).click();
+    await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText(name);
+  });
+
+  test("pasted document becomes a reviewed draft before anything is saved", async ({ page }) => {
+    await page.goto("/projects/new?start=document");
     const panel = page.getByRole("form", { name: "Import a document" }).filter({ visible: true });
     await panel.getByRole("tab", { name: "Paste Text" }).filter({ visible: true }).click();
     await panel.getByLabel("Document Text").filter({ visible: true }).fill("Too short");
@@ -301,7 +335,7 @@ test.describe("projects", () => {
 
 test("a designer can run projects but cannot change the margin", async ({ page }) => {
   await signIn(page, people.pmDesigner.email);
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
   await expect(form.getByLabel("Target Studio Margin (%)").filter({ visible: true })).toHaveAttribute("readonly", "");
   await form.getByLabel("Project Name").filter({ visible: true }).fill("Designer Project");

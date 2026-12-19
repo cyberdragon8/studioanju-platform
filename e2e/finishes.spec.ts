@@ -52,7 +52,7 @@ test("finishes: add a finish, choose it for a room, request a sample and move it
   await expect(button(page, "Open Test Paints Spec Check White")).toBeVisible();
 
   // Add it to a room on a project.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Finish Check");
   await create.getByRole("button", { name: "Create Project" }).click();
