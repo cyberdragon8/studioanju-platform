@@ -7,7 +7,7 @@ import { Logo } from "./logo";
  */
 export function AppLoader({ full = false, className }: { full?: boolean; className?: string }) {
   return (
-    <div role="status" aria-label="Loading" className={cn("flex flex-col items-center justify-center gap-5", full ? "min-h-dvh" : "min-h-[50vh]", className)}>
+    <div role="status" aria-label="Loading" className={cn("flex flex-col items-center justify-center gap-5", full ? "min-h-dvh" : "min-h-[calc(100dvh-14rem)]", className)}>
       <Logo className={cn("loader-breathe w-auto", full ? "h-10" : "h-8")} />
       <span aria-hidden className="loader-track relative block h-[2px] w-40 overflow-hidden rounded-full bg-foreground/[0.08]">
         <span className="loader-sweep absolute inset-y-0 left-0 w-1/3 rounded-full bg-brand" />
