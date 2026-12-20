@@ -67,6 +67,13 @@ export function formatArea(m2: number | null): string | null {
   return m2 == null ? null : `${m2.toFixed(1).replace(/\.0$/, "")} m²`;
 }
 
+/** The size and floor area as one pill, such as "4.2 × 3.6 m · 15.1 m²". Null without any size. */
+export function sizeLabel(length: string, width: string): string | null {
+  const size = formatSize(length, width);
+  const area = formatArea(areaM2(length, width));
+  return size && area ? `${size} · ${area}` : size;
+}
+
 /** A room is sized once its length and width are both known. */
 export const isSized = (room: { length: string; width: string }) => Boolean(room.length && room.width);
 
@@ -116,19 +123,26 @@ export const toneClasses: Record<BudgetTone, { bar: string; text: string }> = {
   over: { bar: "bg-clay", text: "text-clay" },
 };
 
-/** Where the room is up to, as short chips such as "3 items" and "Render done". */
+/** Where the room is up to, as short chips such as "Render Done" and "3 Items": the furthest step first. */
 export type RoomProgressFacts = { items: number; steps: { key: string; done: boolean }[] };
 
 export function progressChips(f: RoomProgressFacts): { label: string; done: boolean }[] {
-  const chips: { label: string; done: boolean }[] = [];
-  chips.push({ label: f.items === 1 ? "1 item" : `${f.items} items`, done: f.items > 0 });
   const done = (key: string) => f.steps.some((s) => s.key === key && s.done);
-  if (done("render")) chips.push({ label: "Render done", done: true });
-  else if (done("choose")) chips.push({ label: "Products chosen", done: true });
-  else if (done("schemes")) chips.push({ label: "Schemes in", done: true });
-  else if (done("inspiration")) chips.push({ label: "Inspiration in", done: true });
-  else chips.push({ label: "Not started", done: false });
-  return chips;
+  const stage = done("render")
+    ? { label: "Render Done", done: true }
+    : done("choose")
+      ? { label: "Products Chosen", done: true }
+      : done("schemes")
+        ? { label: "Schemes Proposed", done: true }
+        : done("inspiration")
+          ? { label: "Inspiration Added", done: true }
+          : { label: "Not Started", done: false };
+  return [stage, { label: f.items === 1 ? "1 Item" : `${f.items} Items`, done: f.items > 0 }];
+}
+
+/** At most `max` chips, and how many more there are, for a "+1" after them. */
+export function visibleChips<T>(chips: T[], max = 2): { shown: T[]; more: number } {
+  return { shown: chips.slice(0, max), more: Math.max(0, chips.length - max) };
 }
 
 /** The figures in the strip above the table. */
