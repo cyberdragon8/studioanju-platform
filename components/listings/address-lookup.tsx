@@ -3,6 +3,7 @@
 import { ExternalLink, Search } from "lucide-react";
 import Link from "next/link";
 import { useWatch, type Control } from "react-hook-form";
+import { smallAction } from "@/components/projects/workspace/ui";
 import { realestateSearchUrl } from "@/lib/listings/address";
 import { cn } from "@/lib/utils";
 import type { ProjectInput } from "@/lib/validation/projects";
@@ -11,7 +12,17 @@ import type { ProjectInput } from "@/lib/validation/projects";
  * Find on realestate.com.au: opens realestate.com.au's own search for the site address in a new tab, in the
  * designer's own browser. Nothing is fetched by the studio. Shown under the site address at setup and on The Property.
  */
-export function RealestateLink({ address, className, button = false }: { address: string | null | undefined; className?: string; button?: boolean }) {
+export function RealestateLink({ address, className, button = false, small = false }: { address: string | null | undefined; className?: string; button?: boolean; small?: boolean }) {
+  if (small) {
+    // The small outlined button that sits in a row of matching buttons, as on The Home on the Brief page.
+    return (
+      <a href={realestateSearchUrl(address) ?? "https://www.realestate.com.au/"} target="_blank" rel="noreferrer noopener" className={cn(smallAction, className)}>
+        <ExternalLink aria-hidden />
+        Open on realestate.com.au
+        <span className="sr-only">(opens in a new tab)</span>
+      </a>
+    );
+  }
   const href = realestateSearchUrl(address) ?? "https://www.realestate.com.au/";
   return (
     <a
