@@ -50,6 +50,8 @@ export type LearnDemo = {
     schemeId: string;
     taskId: string;
     mailThreadId: string;
+    // An email from someone new, on no project, for Make a Lead.
+    enquiryThreadId: string;
     variationId: string;
     draftOrderId: string;
     inspirationItemId: string;
@@ -1193,13 +1195,16 @@ export async function seedLearnDemo(): Promise<LearnDemo> {
   ]);
   const clientThreadId = randomUUID();
   const tradeThreadId = randomUUID();
+  const enquiryThreadId = randomUUID();
   await db.insert(s.mailThreads).values([
     { id: clientThreadId, studioId, projectId: ids.hero, subject: "[SA-0003] Window furnishings for the living room", kind: "client", status: "needs_reply", assignedTo: designerId, token: token(), lastMessageAt: at(-1, 3), lastInboundAt: at(-1, 3), createdBy: designerId, createdAt: at(-4), updatedAt: at(-1, 3) },
+    { id: enquiryThreadId, studioId, projectId: null, subject: "Help with our new home in Banksia Rise", kind: "other", status: "needs_reply", token: token(), lastMessageAt: at(0, -2), lastInboundAt: at(0, -2), createdAt: at(0, -2), updatedAt: at(0, -2) },
     { id: tradeThreadId, studioId, projectId: ids.hero, subject: "[SA-0003] Pendant install over the dining table", kind: "trade", status: "waiting", assignedTo: designerId, token: token(), lastMessageAt: at(-2), lastInboundAt: at(-3), followUpAt: at(3), createdBy: designerId, createdAt: at(-3), updatedAt: at(-2) },
   ]);
   await db.insert(s.mailMessages).values([
     { studioId, threadId: clientThreadId, direction: "out", fromAddress: "jordan@studioanjudemo.example", fromName: "Jordan Demo", toAddresses: ["harper.whitfield@example.com"], subject: "[SA-0003] Window furnishings for the living room", bodyText: "Hi Harper,\n\nWould you like us to include sheer linen curtains for the living room? They would soften the afternoon light on the deck side. I can bring two samples next week.\n\nJordan", deliveryStatus: "delivered", sentBy: designerId, sentAt: at(-4), createdAt: at(-4), updatedAt: at(-4) },
     { studioId, threadId: clientThreadId, direction: "in", fromAddress: "harper.whitfield@example.com", fromName: "Harper Whitfield", toAddresses: ["jordan@studioanjudemo.example"], subject: "Re: [SA-0003] Window furnishings for the living room", bodyText: "Hi Jordan,\n\nYes please! Something that lets the light through but stops the glare on the TV. Could we also get a price for blinds in the main bedroom?\n\nThanks, Harper", createdAt: at(-1, 3), updatedAt: at(-1, 3) },
+    { studioId, threadId: enquiryThreadId, direction: "in", fromAddress: "noa.bellweather@example.com", fromName: "Noa Bellweather", toAddresses: ["hello@studioanjudemo.example"], subject: "Help with our new home in Banksia Rise", bodyText: "Hi there,\n\nWe have just moved into a new four bedroom home in Banksia Rise and would love help furnishing the living room, dining room and main bedroom. Our budget is around $35,000 and we would like to start in February.\n\nYou can reach me on 0491 575 204.\n\nThanks, Noa", createdAt: at(0, -2), updatedAt: at(0, -2) },
     { studioId, threadId: tradeThreadId, direction: "in", fromAddress: "callum.brightline@example.com", fromName: "Callum Reyes", toAddresses: ["jordan@studioanjudemo.example"], subject: "[SA-0003] Pendant install over the dining table", bodyText: "Hi Jordan, happy to do the two pendants. Can you confirm the table centre point so I can set out the ceiling roses?", createdAt: at(-3), updatedAt: at(-3) },
     { studioId, threadId: tradeThreadId, direction: "out", fromAddress: "jordan@studioanjudemo.example", fromName: "Jordan Demo", toAddresses: ["callum.brightline@example.com"], subject: "Re: [SA-0003] Pendant install over the dining table", bodyText: "Hi Callum, the table centre is 2.4 m from the north wall and 2.1 m from the kitchen bench. Pendants 900 mm apart, 750 mm above the table top. Plan attached in the portal.", deliveryStatus: "delivered", sentBy: designerId, sentAt: at(-2), createdAt: at(-2), updatedAt: at(-2) },
     { studioId, threadId: tradeThreadId, direction: "note", fromAddress: "jordan@studioanjudemo.example", fromName: "Jordan Demo", subject: "Note", bodyText: "Callum prefers text messages on install days.", sentBy: designerId, createdAt: at(-2, 1), updatedAt: at(-2, 1) },
@@ -1238,6 +1243,7 @@ export async function seedLearnDemo(): Promise<LearnDemo> {
       schemeId: schemeIds[0],
       taskId: rugTask.id,
       mailThreadId: clientThreadId,
+      enquiryThreadId,
       variationId,
       draftOrderId,
       inspirationItemId: inspirationIds[0],
@@ -1279,6 +1285,7 @@ export async function learnDemoIds(): Promise<LearnDemo> {
   const [scheme] = await db.select({ id: s.roomSchemes.id }).from(s.roomSchemes).where(and(eq(s.roomSchemes.studioId, studioId), eq(s.roomSchemes.roomId, roomId))).orderBy(asc(s.roomSchemes.position)).limit(1);
   const [task] = await db.select({ id: s.projectTasks.id }).from(s.projectTasks).where(and(eq(s.projectTasks.studioId, studioId), eq(s.projectTasks.projectId, projectId), eq(s.projectTasks.title, "Send rug samples in paler oat"))).limit(1);
   const [thread] = await db.select({ id: s.mailThreads.id }).from(s.mailThreads).where(and(eq(s.mailThreads.studioId, studioId), eq(s.mailThreads.projectId, projectId), eq(s.mailThreads.kind, "client"))).limit(1);
+  const [enquiryThread] = await db.select({ id: s.mailThreads.id }).from(s.mailThreads).where(and(eq(s.mailThreads.studioId, studioId), isNull(s.mailThreads.projectId), eq(s.mailThreads.subject, "Help with our new home in Banksia Rise"))).limit(1);
   const [variation] = await db.select({ id: s.variations.id }).from(s.variations).where(and(eq(s.variations.studioId, studioId), eq(s.variations.projectId, projectId), eq(s.variations.number, 1))).limit(1);
   const [inspiration] = await db.select({ id: s.inspirationItems.id }).from(s.inspirationItems).where(and(eq(s.inspirationItems.studioId, studioId), eq(s.inspirationItems.projectId, projectId), eq(s.inspirationItems.title, "Linen and Oak Living"))).limit(1);
   return {
@@ -1304,6 +1311,7 @@ export async function learnDemoIds(): Promise<LearnDemo> {
       schemeId: need(scheme, "scheme").id,
       taskId: need(task, "task").id,
       mailThreadId: need(thread, "mail thread").id,
+      enquiryThreadId: need(enquiryThread, "enquiry email").id,
       variationId: need(variation, "variation").id,
       draftOrderId: need(draftOrder, "draft order").id,
       inspirationItemId: need(inspiration, "inspiration item").id,
