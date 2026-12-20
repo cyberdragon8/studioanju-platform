@@ -2,6 +2,7 @@
 
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Bath,
   BedDouble,
@@ -30,6 +31,7 @@ import {
 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -37,14 +39,14 @@ import { deleteRoom, deleteRooms, duplicateRoom, moveRoom, saveRoom, updateRooms
 import { applyServerErrors, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
 import { formActions, formBox, quietAction, secondAction, smallAction, smallPrimary } from "@/components/projects/workspace/ui";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { roomKindOf, type RoomKind } from "@/lib/listings/rooms";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
-import { areaM2, budgetError, budgetPercent, budgetTone, formatArea, formatSize, metresError, moveInOrder, nameError, parseSize, roomTypes, summariseRooms, tidyMetres, toneClasses } from "@/lib/projects/rooms-table";
+import { budgetError, budgetPercent, budgetTone, metresError, moveInOrder, nameError, parseSize, roomTypes, sizeLabel, summariseRooms, tidyMetres, toneClasses, visibleChips } from "@/lib/projects/rooms-table";
 import { cn } from "@/lib/utils";
 import { roomSchema, type RoomInput } from "@/lib/validation/projects";
 
-/** One room as the table shows it. chips say where it is up to, such as "3 items" and "Render done". */
+/** One room as the table shows it. chips say where it is up to, such as "Render Done" and "3 Items". */
 export type RoomRow = {
   id: string;
   name: string;
@@ -95,18 +97,33 @@ function roomIcon(type: string | null, name: string): LucideIcon {
   return (kind && kindIcons[kind]) || LayoutGrid;
 }
 
+// ----- Layout -----
+
+/**
+ * The one grid every header and row shares, so each heading sits over its values: the room, its size, what is
+ * selected, the budget (right aligned), where it is up to, then the actions. Bulk Edit adds a tick box first.
+ */
+const grid = (bulk: boolean) =>
+  cn(
+    "lg:grid lg:items-center lg:gap-x-4",
+    bulk ? "lg:grid-cols-[20px_minmax(0,2fr)_140px_minmax(0,1.4fr)_120px_minmax(0,1fr)_112px]" : "lg:grid-cols-[minmax(0,2fr)_140px_minmax(0,1.4fr)_120px_minmax(0,1fr)_112px]",
+  );
+
 // ----- Moving between cells with Tab -----
 
-/** Opens the next (or previous) editable cell in the table, so Tab walks through names, types, sizes and budgets. */
+/**
+ * Opens the next (or previous) editable cell, so Tab walks through names, types, sizes and budgets. A cell marked
+ * data-cell="focus" (the type chip) only takes focus, so Tab never pops its list open.
+ */
 function openNeighbour(from: HTMLElement | null, back: boolean) {
   const table = from?.closest("[data-rooms-table]");
   if (!from || !table) return;
   const cells = [...table.querySelectorAll<HTMLElement>("[data-cell]")];
   const next = cells[cells.indexOf(from) + (back ? -1 : 1)];
-  const control = next?.querySelector<HTMLElement>("select, button");
+  const control = next?.querySelector<HTMLElement>("button");
   if (!control) return;
-  if (control.tagName === "BUTTON") control.click();
-  else control.focus();
+  if (next.dataset.cell === "focus") control.focus();
+  else control.click();
 }
 
 /** "Saved" with a tick, shown for a moment after a change is stored. */
@@ -127,9 +144,17 @@ function useSavedFlash() {
   return [saved, flash] as const;
 }
 
-function SavedTick({ show }: { show: boolean }) {
+/** A small tick with "Saved" that floats beside a value, so it never moves the row. */
+function SavedTick({ show, side = "right" }: { show: boolean; side?: "right" | "left" }) {
   return (
-    <span aria-live="polite" className="inline-flex items-center gap-0.5 text-[12px] font-medium text-sage">
+    <span
+      aria-live="polite"
+      className={cn(
+        "pointer-events-none absolute top-1/2 z-10 inline-flex -translate-y-1/2 items-center gap-0.5 rounded-md bg-card px-1 text-[11px] font-medium whitespace-nowrap text-sage transition-opacity",
+        side === "right" ? "left-full ml-1" : "right-full mr-1",
+        show ? "opacity-100" : "opacity-0",
+      )}
+    >
       {show ? (
         <>
           <Check aria-hidden className="size-3" strokeWidth={2.4} />
@@ -140,7 +165,17 @@ function SavedTick({ show }: { show: boolean }) {
   );
 }
 
-const cellButton = "-mx-1.5 min-w-0 cursor-text rounded-md px-1.5 py-1 text-left transition-colors hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
+/** A check message under a field while it is being changed. It floats, so the row keeps its height. */
+function CellError({ message, align }: { message: string | null | undefined; align?: "right" }) {
+  if (!message) return null;
+  return (
+    <span role="alert" className={cn("absolute top-full z-20 mt-1 rounded-md bg-popover px-2 py-1 text-[12px] font-medium whitespace-nowrap text-destructive shadow-md ring-1 ring-foreground/10", align === "right" ? "right-0" : "left-0")}>
+      {message}
+    </span>
+  );
+}
+
+const cellButton = "-mx-1.5 max-w-[calc(100%+0.75rem)] cursor-text truncate rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
 const cellInput = "h-8 min-w-0 rounded-md border border-input bg-card px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-invalid:border-destructive";
 const dangerButton = "inline-flex h-8 items-center rounded-md bg-destructive px-3 text-[13px] font-medium whitespace-nowrap text-white transition-opacity hover:opacity-90 pointer-coarse:h-10 dark:text-[#1c1a18]";
 
@@ -159,7 +194,6 @@ function InlineText({
   align,
   prefix,
   inputMode,
-  inputClassName,
   buttonClassName,
 }: {
   label: string;
@@ -172,7 +206,6 @@ function InlineText({
   align?: "right";
   prefix?: string;
   inputMode?: "decimal" | "text";
-  inputClassName?: string;
   buttonClassName?: string;
 }) {
   const [editing, setEditing] = useState(false);
@@ -216,80 +249,75 @@ function InlineText({
   };
 
   return (
-    <div ref={cell} data-cell className={cn("min-w-0", align === "right" && "text-right")}>
+    <div ref={cell} data-cell className={cn("relative flex min-w-0", align === "right" && "justify-end")}>
       {editing ? (
-        <span className="grid gap-1">
-          <span className={cn("flex items-center gap-1", align === "right" && "justify-end")}>
-            {prefix ? <span className="text-[13px] text-muted-foreground">{prefix}</span> : null}
-            <input
-              autoFocus
-              aria-label={`${label} for ${roomName}`}
-              value={draft}
-              inputMode={inputMode}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                if (error) setError(null);
-              }}
-              onFocus={(e) => e.currentTarget.select()}
-              onKeyDown={onKey}
-              onBlur={() => commit()}
-              aria-invalid={error ? true : undefined}
-              className={cn(cellInput, "w-full", align === "right" && "text-right", inputClassName)}
-            />
-          </span>
-          {error ? (
-            <span role="alert" className="text-[12px] font-medium text-destructive">
-              {error}
-            </span>
-          ) : null}
+        <span className={cn("flex w-full items-center gap-1", align === "right" && "justify-end")}>
+          {prefix ? <span className="text-[13px] text-muted-foreground">{prefix}</span> : null}
+          <input
+            autoFocus
+            aria-label={`${label} for ${roomName}`}
+            value={draft}
+            inputMode={inputMode}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (error) setError(null);
+            }}
+            onFocus={(e) => e.currentTarget.select()}
+            onKeyDown={onKey}
+            onBlur={() => commit()}
+            aria-invalid={error ? true : undefined}
+            className={cn(cellInput, "w-full", align === "right" && "text-right")}
+          />
+          <CellError message={error} align={align} />
         </span>
       ) : (
-        <span className={cn("flex min-w-0 items-center gap-1.5", align === "right" && "justify-end")}>
-          {align === "right" ? <SavedTick show={saved} /> : null}
-          <button type="button" aria-label={`${label} for ${roomName}. Change`} onClick={open} className={cn(cellButton, "truncate", align === "right" && "text-right", buttonClassName)}>
+        <span className="relative inline-flex min-w-0 max-w-full">
+          <button type="button" aria-label={`${label} for ${roomName}. Change`} onClick={open} className={cn(cellButton, align === "right" && "text-right", buttonClassName)}>
             {display}
           </button>
-          {align !== "right" ? <SavedTick show={saved} /> : null}
+          <SavedTick show={saved} side={align === "right" ? "left" : "right"} />
         </span>
       )}
     </div>
   );
 }
 
-/** The room type as a small chip that opens the list of types. Words not in the list are kept as they are. */
+/** The room type as small muted words with one chevron. It opens the list of types; other words are kept. */
 function TypeChip({ roomName, value, onCommit }: { roomName: string; value: string; onCommit: (v: string) => Promise<boolean> }) {
   const [saved, flash] = useSavedFlash();
   const options: string[] = [...roomTypes];
   if (value && !options.some((o) => o.toLowerCase() === value.toLowerCase())) options.unshift(value);
+  const current = options.find((o) => o.toLowerCase() === value.toLowerCase()) ?? "";
   return (
-    <span data-cell className="inline-flex items-center gap-1.5">
-      <span className="relative inline-flex">
-        <select
-          aria-label={`Room type for ${roomName}`}
-          value={options.find((o) => o.toLowerCase() === value.toLowerCase()) ?? ""}
-          onChange={(e) => void onCommit(e.target.value).then((ok) => ok && flash())}
-          className={cn(
-            "h-6 cursor-pointer appearance-none rounded-md bg-muted/70 py-0 pr-6 pl-2 text-[12px] font-medium text-foreground/80 ring-1 ring-foreground/10 transition-colors ring-inset hover:bg-muted hover:ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none pointer-coarse:h-8",
-            !value && "text-muted-foreground",
-          )}
+    <span data-cell="focus" className="relative inline-flex min-w-0">
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={`Room type for ${roomName}: ${value || "none"}. Change`}
+          className="-mx-1 inline-flex h-5 max-w-full items-center gap-0.5 rounded px-1 text-[12px] text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none data-popup-open:bg-foreground/[0.05] pointer-coarse:h-8"
         >
-          <option value="">Add a Type</option>
-          {options.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-1.5 size-3 -translate-y-1/2 text-muted-foreground" strokeWidth={2} />
-      </span>
+          <span className="truncate">{value || "Add a Type"}</span>
+          <ChevronDown aria-hidden className="size-3 shrink-0" strokeWidth={2} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-auto min-w-40">
+          <DropdownMenuRadioGroup value={current} onValueChange={(v) => void onCommit(String(v)).then((ok) => ok && flash())}>
+            {options.map((o) => (
+              <DropdownMenuRadioItem key={o} value={o}>
+                {o}
+              </DropdownMenuRadioItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuRadioItem value="">No Type</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <SavedTick show={saved} />
     </span>
   );
 }
 
 /**
- * Length and width as one value, such as "4.2 × 3.6 m" with the floor area beside it. Click it for two small
- * fields. A size typed or pasted in one go, such as "4.2 x 3.6", fills both. A missing size is a dashed Add Size.
+ * Length and width as one compact pill, such as "4.2 × 3.6 m · 15.1 m²". Click it for two small fields. A size
+ * typed or pasted in one go, such as "4.2 x 3.6", fills both. A missing size is a dashed clay Add Size.
  */
 function SizeCell({ room, onCommit }: { room: RoomRow; onCommit: (patch: Partial<RoomInput>) => Promise<boolean> }) {
   const { length, width } = room.values;
@@ -299,8 +327,7 @@ function SizeCell({ room, onCommit }: { room: RoomRow; onCommit: (patch: Partial
   const [saved, flash] = useSavedFlash();
   const cell = useRef<HTMLDivElement>(null);
   const done = useRef(false);
-  const size = formatSize(length, width);
-  const area = formatArea(areaM2(length, width));
+  const label = sizeLabel(length, width);
 
   const open = () => {
     done.current = false;
@@ -348,7 +375,7 @@ function SizeCell({ room, onCommit }: { room: RoomRow; onCommit: (patch: Partial
     <input
       autoFocus={which === "length"}
       aria-label={`${which === "length" ? "Length" : "Width"} in metres for ${room.name}`}
-      placeholder={which === "length" ? "Length" : "Width"}
+      placeholder={which === "length" ? "L" : "W"}
       value={draft[which]}
       inputMode="decimal"
       onChange={(e) => {
@@ -361,39 +388,38 @@ function SizeCell({ room, onCommit }: { room: RoomRow; onCommit: (patch: Partial
       onPaste={onPaste}
       onKeyDown={onKey(which)}
       aria-invalid={errors[which] ? true : undefined}
-      className={cn(cellInput, "w-[4.25rem] text-right")}
+      className={cn(cellInput, "h-7 w-[3.25rem] px-1.5 text-right text-[13px]")}
     />
   );
 
   return (
-    <div ref={cell} data-cell className="min-w-0">
+    <div ref={cell} data-cell className="relative flex min-w-0">
       {editing ? (
-        <span className="grid gap-1" onBlur={onBlur}>
-          <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
-            {field("length")}
-            <span aria-hidden>×</span>
-            {field("width")}
-            <span>m</span>
-          </span>
-          {errors.length || errors.width ? (
-            <span role="alert" className="text-[12px] font-medium text-destructive">
-              {errors.length ?? errors.width}
-            </span>
-          ) : null}
+        <span className="flex items-center gap-1 text-[12px] text-muted-foreground" onBlur={onBlur}>
+          {field("length")}
+          <span aria-hidden>×</span>
+          {field("width")}
+          <span>m</span>
+          <CellError message={errors.length ?? errors.width} />
         </span>
       ) : (
-        <span className="flex min-w-0 items-center gap-1.5">
-          {size ? (
-            <button type="button" aria-label={`Size of ${room.name}: ${size}${area ? `, ${area}` : ""}. Change`} onClick={open} className={cn(cellButton, "text-sm whitespace-nowrap")}>
-              <span className="tabular-nums">{size}</span>
-              {area ? <span className="ml-2 text-[13px] text-muted-foreground tabular-nums">{area}</span> : null}
+        <span className="relative inline-flex min-w-0 max-w-full">
+          {label ? (
+            <button
+              type="button"
+              title={label}
+              aria-label={`Size of ${room.name}: ${label}. Change`}
+              onClick={open}
+              className="inline-flex h-7 max-w-full items-center truncate rounded-full bg-muted/70 px-2.5 text-[12px] text-foreground/85 tabular-nums ring-1 ring-foreground/10 transition-colors ring-inset hover:bg-muted hover:ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none pointer-coarse:h-9"
+            >
+              <span className="truncate">{label}</span>
             </button>
           ) : (
             <button
               type="button"
               aria-label={`Add the size of ${room.name}`}
               onClick={open}
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-dashed border-clay/55 px-2.5 text-[12.5px] font-medium text-clay transition-colors hover:border-clay hover:bg-clay/[0.06] focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none pointer-coarse:h-9"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-dashed border-clay/55 px-2.5 text-[12px] font-medium text-clay transition-colors hover:border-clay hover:bg-clay/[0.06] focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none pointer-coarse:h-9"
             >
               <Ruler aria-hidden className="size-3.5" strokeWidth={1.9} />
               Add Size
@@ -406,46 +432,55 @@ function SizeCell({ room, onCommit }: { room: RoomRow; onCommit: (patch: Partial
   );
 }
 
-/** What is selected for a room against its budget, with a slim bar: sage under 90%, ochre to 100%, clay over. */
+/** What is selected against the budget, with the share beside it and a 4px bar the width of the cell beneath. */
 function SelectedCell({ selectedCents, budgetCents }: { selectedCents: number; budgetCents: number | null }) {
   if (budgetCents == null) {
     return (
-      <p className="text-[13px] text-muted-foreground">
+      <p className="truncate text-[13px] text-muted-foreground">
         <span className="font-medium text-foreground tabular-nums">{formatMoney(selectedCents)}</span> selected, no budget
       </p>
     );
   }
   const tone = budgetTone(selectedCents, budgetCents);
-  const percent = budgetPercent(selectedCents, budgetCents);
+  const percent = budgetPercent(selectedCents, budgetCents) ?? 0;
   const over = selectedCents - budgetCents;
   return (
     <div className="grid gap-1.5" title={over > 0 ? `${formatMoney(over)} over the budget` : undefined}>
-      <div className="flex items-baseline justify-between gap-3 text-[13px]">
-        <span className="min-w-0 truncate">
-          <span className="font-medium tabular-nums">{formatMoney(selectedCents)}</span> <span className="text-muted-foreground tabular-nums">of {formatMoney(budgetCents)}</span>
-        </span>
-        {percent != null ? <span className={cn("shrink-0 font-medium tabular-nums", toneClasses[tone].text)}>{percent}%</span> : null}
-      </div>
+      <p className="truncate text-[13px] tabular-nums">
+        <span className="font-medium">{formatMoney(selectedCents)}</span> <span className="text-muted-foreground">of {formatMoney(budgetCents)}</span>
+        <span className={cn("ml-2 text-[12px]", tone === "under" ? "text-muted-foreground" : cn("font-medium", toneClasses[tone].text))}>{percent}%</span>
+        {over > 0 ? <span className="sr-only">, {formatMoney(over)} over the budget</span> : null}
+      </p>
       <span aria-hidden className="block h-1 w-full overflow-hidden rounded-full bg-foreground/[0.08]">
-        <span className={cn("block h-full rounded-full transition-[width]", toneClasses[tone].bar)} style={{ width: `${Math.min(100, percent ?? 0)}%` }} />
+        <span className={cn("block h-full rounded-full transition-[width]", toneClasses[tone].bar)} style={{ width: `${Math.min(100, percent)}%` }} />
       </span>
-      {over > 0 ? <span className="sr-only">{formatMoney(over)} over the budget</span> : null}
     </div>
   );
 }
 
+const chip = "inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] font-medium whitespace-nowrap";
+
+/**
+ * Where the room is up to, on one line: at most two small chips in full words. When the column is too narrow for
+ * the second, it folds into "+1"; the full list is in the tooltip.
+ */
 function ProgressChips({ chips }: { chips: RoomRow["chips"] }) {
+  const { shown, more } = visibleChips(chips);
+  const look = (done: boolean) => (done ? "bg-muted/80 text-foreground/80 ring-1 ring-foreground/10 ring-inset" : "text-muted-foreground ring-1 ring-foreground/15 ring-inset");
+  const plus = (n: number, className?: string) => (n > 0 ? <span className={cn(chip, "px-1 text-muted-foreground", className)}>+{n}</span> : null);
   return (
-    <span className="flex flex-wrap gap-1">
-      {chips.map((c) => (
-        <span
-          key={c.label}
-          className={cn("inline-flex h-6 items-center gap-1 rounded-md border px-1.5 text-[12px] font-medium whitespace-nowrap", c.done ? "border-foreground/10 bg-muted/70 text-foreground/80" : "border-dashed border-foreground/20 text-muted-foreground")}
-        >
-          {c.done ? <Check aria-hidden className="size-3 text-sage" strokeWidth={2.4} /> : null}
-          {c.label}
-        </span>
-      ))}
+    <span className="@container/chips block min-w-0">
+      <span className="flex flex-nowrap items-center gap-1 overflow-hidden" title={chips.map((c) => c.label).join(", ")}>
+        {shown.map((c, i) => (
+          <span key={c.label} className={cn(chip, look(c.done), i > 0 && "hidden @[10.5rem]/chips:inline-flex")}>
+            {c.done ? <Check aria-hidden className="size-2.5 text-sage" strokeWidth={2.6} /> : null}
+            {c.label}
+          </span>
+        ))}
+        {/* Narrow: everything after the first chip is counted. Wide: only what is past the two shown. */}
+        {plus(chips.length - 1, "@[10.5rem]/chips:hidden")}
+        {plus(more, "hidden @[10.5rem]/chips:inline-flex")}
+      </span>
     </span>
   );
 }
@@ -522,42 +557,21 @@ function applyChange(rooms: RoomRow[], change: Change): RoomRow[] {
   }
 }
 
-// Columns on wide screens: [tick], the room, its size, what is selected, the budget, where it is up to, the actions.
-const columns = (bulk: boolean) =>
-  cn(
-    "lg:grid lg:items-center lg:gap-x-5",
-    bulk ? "lg:grid-cols-[1.25rem_minmax(0,1.5fr)_minmax(0,1.05fr)_minmax(0,1.35fr)_7.5rem_minmax(0,1fr)_auto]" : "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.05fr)_minmax(0,1.35fr)_7.5rem_minmax(0,1fr)_auto]",
-  );
-
 const checkbox = "size-4 cursor-pointer rounded accent-foreground";
 
-function Stat({ label, children, guide }: { label: string; children: ReactNode; guide?: string }) {
+/** One figure in the summary strip: a small label over the value, with an optional line beneath. */
+function Figure({ label, children, below, guide }: { label: string; children: ReactNode; below?: ReactNode; guide?: string }) {
   return (
-    <div className="grid min-w-0 content-start gap-0.5" data-guide={guide}>
-      <span className="text-[12px] font-medium text-muted-foreground">{label}</span>
-      <span className="text-lg leading-tight font-semibold tabular-nums">{children}</span>
+    <div className="grid min-w-0 grid-rows-[16px_28px_auto] content-start gap-y-1" data-guide={guide}>
+      <span className="text-[12px] leading-4 font-medium text-muted-foreground">{label}</span>
+      <span className="truncate text-xl leading-7 font-semibold tabular-nums">{children}</span>
+      {below ?? null}
     </div>
   );
 }
 
-function SideActions({ plansHref, listingHref }: { plansHref: string; listingHref: string | null }) {
-  return (
-    <>
-      <Link href={plansHref} className={smallAction} data-guide="rooms.from-plan">
-        <Ruler aria-hidden />
-        Fill Sizes From Floor Plan
-      </Link>
-      {listingHref ? (
-        <Link href={listingHref} className={smallAction} data-guide="rooms.listing">
-          <ImageDown aria-hidden />
-          Import the Listing
-        </Link>
-      ) : null}
-    </>
-  );
-}
-
 export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { projectId: string; rooms: RoomRow[]; plansHref: string; listingHref: string | null }) {
+  const router = useRouter();
   const [shown, change] = useOptimistic(rooms, applyChange);
   const [, startTransition] = useTransition();
   const [adding, setAdding] = useState(false);
@@ -594,6 +608,10 @@ export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { pro
     void run({ kind: "remove", ids: [room.id] }, () => deleteRoom(projectId, room.id), "The room could not be removed.").then((ok) => ok && toast.success("Room removed"));
   };
   const toggle = (id: string, on: boolean) => setPicked((now) => (on ? [...now, id] : now.filter((p) => p !== id)));
+  const toggleBulk = () => {
+    setBulk(!bulk);
+    setPicked([]);
+  };
 
   const summary = summariseRooms(shown.map((r) => ({ length: r.values.length, width: r.values.width, budgetCents: r.budgetCents, selectedCents: r.selectedCents })));
   const overallTone = budgetTone(summary.selectedCents, summary.budgetCents || null);
@@ -609,12 +627,21 @@ export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { pro
         </span>
         <h3 className="mt-4 text-base font-semibold">No Rooms Yet</h3>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">Add each room you are designing. You can also bring in sizes from the floor plan, or photos from the property listing.</p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <button type="button" className={smallPrimary} data-guide="rooms.add" onClick={() => setAdding(true)}>
             <Plus aria-hidden />
             Add a Room
           </button>
-          <SideActions plansHref={plansHref} listingHref={listingHref} />
+          <Link href={plansHref} className={smallAction} data-guide="rooms.from-plan">
+            <Ruler aria-hidden />
+            Fill Sizes From Floor Plan
+          </Link>
+          {listingHref ? (
+            <Link href={listingHref} className={smallAction} data-guide="rooms.listing">
+              <ImageDown aria-hidden />
+              Import the Listing
+            </Link>
+          ) : null}
         </div>
       </div>
     );
@@ -622,63 +649,72 @@ export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { pro
 
   return (
     <div data-rooms-table>
-      {/* The summary strip: the figures on the left, the page's actions on the right. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-5 py-4" data-guide="rooms.summary">
-        <div className="grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-wrap">
-          <Stat label="Rooms">{summary.rooms}</Stat>
-          <Stat label="Sized" guide="rooms.sized">
+      {/* The summary strip: four even figures on the left, Add a Room and More on the right, centred together. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 py-4 sm:px-6" data-guide="rooms.summary">
+        <div className="grid w-full max-w-2xl grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+          <Figure label="Rooms">{summary.rooms}</Figure>
+          <Figure label="Sized" guide="rooms.sized">
             <span className={summary.sized < summary.rooms ? "text-clay" : undefined}>
               {summary.sized} of {summary.rooms}
-            </span>{" "}
-            <span className="text-sm font-normal text-muted-foreground">sized</span>
-          </Stat>
-          <Stat label="Total Budget">{summary.budgetCents ? formatMoney(summary.budgetCents) : <span className="text-muted-foreground">None Set</span>}</Stat>
-          <div className="grid min-w-36 content-start gap-0.5">
-            <span className="text-[12px] font-medium text-muted-foreground">Selected So Far</span>
-            <span className="text-lg leading-tight font-semibold tabular-nums">
-              {formatMoney(summary.selectedCents)}
-              {overallPercent != null ? <span className={cn("ml-1.5 text-sm font-medium", toneClasses[overallTone].text)}>{overallPercent}%</span> : null}
             </span>
-            {overallPercent != null ? (
-              <span aria-hidden className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-foreground/[0.08]">
-                <span className={cn("block h-full rounded-full", toneClasses[overallTone].bar)} style={{ width: `${Math.min(100, overallPercent)}%` }} />
+          </Figure>
+          <Figure label="Total Budget">{summary.budgetCents ? formatMoney(summary.budgetCents) : <span className="text-muted-foreground">None Set</span>}</Figure>
+          <Figure
+            label="Selected So Far"
+            below={
+              <span className="grid gap-1">
+                {overallPercent != null ? (
+                  <span aria-hidden className="block h-1 w-full overflow-hidden rounded-full bg-foreground/[0.08]">
+                    <span className={cn("block h-full rounded-full", toneClasses[overallTone].bar)} style={{ width: `${Math.min(100, overallPercent)}%` }} />
+                  </span>
+                ) : null}
+                {summary.over > 0 ? (
+                  <span className="text-[12px] font-medium text-destructive" data-guide="rooms.over-count">
+                    {summary.over === 1 ? "1 room over budget" : `${summary.over} rooms over budget`}
+                  </span>
+                ) : null}
               </span>
-            ) : null}
-          </div>
-          {summary.over > 0 ? (
-            <Stat label="Over Budget" guide="rooms.over-count">
-              <span className="text-destructive">{summary.over === 1 ? "1 room" : `${summary.over} rooms`}</span>
-            </Stat>
-          ) : null}
+            }
+          >
+            {formatMoney(summary.selectedCents)}
+            {overallPercent != null ? <span className={cn("ml-2 text-[13px] font-medium", overallTone === "under" ? "text-muted-foreground" : toneClasses[overallTone].text)}>{overallPercent}%</span> : null}
+          </Figure>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {!adding ? (
             <button type="button" className={smallPrimary} data-guide="rooms.add" onClick={() => setAdding(true)}>
               <Plus aria-hidden />
               Add a Room
             </button>
           ) : null}
-          <SideActions plansHref={plansHref} listingHref={listingHref} />
-          {shown.length ? (
-            <button
-              type="button"
-              className={cn(smallAction, bulk && "bg-muted ring-foreground/30")}
-              aria-pressed={bulk}
-              data-guide="rooms.bulk"
-              onClick={() => {
-                setBulk(!bulk);
-                setPicked([]);
-              }}
-            >
-              <ListChecks aria-hidden />
-              {bulk ? "Done Editing" : "Bulk Edit"}
-            </button>
-          ) : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger className={smallAction} data-guide="rooms.more">
+              More
+              <ChevronDown aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto min-w-56">
+              <DropdownMenuItem onClick={() => router.push(plansHref)}>
+                <Ruler aria-hidden strokeWidth={1.8} />
+                Fill Sizes From Floor Plan
+              </DropdownMenuItem>
+              {listingHref ? (
+                <DropdownMenuItem onClick={() => router.push(listingHref)}>
+                  <ImageDown aria-hidden strokeWidth={1.8} />
+                  Import the Listing
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={toggleBulk}>
+                <ListChecks aria-hidden strokeWidth={1.8} />
+                {bulk ? "Finish Bulk Edit" : "Bulk Edit"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
       {adding ? (
-        <div className="border-t border-border/70 px-5 py-4">
+        <div className="border-t border-border/70 px-4 py-4 sm:px-6">
           <RoomForm projectId={projectId} roomId={null} initial={empty} onDone={() => setAdding(false)} />
         </div>
       ) : null}
@@ -686,6 +722,7 @@ export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { pro
       {bulk && shown.length ? (
         <BulkBar
           count={pickedHere.length}
+          onDone={toggleBulk}
           onApply={async (values) => {
             const ids = pickedHere;
             const ok = await run({ kind: "bulk", ids, values }, () => updateRooms(projectId, { ids, ...values }), "The rooms were not changed.");
@@ -705,9 +742,10 @@ export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { pro
 
       {shown.length > 0 ? (
         <>
-          <div className={cn("hidden border-t border-border/70 px-5 py-2 text-[12.5px] font-medium text-muted-foreground", columns(bulk))}>
+          <div className={cn("hidden h-9 border-t border-border/70 px-4 text-[12px] font-medium text-muted-foreground sm:px-6", grid(bulk))}>
             {bulk ? <input type="checkbox" className={checkbox} aria-label="Choose every room" checked={allPicked} onChange={() => setPicked(allPicked ? [] : shown.map((r) => r.id))} /> : null}
-            <span>Room</span>
+            {/* The room heading starts where the name does, past the 36px picture and its 12px gap. */}
+            <span className="pl-12">Room</span>
             <span>Size</span>
             <span>Selected</span>
             <span className="text-right">Budget</span>
@@ -720,103 +758,102 @@ export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { pro
               const isPicked = pickedHere.includes(room.id);
               const tick = (className: string) => <input type="checkbox" className={cn(checkbox, className)} aria-label={`Choose ${room.name}`} checked={isPicked} onChange={(e) => toggle(room.id, e.target.checked)} />;
               return (
-                <li key={room.id} className={cn("px-5 py-3 transition-colors hover:bg-foreground/[0.025]", isPicked && "bg-foreground/[0.04] hover:bg-foreground/[0.05]")}>
+                <li key={room.id} className={cn("px-4 transition-colors hover:bg-foreground/[0.025] sm:px-6", isPicked && "bg-foreground/[0.04] hover:bg-foreground/[0.05]")}>
                   {editing === room.id ? (
-                    <div className="py-1.5">
+                    <div className="py-4">
                       <RoomForm projectId={projectId} roomId={room.id} initial={room.values} onDone={() => setEditing(null)} />
                     </div>
                   ) : (
-                    <div className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5", columns(bulk))}>
-                      {bulk ? tick("hidden lg:block") : null}
+                    <>
+                      <div className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-3 lg:min-h-16 lg:py-2", grid(bulk))}>
+                        {bulk ? tick("hidden lg:block") : null}
 
-                      <div className="flex min-w-0 items-start gap-3">
-                        {bulk ? tick("mt-2.5 lg:hidden") : null}
-                        <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted ring-1 ring-foreground/10">
-                          <Icon className="size-[18px] text-foreground/70" strokeWidth={1.6} />
-                        </span>
-                        <div className="grid min-w-0 justify-items-start gap-0.5">
-                          <InlineText label="Room name" roomName={room.name} value={room.values.name} display={room.name} check={nameError} onCommit={(name) => save(room, { name })} buttonClassName="font-medium" />
-                          <TypeChip roomName={room.name} value={room.values.type} onCommit={(type) => save(room, { type })} />
+                        <div className="flex min-w-0 items-center gap-3">
+                          {bulk ? tick("lg:hidden") : null}
+                          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted ring-1 ring-foreground/10">
+                            <Icon className="size-[18px] text-foreground/70" strokeWidth={1.6} />
+                          </span>
+                          <div className="grid min-w-0 justify-items-start">
+                            <InlineText label="Room name" roomName={room.name} value={room.values.name} display={room.name} check={nameError} onCommit={(name) => save(room, { name })} buttonClassName="text-sm leading-6 font-medium" />
+                            <TypeChip roomName={room.name} value={room.values.type} onCommit={(type) => save(room, { type })} />
+                          </div>
+                        </div>
+
+                        <div className="col-start-1 min-w-0 lg:col-start-auto" data-guide={i === 0 ? "rooms.size" : undefined}>
+                          <SizeCell room={room} onCommit={(values) => save(room, values)} />
+                        </div>
+
+                        <div className="col-start-1 min-w-0 lg:col-start-auto">
+                          <SelectedCell selectedCents={room.selectedCents} budgetCents={room.budgetCents} />
+                        </div>
+
+                        <div className="col-start-2 row-start-1 min-w-0 self-center lg:col-start-auto lg:row-start-auto">
+                          <InlineText
+                            label="Room budget"
+                            roomName={room.name}
+                            value={room.values.budget}
+                            display={room.budgetCents == null ? <span className="text-[13px] font-normal text-muted-foreground">Add Budget</span> : formatMoney(room.budgetCents)}
+                            check={budgetError}
+                            tidy={(v) => v.replace(/[$,\s]/g, "")}
+                            onCommit={(budget) => save(room, { budget })}
+                            align="right"
+                            prefix="$"
+                            inputMode="decimal"
+                            buttonClassName="text-sm font-medium tabular-nums"
+                          />
+                        </div>
+
+                        <div className="col-start-1 min-w-0 lg:col-start-auto">
+                          <ProgressChips chips={room.chips} />
+                        </div>
+
+                        <div className="col-span-2 flex items-center justify-end gap-1 lg:col-span-1">
+                          <Link href={room.openHref} className={smallAction} aria-label={`Open ${room.name}`}>
+                            Open
+                            <ArrowRight aria-hidden />
+                          </Link>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger aria-label={`More actions for ${room.name}`} className={cn(quietAction, "w-8 px-0")}>
+                              <MoreHorizontal aria-hidden className="size-4" strokeWidth={1.8} />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-auto min-w-48">
+                              <DropdownMenuItem onClick={() => setEditing(room.id)}>
+                                <PencilLine aria-hidden strokeWidth={1.8} />
+                                Edit All Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => duplicate(room)}>
+                                <Copy aria-hidden strokeWidth={1.8} />
+                                Duplicate
+                              </DropdownMenuItem>
+                              <DropdownMenuItem disabled={i === 0} onClick={() => move(room, "up")}>
+                                <ArrowUp aria-hidden strokeWidth={1.8} />
+                                Move Up
+                              </DropdownMenuItem>
+                              <DropdownMenuItem disabled={i === shown.length - 1} onClick={() => move(room, "down")}>
+                                <ArrowDown aria-hidden strokeWidth={1.8} />
+                                Move Down
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem variant="destructive" onClick={() => setConfirming(room.id)}>
+                                <Trash2 aria-hidden strokeWidth={1.8} />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
-
-                      <div className="col-start-1 min-w-0 lg:col-start-auto" data-guide={i === 0 ? "rooms.size" : undefined}>
-                        <SizeCell room={room} onCommit={(values) => save(room, values)} />
-                      </div>
-
-                      <div className="col-start-1 min-w-0 lg:col-start-auto">
-                        <SelectedCell selectedCents={room.selectedCents} budgetCents={room.budgetCents} />
-                      </div>
-
-                      <div className="col-start-2 row-start-1 min-w-0 lg:col-start-auto lg:row-start-auto">
-                        <InlineText
-                          label="Room budget"
-                          roomName={room.name}
-                          value={room.values.budget}
-                          display={room.budgetCents == null ? <span className="text-[13px] font-normal text-muted-foreground">Add Budget</span> : formatMoney(room.budgetCents)}
-                          check={budgetError}
-                          tidy={(v) => v.replace(/[$,\s]/g, "")}
-                          onCommit={(budget) => save(room, { budget })}
-                          align="right"
-                          prefix="$"
-                          inputMode="decimal"
-                          inputClassName="w-24"
-                          buttonClassName="font-medium tabular-nums"
-                        />
-                      </div>
-
-                      <div className="col-start-1 min-w-0 lg:col-start-auto">
-                        <ProgressChips chips={room.chips} />
-                      </div>
-
-                      <div className="col-span-2 flex items-center gap-1 lg:col-span-1 lg:justify-end">
-                        {confirming === room.id ? (
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[13px] text-muted-foreground">Remove {room.name}?</span>
-                            <button type="button" className={dangerButton} onClick={() => remove(room)}>
-                              Confirm Remove
-                            </button>
-                            <button type="button" autoFocus className={quietAction} onClick={() => setConfirming(null)}>
-                              Keep
-                            </button>
-                          </span>
-                        ) : (
-                          <>
-                            <Link href={room.openHref} className={smallAction}>
-                              Open Room
-                            </Link>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger aria-label={`More actions for ${room.name}`} className={cn(quietAction, "px-2")}>
-                                <MoreHorizontal aria-hidden className="size-4" strokeWidth={1.8} />
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-auto min-w-48">
-                                <DropdownMenuItem onClick={() => setEditing(room.id)}>
-                                  <PencilLine aria-hidden strokeWidth={1.8} />
-                                  Edit All Details
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => duplicate(room)}>
-                                  <Copy aria-hidden strokeWidth={1.8} />
-                                  Duplicate
-                                </DropdownMenuItem>
-                                <DropdownMenuItem disabled={i === 0} onClick={() => move(room, "up")}>
-                                  <ArrowUp aria-hidden strokeWidth={1.8} />
-                                  Move Up
-                                </DropdownMenuItem>
-                                <DropdownMenuItem disabled={i === shown.length - 1} onClick={() => move(room, "down")}>
-                                  <ArrowDown aria-hidden strokeWidth={1.8} />
-                                  Move Down
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem variant="destructive" onClick={() => setConfirming(room.id)}>
-                                  <Trash2 aria-hidden strokeWidth={1.8} />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </>
-                        )}
-                      </div>
-                    </div>
+                      {confirming === room.id ? (
+                        <div role="alert" className="-mt-1 flex flex-wrap items-center justify-end gap-2 pb-3">
+                          <span className="text-[13px] text-muted-foreground">Remove {room.name}?</span>
+                          <button type="button" className={dangerButton} onClick={() => remove(room)}>
+                            Confirm Remove
+                          </button>
+                          <button type="button" autoFocus className={quietAction} onClick={() => setConfirming(null)}>
+                            Keep
+                          </button>
+                        </div>
+                      ) : null}
+                    </>
                   )}
                 </li>
               );
@@ -829,7 +866,7 @@ export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { pro
 }
 
 /** Bulk Edit: set one type or budget on every chosen room, or remove them all after one more press. */
-function BulkBar({ count, onApply, onDelete }: { count: number; onApply: (values: Partial<RoomInput>) => Promise<boolean>; onDelete: () => Promise<void> }) {
+function BulkBar({ count, onApply, onDelete, onDone }: { count: number; onApply: (values: Partial<RoomInput>) => Promise<boolean>; onDelete: () => Promise<void>; onDone: () => void }) {
   const [type, setType] = useState<string | null>(null);
   const [budget, setBudget] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -854,21 +891,18 @@ function BulkBar({ count, onApply, onDelete }: { count: number; onApply: (values
   };
 
   return (
-    <div className="grid gap-2 border-t border-border/70 bg-muted/40 px-5 py-3" data-guide="rooms.bulk-bar">
+    <div className="grid gap-2 border-t border-border/70 bg-muted/40 px-4 py-3 sm:px-6" data-guide="rooms.bulk-bar">
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-2 text-sm font-medium">{none ? "Tick the rooms to change" : count === 1 ? "1 room chosen" : `${count} rooms chosen`}</span>
-        <span className="relative inline-flex">
-          <select aria-label="Type for the chosen rooms" disabled={none} value={type ?? "__keep"} onChange={(e) => setType(e.target.value === "__keep" ? null : e.target.value)} className={cn(smallAction, "appearance-none pr-7")}>
-            <option value="__keep">Set Type</option>
-            {roomTypes.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-            <option value="">No Type</option>
-          </select>
-          <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-muted-foreground" strokeWidth={2} />
-        </span>
+        <select aria-label="Type for the chosen rooms" disabled={none} value={type ?? "__keep"} onChange={(e) => setType(e.target.value === "__keep" ? null : e.target.value)} className="h-8 rounded-md border border-input bg-card pl-2.5 text-[13px]">
+          <option value="__keep">Set Type</option>
+          {roomTypes.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+          <option value="">No Type</option>
+        </select>
         <span className="inline-flex items-center gap-1">
           <span className="text-[13px] text-muted-foreground">$</span>
           <input
@@ -912,6 +946,9 @@ function BulkBar({ count, onApply, onDelete }: { count: number; onApply: (values
             Delete Chosen
           </button>
         )}
+        <button type="button" className={cn(quietAction, "ml-auto")} onClick={onDone}>
+          Done
+        </button>
       </div>
       {error ? (
         <p role="alert" className="text-[12px] font-medium text-destructive">

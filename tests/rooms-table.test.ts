@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaM2, budgetError, budgetPercent, budgetTone, copyName, formatArea, formatSize, isSized, metresError, moveInOrder, nameError, parseSize, progressChips, summariseRooms, tidyMetres } from "@/lib/projects/rooms-table";
+import { areaM2, budgetError, budgetPercent, budgetTone, copyName, formatArea, formatSize, isSized, metresError, moveInOrder, nameError, parseSize, progressChips, summariseRooms, tidyMetres, sizeLabel, visibleChips } from "@/lib/projects/rooms-table";
 
 // The figures and checks behind the Rooms table.
 
@@ -30,6 +30,12 @@ describe("room sizes", () => {
     expect(formatArea(areaM2("4", "3"))).toBe("12 m²");
     expect(areaM2("4.2", "")).toBeNull();
     expect(formatArea(null)).toBeNull();
+  });
+
+  it("puts the size and area in one pill", () => {
+    expect(sizeLabel("4.2", "3.6")).toBe("4.2 × 3.6 m · 15.1 m²");
+    expect(sizeLabel("4.2", "")).toBe("4.2 m long");
+    expect(sizeLabel("", "")).toBeNull();
   });
 
   it("counts a room as sized only with both length and width", () => {
@@ -97,16 +103,21 @@ describe("the table", () => {
     expect(s).toEqual({ rooms: 3, sized: 1, budgetCents: 150000, selectedCents: 125000, over: 1 });
   });
 
-  it("shows items and the furthest step done", () => {
+  it("shows the furthest step done, then the items, in full words", () => {
     expect(progressChips({ items: 3, steps: [{ key: "inspiration", done: true }, { key: "render", done: true }] })).toEqual([
-      { label: "3 items", done: true },
-      { label: "Render done", done: true },
+      { label: "Render Done", done: true },
+      { label: "3 Items", done: true },
     ]);
-    expect(progressChips({ items: 1, steps: [] })[0].label).toBe("1 item");
+    expect(progressChips({ items: 1, steps: [{ key: "inspiration", done: true }] }).map((c) => c.label)).toEqual(["Inspiration Added", "1 Item"]);
     expect(progressChips({ items: 0, steps: [] })).toEqual([
-      { label: "0 items", done: false },
-      { label: "Not started", done: false },
+      { label: "Not Started", done: false },
+      { label: "0 Items", done: false },
     ]);
+  });
+
+  it("keeps at most two chips and counts the rest", () => {
+    expect(visibleChips(["a", "b", "c"])).toEqual({ shown: ["a", "b"], more: 1 });
+    expect(visibleChips(["a"])).toEqual({ shown: ["a"], more: 0 });
   });
 
   it("moves a room up or down and stops at the ends", () => {
