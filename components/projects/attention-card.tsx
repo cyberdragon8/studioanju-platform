@@ -43,7 +43,7 @@ export function AttentionCard({ rows }: { rows: ProjectAttentionRow[] }) {
   return (
     <section aria-label="Needs Attention" data-guide="project.attention" className={cn(card, "rise p-4")}>
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-sans text-[15px] font-semibold leading-tight">
+        <h2 className="flex items-center gap-2 text-[1.05rem] leading-tight">
           <AlertTriangle aria-hidden className="size-4 text-clay" strokeWidth={1.8} />
           Needs Attention
         </h2>
