@@ -11,6 +11,7 @@ import { supplierLocation } from "@/lib/suppliers/location";
 import { matchSpots, type Spot } from "./item-labels";
 import { schemeItems, type SchemeItem } from "./scheme-items";
 import type { MixPiece, SupplierFacts } from "./supplier-mix";
+import { schemeTrendNotesFor } from "@/lib/trends/queries";
 
 // What the scheme screens show. Every query is scoped to the studio.
 
@@ -49,6 +50,8 @@ export type SchemeView = {
   // The latest render. stale is set when it was made from different pieces than the scheme has now. check is the
   // product check made after it, and checking says it is still running.
   render: { id: string; status: "generating" | "ready" | "failed"; stale: boolean; check: RenderCheckView | null; checking: boolean } | null;
+  // The studio's note on the approved trends the scheme leans to, when trends were on as it was made. Never to clients.
+  trendNote: string | null;
 };
 
 async function pricingFor(studioId: string, projectId: string): Promise<{ pricing: Pricing; gstInclusive: boolean }> {
@@ -72,7 +75,7 @@ const add = (totals: SchemeTotals, f: OptionFigures, quantity: number, gstInclus
 async function build(studioId: string, schemes: (typeof roomSchemes.$inferSelect)[], withAlternatives: boolean): Promise<SchemeView[]> {
   if (!schemes.length) return [];
   const ids = schemes.map((s) => s.id);
-  const [pieces, renderRows, { pricing, gstInclusive }] = await Promise.all([
+  const [pieces, renderRows, { pricing, gstInclusive }, trendNotes] = await Promise.all([
     db.select().from(schemePieces).where(and(eq(schemePieces.studioId, studioId), inArray(schemePieces.schemeId, ids))).orderBy(asc(schemePieces.sortOrder)),
     db
       .select({ id: renders.id, schemeId: renders.schemeId, status: renders.status, references: renders.references })
@@ -80,6 +83,7 @@ async function build(studioId: string, schemes: (typeof roomSchemes.$inferSelect
       .where(and(eq(renders.studioId, studioId), inArray(renders.schemeId, ids)))
       .orderBy(desc(renders.createdAt)),
     pricingFor(studioId, schemes[0].projectId),
+    schemeTrendNotesFor(studioId, ids),
   ]);
   // Only each scheme's latest render is shown, so only its check is read.
   const latestRenders = ids.flatMap((id) => {
@@ -128,6 +132,7 @@ async function build(studioId: string, schemes: (typeof roomSchemes.$inferSelect
       render: render
         ? { id: render.id, status: render.status, stale: render.status === "ready" && renderIsStale(render.references, currentPieces), check: checks.get(render.id) ?? null, checking: render.status === "ready" && checkPending(checks.get(render.id)) }
         : null,
+      trendNote: trendNotes.get(s.id) ?? null,
     };
   });
 }

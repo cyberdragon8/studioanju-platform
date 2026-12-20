@@ -16,6 +16,8 @@ import { choosingText, RENDERING } from "./compare";
 import { progressWriter } from "./progress";
 import { chooseWithinBudget, cleanPicks, type BudgetPiece } from "./rules";
 import { formatSupplierPrice } from "@/lib/pricing/poa";
+import { trendContextFor } from "@/lib/trends/queries";
+import { saveSchemeTrendNote } from "@/lib/trends/schemes";
 
 // Proposes room schemes: what the room needs, three directions drawn from the inspiration, then for each
 // direction a real catalogue product for every piece, kept within the room budget. Every query is scoped
@@ -125,9 +127,11 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
       lookFor: [scheme.lookFor ?? scheme.description ?? scheme.name, steer ? `The designer asks: ${steer}` : null].filter(Boolean).join("\n"),
     };
     // The direction in words, and the room's inspiration as pictures, so products are matched picture to picture too.
-    const [vector, imageVector] = await Promise.all([
+    // The approved Trend Brief only when an admin has switched trends on for this project; null leaves matching as is.
+    const [vector, imageVector, trend] = await Promise.all([
       embedText([direction.lookFor, `Materials: ${direction.materials.join(", ")}`, `Colours: ${direction.palette.map((p) => p.name).join(", ")}`].join("\n")),
       roomInspirationVector(studioId, scheme.projectId, scheme.roomId).catch(() => null),
+      trendContextFor(studioId, scheme.projectId, "products"),
     ]);
 
     const open = needs.map((n, i) => ({ n, i })).filter(({ n }) => !n.lockedVariantId);
@@ -136,7 +140,7 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
     let found = 0;
     const candidates = await Promise.all(
       open.map(({ n }) =>
-        findSchemeCandidates(studioId, { productType: n.productType, vector, imageVector, maxSizeMm: loaded.maxSizeMm, limit: CANDIDATES_PER_PIECE, pricing: loaded.pricing }).then((list) => {
+        findSchemeCandidates(studioId, { productType: n.productType, vector, imageVector, maxSizeMm: loaded.maxSizeMm, limit: CANDIDATES_PER_PIECE, pricing: loaded.pricing, trend }).then((list) => {
           progress.say(choosingText(n.name, ++found, open.length));
           return list;
         }),
@@ -216,6 +220,8 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
           .onConflictDoNothing();
       }
     }
+    // The studio's note on the one or two approved trends this scheme leans to. Removed when trends are off.
+    await saveSchemeTrendNote(studioId, schemeId, trend, { vector, palette: direction.palette, materials: direction.materials });
     // A render follows straight after in the same job when there is anything to show, so the page keeps watching.
     const anything = Object.values(chosen).some(Boolean);
     await progress.done();

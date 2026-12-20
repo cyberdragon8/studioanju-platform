@@ -11,6 +11,7 @@ import { Sheet } from "@/components/finishes/sheet";
 import { quiet, textAction } from "@/components/projects/workspace/ui";
 import type { PictureSource } from "@/lib/pictures/refs";
 import type { ShopPiece, ShopProduct } from "@/lib/pictures/shop";
+import { TrendChip } from "@/components/trends/trend-chip";
 import { cn } from "@/lib/utils";
 
 const sizeOf = (p: ShopPiece["piece"]) => [p.widthMm && `W ${p.widthMm}`, p.depthMm && `D ${p.depthMm}`, p.heightMm && `H ${p.heightMm}`].filter(Boolean).join(" ");
@@ -108,6 +109,11 @@ export function useShopThisPhoto(projectId: string, source: PictureSource) {
                           {t.price ? <span className="block text-[13px]">{t.price}</span> : null}
                           {t.size ? <span className="block text-[12px] text-muted-foreground">{t.size} mm</span> : null}
                         </Link>
+                        {t.trend ? (
+                          <span className="mt-1 block">
+                            <TrendChip trend={t.trend} />
+                          </span>
+                        ) : null}
                         <button
                           type="button"
                           aria-label={`Add to Room: ${t.name}`}

@@ -17,6 +17,7 @@ import { getSlot } from "@/lib/selection/queries";
 import { similarToProduct } from "@/lib/sourcing/find-similar";
 import { similarFilterSchema, toSimilarFilter, toSimilarView } from "@/lib/sourcing/similar-view";
 import { projectPrefix } from "@/lib/storage";
+import { trendContextFor } from "@/lib/trends/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -37,10 +38,13 @@ export default async function FindSimilarPage({ searchParams }: { searchParams: 
   // Opened from an item on a project, results can be added to that item as options.
   const projectId = canProjects && uuid.safeParse(search.project).success ? search.project! : null;
   const slotId = projectId && uuid.safeParse(search.slot).success ? search.slot! : null;
+  // Picking for a project item: the approved Trend Brief may nudge the order, only when trends are switched on for
+  // that project. Otherwise null, and the results are exactly as without trends.
+  const trend = productId && projectId && slotId ? await trendContextFor(ctx.studio.id, projectId, "products") : null;
   const [suppliers, held, found, project, slot] = await Promise.all([
     listSuppliers(ctx.studio.id),
     listProductTypes(ctx.studio.id),
-    productId ? similarToProduct(ctx.studio.id, productId, toSimilarFilter(values)) : Promise.resolve(null),
+    productId ? similarToProduct(ctx.studio.id, productId, toSimilarFilter(values), 24, trend) : Promise.resolve(null),
     projectId ? getProject(ctx.studio.id, projectId) : Promise.resolve(null),
     projectId && slotId ? getSlot(ctx.studio.id, projectId, slotId) : Promise.resolve(null),
   ]);

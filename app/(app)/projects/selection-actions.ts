@@ -24,6 +24,8 @@ import { fail, ids, invalid, log, missing, projectScope, slotScope } from "@/lib
 import { loadFields, projectCodes } from "@/lib/selection/server";
 import { catalogueSearchSchema, customFieldKey, customFormKey, minFitSchema, quantitySchema, slotSchema, suggestedSlotsSchema } from "@/lib/validation/selection";
 import { blank } from "@/lib/validation/projects";
+import { productTrendScores, trendContextFor } from "@/lib/trends/queries";
+import { nudgeFit, picksTrendNote, trendChip } from "@/lib/trends/rules";
 
 // ----- Items a room needs -----
 
@@ -202,8 +204,20 @@ export async function findOptions(projectId: string, slotId: string) {
     if (!candidates.length && slot.searchTerms) candidates = await search(words(slot.searchTerms));
     if (!candidates.length) return { ok: true as const, added: 0, message: `Nothing in the catalogue matches "${slot.name}". Try different search words on the item, or add products from more suppliers.` };
 
-    const picks = await rankProducts({ item: slot.name, quantity: slot.quantity, roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), notes: slot.notes, profile: profile?.content ?? null, brief: project.brief, candidates });
+    let picks = await rankProducts({ item: slot.name, quantity: slot.quantity, roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), notes: slot.notes, profile: profile?.content ?? null, brief: project.brief, candidates });
     if (!picks.length) return { ok: true as const, added: 0, message: `The catalogue has products matching those words, but none are a good "${slot.name}" for this room. Try different search words.` };
+
+    // With trends switched on for this project, the approved brief adds a small trend term to each pick's fit (at most
+    // 10, 20 or 30 percent of it). Off, or with no approved brief, the picks are exactly as the ranking gave them.
+    let trendNote: string | null = null;
+    const trend = await trendContextFor(ctx.studio.id, projectId, "products");
+    if (trend) {
+      const productOf = new Map(candidates.map((c) => [c.variantId, c.productId]));
+      const scores = await productTrendScores(ctx.studio.id, trend, picks.flatMap((p) => productOf.get(p.variantId) ?? [])).catch(() => new Map());
+      const scored = picks.map((p) => scores.get(productOf.get(p.variantId) ?? ""));
+      picks = picks.map((p, i) => ({ ...p, fitScore: nudgeFit(p.fitScore, scored[i]?.score ?? 0, trend.cap) }));
+      trendNote = picksTrendNote(scored.map((s) => trendChip(s)));
+    }
 
     for (const pick of picks) {
       await db
@@ -212,7 +226,8 @@ export async function findOptions(projectId: string, slotId: string) {
         .onConflictDoUpdate({ target: [slotOptions.slotId, slotOptions.variantId], set: { fitScore: pick.fitScore, reason: pick.reason } });
     }
     await log(ctx, "schedule.options_found", projectId, { slot: slot.name, count: picks.length, usedProfile: Boolean(profile) });
-    return { ok: true as const, added: picks.length, message: profile ? null : "No style profile is saved yet, so these were matched on the brief alone. Save a style profile for better matches." };
+    const profileNote = profile ? null : "No style profile is saved yet, so these were matched on the brief alone. Save a style profile for better matches.";
+    return { ok: true as const, added: picks.length, message: [profileNote, trendNote].filter(Boolean).join(" ") || null };
   } catch (error) {
     console.error("Finding options failed", error);
     return fail("Options could not be found just now. Try again in a moment.");

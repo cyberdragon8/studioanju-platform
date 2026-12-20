@@ -6,6 +6,7 @@ import { productImageSrc } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { pricingRules, products, productVariants, suppliers } from "@/lib/db/schema";
 import type { PricingRule } from "@/lib/pricing/trade";
+import type { TrendContext } from "@/lib/trends/rules";
 import { optionFigures, type OptionFigures, type SellPolicy } from "@/lib/selection/figures";
 import { fitsRoom } from "./rules";
 
@@ -37,6 +38,8 @@ export type SchemeCandidate = {
   available: boolean;
   discontinued: boolean;
   figures: OptionFigures;
+  /** Only when trends were used: the On Trend chip and its reason. Studio screens only. */
+  trend?: { label: string; reason: string } | null;
 };
 
 export type Pricing = { rules: (PricingRule & { supplierId: string })[]; policy: SellPolicy };
@@ -50,7 +53,7 @@ export async function loadPricingRules(studioId: string): Promise<Pricing["rules
 
 export async function findSchemeCandidates(
   studioId: string,
-  input: { productType: string; vector: number[]; imageVector?: number[] | null; text?: string | null; maxSizeMm: number | null; limit: number; pricing: Pricing; excludeProductIds?: string[] },
+  input: { productType: string; vector: number[]; imageVector?: number[] | null; text?: string | null; maxSizeMm: number | null; limit: number; pricing: Pricing; excludeProductIds?: string[]; trend?: TrendContext | null },
 ): Promise<SchemeCandidate[]> {
   // The closest products to the direction by the one matcher (lib/catalogue/match.ts): by look, and picture to picture
   // against the room's inspiration images when there are any. Words, when given (Shop This Photo's description of one
@@ -63,9 +66,11 @@ export async function findSchemeCandidates(
     where: and(isNotNull(products.lookedAt), notIlike(products.name, "%swatch%"), notIlike(products.name, "%sample%")),
     // Read a few more than needed, since pieces that do not fit the room are dropped below.
     limit: input.limit * 3,
+    trend: input.trend ?? null,
   });
   if (!results.length) return [];
   const order = new Map(results.map((r, i) => [r.productId, i]));
+  const trendOf = new Map(results.flatMap((r) => (r.trend ? [[r.productId, r.trend] as const] : [])));
   const found = await db
     .select({
       productId: products.id,
@@ -109,7 +114,9 @@ export async function findSchemeCandidates(
     if (!v) return [];
     const figures = optionFigures({ retailCents: v.retailCents, tradeCents: v.tradeCents, brand: r.brand, category: r.category, supplierDiscountBps: r.supplierDiscountBps, rules: input.pricing.rules.filter((x) => x.supplierId === r.supplierId), policy: input.pricing.policy });
     if (figures.sellCents == null) return [];
-    return [{ productId: r.productId, variantId: v.id, name: r.name, variantName: v.name, supplierId: r.supplierId, supplierName: r.supplierName, productType: r.productType!, lookDescription: r.lookDescription, colour: r.colour, materials: r.materials, styleTags: r.styleTags ?? [], widthMm: r.widthMm, depthMm: r.depthMm, heightMm: r.heightMm, imageSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), thumbSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), url: r.url, available: true, discontinued: false, figures }];
+    const candidate: SchemeCandidate = { productId: r.productId, variantId: v.id, name: r.name, variantName: v.name, supplierId: r.supplierId, supplierName: r.supplierName, productType: r.productType!, lookDescription: r.lookDescription, colour: r.colour, materials: r.materials, styleTags: r.styleTags ?? [], widthMm: r.widthMm, depthMm: r.depthMm, heightMm: r.heightMm, imageSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), thumbSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), url: r.url, available: true, discontinued: false, figures };
+    if (input.trend) candidate.trend = trendOf.get(r.productId) ?? null;
+    return [candidate];
   });
 }
 
