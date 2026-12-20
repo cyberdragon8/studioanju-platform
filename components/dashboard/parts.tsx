@@ -72,7 +72,38 @@ export function QuietDelta({ delta, kind = "percent", against, upIsGood }: { del
 }
 
 /** One figure: label, the value in the serif, how it moved, and a line of context. A link makes the whole figure one target. */
-export function DashFigure({ label, value, sub, subTone, delta, deltaKind, upIsGood, against, href, trend }: { label: string; value: string; sub?: string; subTone?: "clay" | "sage"; delta?: Delta | null; deltaKind?: DeltaKind; upIsGood?: boolean; against?: string; href?: string; trend?: ReactNode }) {
+export function DashFigure({
+  label,
+  value,
+  sub,
+  subTone,
+  delta,
+  deltaKind,
+  upIsGood,
+  against,
+  href,
+  trend,
+  valueTone,
+  detail,
+  subAtFoot,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  subTone?: "clay" | "sage";
+  delta?: Delta | null;
+  deltaKind?: DeltaKind;
+  upIsGood?: boolean;
+  against?: string;
+  href?: string;
+  trend?: ReactNode;
+  /** Colours the value, such as clay when something is waiting. */
+  valueTone?: "clay" | "sage";
+  /** A small line or bar directly under the value, such as a progress bar or a second labelled figure. */
+  detail?: ReactNode;
+  /** Sits the sub line at the foot of the figure, so a row of figures share one baseline. */
+  subAtFoot?: boolean;
+}) {
   return (
     <div className={cn("flex min-w-0 flex-col bg-card px-5 py-4 sm:px-6 sm:py-5", href && "relative transition-colors hover:bg-muted/40")}>
       <dt className="text-sm leading-snug text-muted-foreground">
@@ -85,7 +116,7 @@ export function DashFigure({ label, value, sub, subTone, delta, deltaKind, upIsG
         )}
       </dt>
       <dd className="mt-1.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-        <span className="font-heading text-[1.9rem] leading-none">{value}</span>
+        <span className={cn("font-heading text-[1.9rem] leading-none", valueTone === "clay" ? "text-clay" : valueTone === "sage" ? "text-sage" : null)}>{value}</span>
         {trend}
       </dd>
       {delta ? (
@@ -93,7 +124,8 @@ export function DashFigure({ label, value, sub, subTone, delta, deltaKind, upIsG
           <QuietDelta delta={delta} kind={deltaKind} against={against} upIsGood={upIsGood} />
         </dd>
       ) : null}
-      {sub ? <dd className={cn("mt-1.5 text-xs", subTone === "clay" ? "font-medium text-clay" : subTone === "sage" ? "font-medium text-sage" : "text-muted-foreground")}>{sub}</dd> : null}
+      {detail ? <dd className="mt-2">{detail}</dd> : null}
+      {sub ? <dd className={cn(subAtFoot ? "mt-auto pt-2" : "mt-1.5", "text-xs", subTone === "clay" ? "font-medium text-clay" : subTone === "sage" ? "font-medium text-sage" : "text-muted-foreground")}>{sub}</dd> : null}
     </div>
   );
 }

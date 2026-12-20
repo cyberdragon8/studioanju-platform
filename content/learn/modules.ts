@@ -171,7 +171,7 @@ export const modules: LessonModule[] = [
       { slug: "schedule", title: "Selections", route: "/projects/[projectId]/schedule", target: "schedule.table", caption: "Each room lists what it needs. Click a room name to fold it away.", help: "selections", capture: still("Hero project selections", { phone: true }), version: 2, changed: "2026-12-21" },
       { slug: "add", title: "Add an Item", route: "/projects/[projectId]/schedule", target: "schedule.add", caption: "Click Add Item to put a product into a room.", help: "selections", capture: still("Hero project selections, add control in view", { scroll: "top" }), version: 2, changed: "2026-12-21" },
       { slug: "at-risk", title: "Find What Needs a Look", route: "/projects/[projectId]/schedule", target: "schedule.quick-filter", caption: "Click At Risk to see items that are late or need ordering soon.", help: "selections", capture: still("Hero project selections, quick filters in view", { scroll: "top" }), changed: "2026-12-21" },
-      { slug: "budget", title: "Watch the Budget", route: "/projects/[projectId]/schedule", target: "schedule.totals", caption: "This bar shows how much of the budget you have used.", help: "budgets-and-margin", capture: still("Hero project selections, totals in view", { scroll: "top" }) },
+      { slug: "budget", title: "Watch the Budget", route: "/projects/[projectId]/schedule", target: "schedule.totals", caption: "This bar shows how much of the budget you have used.", help: "budgets-and-margin", capture: still("Hero project selections, totals in view", { scroll: "top" }), version: 2, changed: "2026-12-21" },
     ],
   }),
   mod({
