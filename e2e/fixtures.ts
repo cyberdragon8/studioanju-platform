@@ -19,7 +19,7 @@ export const otherStudioProjectName = "Other Studio Secret Project";
 /**
  * A page link in the navigation under a project's header, such as Rooms. Its name can carry a count after it, such
  * as "Rooms, 1 room". A small area shows its pages as buttons in the second row. A bigger area, such as Design, shows
- * each small set of pages as a dropdown button (Set Up, Ideas, ...), whose links show once it is opened. A page of
+ * each small set of pages as a dropdown button (The Space, The Look, ...), whose links show once it is opened. A page of
  * another area shows once its area's tab is chosen, so clicking goes through the set buttons, then the area tabs,
  * until the link shows.
  */
@@ -52,7 +52,7 @@ export function projectTab(page: Page, name: string) {
   return link;
 }
 
-/** The current page's button in a project's second row, such as "Set Up: Rooms", or the page's own button in a small area. */
+/** The current page's button in a project's second row, such as "The Space: Rooms", or the page's own button in a small area. */
 export function currentProjectPage(page: Page) {
   const row = page.locator("[data-page-row]").filter({ visible: true });
   return row.locator('[data-current-set], [aria-current="page"]').first();

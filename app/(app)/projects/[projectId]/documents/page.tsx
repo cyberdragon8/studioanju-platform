@@ -13,7 +13,7 @@ import { documentKinds } from "@/lib/validation/projects";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Documents" };
+export const metadata: Metadata = { title: "Import" };
 
 export default async function ProjectDocumentsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
@@ -22,7 +22,7 @@ export default async function ProjectDocumentsPage({ params }: { params: Promise
 
   return (
     <>
-      <SectionHeader title="Documents" intro="Proposals, specifications and briefs read into this project as drafts for you to check." route="/projects/[projectId]/documents" />
+      <SectionHeader title="Import" intro="Bring in a proposal or specification. It is read into this project as a draft for you to check." route="/projects/[projectId]/documents" />
 
       {documents.length ? (
         <Panel className="rise mb-4" flush data-guide="documents.list">

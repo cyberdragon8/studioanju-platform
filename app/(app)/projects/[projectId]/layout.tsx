@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
-import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
+import { NextStepProvider, OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
 import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
 import { HelpIconLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
@@ -67,7 +67,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   return (
     // The navigation sits under the phone's top bar, and at the very top once the side menu shows instead. It is one
     // row of areas, plus a row of the current area's pages when the area has more than one.
-    <div className="[--tabs-h:6.3rem] [--tabs-top:3.75rem] lg:[--tabs-top:0px]">
+    <div className="[--tabs-h:6.65rem] [--tabs-top:3.75rem] lg:[--tabs-top:0px]">
       <header data-guide="project.header" className="rise -mt-2 sm:-mt-5">
         <ProjectCrumbs base={base} name={project.name} />
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
@@ -117,9 +117,12 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
         </>
       </header>
 
-      <ProjectTabs base={base} groups={groups} />
+      {/* The overview hands its next step up to the menu's second row. */}
+      <NextStepProvider>
+        <ProjectTabs base={base} groups={groups} />
 
-      <WorkspaceBody base={base}>{children}</WorkspaceBody>
+        <WorkspaceBody base={base}>{children}</WorkspaceBody>
+      </NextStepProvider>
     </div>
   );
 }

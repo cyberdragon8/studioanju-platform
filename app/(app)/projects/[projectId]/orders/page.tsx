@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Ordering" };
+export const metadata: Metadata = { title: "Orders" };
 
 export default async function OrdersPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProjectForOrders(params);
@@ -37,7 +37,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
 
   return (
     <>
-      <SectionHeader title="Ordering" intro="Check stock with each supplier, then send purchase orders and track them through to delivery." route="/projects/[projectId]/orders">
+      <SectionHeader title="Orders" intro="Check stock with each supplier, then send purchase orders and track them through to delivery." route="/projects/[projectId]/orders">
         {received.total ? (
           <Link href={`/projects/${project.id}/receiving`} className={secondAction}>
             Receive Goods

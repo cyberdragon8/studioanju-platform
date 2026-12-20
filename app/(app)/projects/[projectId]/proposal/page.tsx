@@ -18,7 +18,7 @@ import { signatureLocked } from "@/lib/signatures/queries";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Proposal" };
+export const metadata: Metadata = { title: "Proposal and Agreement" };
 
 export default async function ProposalPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
@@ -71,7 +71,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <SectionHeader title="Proposal" intro={proposal ? `Last saved ${formatTimestamp(proposal.updatedAt)}.` : "Write a client proposal from the details in this project."} route="/projects/[projectId]/proposal" />
+      <SectionHeader title="Proposal and Agreement" intro={proposal ? `Last saved ${formatTimestamp(proposal.updatedAt)}.` : "Write a client proposal from the details in this project."} route="/projects/[projectId]/proposal" />
       {proposal ? (
         <>
           <p className="rise mb-4 max-w-3xl rounded-xl bg-brand/[0.06] px-4 py-2.5 text-sm leading-relaxed ring-1 ring-brand/20">

@@ -35,5 +35,5 @@ export const loadProjectNavigation = cache(async (studioId: string, userId: stri
       .then((p) => (p ? { state: p.status.state, risks: p.risks.length } : undefined))
       .catch(() => undefined),
   ]);
-  return projectNavigation(`/projects/${projectId}`, { showCosts, itemsToChoose: summary.itemsToChoose, unreadMessages: summary.unreadMessages, unreadMail, openAlerts, overdueTasks, approvalsWaiting, photoTour, rooms, sitePhotos, plan });
+  return projectNavigation(`/projects/${projectId}`, { showCosts, itemsToChoose: summary.itemsToChoose, itemsTotal: summary.itemsTotal, unreadMessages: summary.unreadMessages, unreadMail, openAlerts, overdueTasks, approvalsWaiting, photoTour, rooms, sitePhotos, plan });
 });

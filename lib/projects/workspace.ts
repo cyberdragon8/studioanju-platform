@@ -15,6 +15,8 @@ export type WorkspaceSummary = {
   selectedCents: number;
   marginCents: number;
   itemsToChoose: number;
+  /** Every item in the selections schedule, chosen or not. */
+  itemsTotal: number;
   unreadMessages: number;
   documents: number;
 };
@@ -31,6 +33,7 @@ export const loadWorkspaceSummary = cache(async (studioId: string, projectId: st
     selectedCents: gstInclusive ? schedule.totals.sellCents : schedule.totals.sellExGstCents,
     marginCents: schedule.totals.marginExGstCents,
     itemsToChoose: schedule.rooms.reduce((n, r) => n + r.slots.filter((s) => !s.options.some((o) => o.selected)).length, 0),
+    itemsTotal: schedule.rooms.reduce((n, r) => n + r.slots.length, 0),
     unreadMessages: unread.get(projectId) ?? 0,
     documents: Number(docs?.n ?? 0),
   };

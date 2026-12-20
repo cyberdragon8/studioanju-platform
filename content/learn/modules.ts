@@ -112,10 +112,10 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 4,
     steps: [
-      { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.menu", markers: ["project.page-menu"], caption: "Pick an area, then a set of pages. Hover an area to see every page.", help: "projects", version: 4, changed: "2026-12-20", capture: still("Hero project overview", { scroll: "top", phone: true }) },
+      { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.menu", markers: ["project.page-menu"], caption: "Pick an area, then a set like The Space. The Overview shows your next step.", help: "projects", version: 5, changed: "2026-12-20", capture: still("Hero project overview", { scroll: "top", phone: true }) },
       { slug: "stage", title: "The Stage Bar", route: "/projects/[projectId]", target: "project.stage-bar", caption: "The bar shows the project's stage. Click a stage to move the project there.", line: "Installation starts by itself once everything on order has arrived.", help: "projects", changed: "2026-12-20", capture: still("Hero project overview, stage bar in view", { scroll: "top" }) },
       { slug: "brief", title: "The Brief", route: "/projects/[projectId]", target: "project.brief", caption: "The brief holds what the client wants, in their own words.", help: "projects", capture: still("Hero project overview, brief in view") },
-      { slug: "documents", title: "Read a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Upload a client document and AI drafts the brief for you.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents") },
+      { slug: "documents", title: "Import a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Open Project, then Import. Upload a proposal and AI drafts the brief.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents"), version: 2, changed: "2026-12-20" },
       { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, from a file or a property listing, then place furniture.", help: "floor-plans", capture: still("Hero project plans"), version: 2, changed: "2026-12-20" },
       { slug: "site-photos", title: "Site Photos", route: "/projects/[projectId]/photos", target: "photos.import", markers: ["photos.grid"], caption: "Bring in the home's listing photos. Each one is sorted into its room.", line: "Clip it, paste a link, or upload the files.", help: "site-photos", capture: still("Hero project site photos"), version: 2, changed: "2026-12-20" },
     ],
@@ -197,7 +197,7 @@ export const modules: LessonModule[] = [
   }),
   mod({
     id: "orders",
-    title: "Orders, Deliveries and Supplier Mail",
+    title: "Orders, Deliveries and Project Mail",
     summary: "Order what was approved and follow it to the door.",
     icon: "truck",
     roles: both,
@@ -207,7 +207,7 @@ export const modules: LessonModule[] = [
       { slug: "send", title: "Send an Order", route: "/projects/[projectId]/orders", target: "orders.new", caption: "Check a draft order, then email it to the supplier.", help: "ordering", capture: still("Hero project orders, create control in view", { scroll: "top" }) },
       { slug: "calendar", title: "The Calendar", route: "/calendar", target: "calendar.view", caption: "The calendar shows what will arrive, and when.", help: "delivery-calendar", capture: still("Studio calendar with deliveries") },
       { slug: "arriving", title: "What Is Arriving", route: "/arriving", target: "arriving.list", caption: "Tick off each item when it arrives, and note any damage.", help: "receiving", capture: still("Arriving list") },
-      { slug: "mail", title: "Supplier Mail", route: "/inbox/email", target: "mail.list", caption: "Supplier replies land in the Email tab of the Inbox, sorted by project.", help: "email", capture: still("Mail with conversations") },
+      { slug: "mail", title: "Project Mail", route: "/inbox/email", target: "mail.list", caption: "Email with clients, suppliers and trades lands in the Inbox, sorted by project.", help: "email", capture: still("Mail with conversations"), version: 2, changed: "2026-12-20" },
     ],
   }),
   mod({
@@ -220,7 +220,7 @@ export const modules: LessonModule[] = [
     steps: [
       { slug: "overview", title: "Finance", route: "/finance", target: "finance.figures", caption: "Finance shows your profit, your GST and who owes what.", help: "finance", capture: still("Finance overview", { scroll: "top" }) },
       { slug: "period", title: "Pick a Period", route: "/finance", target: "finance.period", caption: "Pick a month or a quarter to change all the figures.", help: "finance", capture: still("Finance, period picker in view", { scroll: "top" }) },
-      { slug: "invoices", title: "Invoice the Client", route: "/projects/[projectId]/money", target: "money.invoices", markers: ["money.new"], caption: "Send the client an invoice from the project's Money page.", help: "invoices-and-bills", capture: still("Hero project money") },
+      { slug: "invoices", title: "Invoice the Client", route: "/projects/[projectId]/money", target: "money.invoices", markers: ["money.new"], caption: "Send the client an invoice from the project's Invoices and Bills page.", help: "invoices-and-bills", capture: still("Hero project money"), version: 2, changed: "2026-12-20" },
       { slug: "cash-flow", title: "Cash Flow", route: "/finance/cash-flow", target: "cashflow.chart", caption: "Cash flow shows the money coming in and going out.", help: "cash-flow", capture: still("Cash flow chart") },
       { slug: "reminders", title: "Reminders", route: "/finance/reminders", target: "reminders.list", caption: "Friendly reminders go to clients when an invoice is late.", help: "payment-reminders", capture: still("Payment reminders") },
     ],

@@ -41,7 +41,7 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
 
   return (
     <>
-      <SectionHeader back={{ href: `/projects/${project.id}/orders`, label: "Back to Ordering" }} title={isOrder ? `Order ${request.poNumber ?? ""}` : "Stock Check"} intro={`${supplier.name}. ${requestStatusLabels[request.status]}${request.sentAt ? `, ${formatTimestamp(request.sentAt)}` : ""}.`} route="/projects/[projectId]/orders/[requestId]">
+      <SectionHeader back={{ href: `/projects/${project.id}/orders`, label: "Back to Orders" }} title={isOrder ? `Order ${request.poNumber ?? ""}` : "Stock Check"} intro={`${supplier.name}. ${requestStatusLabels[request.status]}${request.sentAt ? `, ${formatTimestamp(request.sentAt)}` : ""}.`} route="/projects/[projectId]/orders/[requestId]">
         {isOrder ? (
           <a href={`/api/orders/${request.id}/pdf`} className="inline-flex h-9 items-center rounded-md bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
             Download Purchase Order
@@ -96,7 +96,7 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
         <p className="mt-3 text-sm text-muted-foreground">
           Tick items off as they arrive, set delivery dates and raise claims on the{" "}
           <Link href={`/projects/${project.id}/receiving`} className="text-foreground underline underline-offset-4">
-            Receiving page
+            Deliveries page
           </Link>
           .
         </p>

@@ -12,10 +12,10 @@ import { cn } from "@/lib/utils";
 
 const intros: Record<string, string> = {
   design: "Everything for how the rooms will look, from the brief to the fit check.",
-  client: "What the client sees, approves and says.",
-  delivery: "Ordering, deliveries, suppliers and site visits.",
+  client: "What the client sees, approves and signs, and how you talk with them.",
+  delivery: "Orders, price alerts, deliveries, the calendar and site visits.",
   budget: "The budget, invoices, changes to scope and time.",
-  project: "The project's details, tasks, documents, team and settings.",
+  project: "The project's details, tasks, imports, team and activity.",
 };
 
 /** Small live pictures for some pages: the latest render and the latest inspiration. Extras: never block the page. */
@@ -29,7 +29,7 @@ async function thumbnails(studioId: string, projectId: string, area: string): Pr
 
 /**
  * An area's own page, such as Design: every page in the area as a large tile with a picture, its name and one line
- * in colour on where it is up to, such as "12 to choose". Tiles sit in the area's small sets, such as Ideas, each
+ * in colour on where it is up to, such as "54 of 66 items chosen". Tiles sit in the area's small sets, such as The Look, each
  * under its name. Reached by choosing the area's name in the project menu.
  */
 export async function AreaLanding({ params, area }: { params: Promise<{ projectId: string }>; area: string }) {
@@ -63,12 +63,12 @@ export async function AreaLanding({ params, area }: { params: Promise<{ projectI
                     <span className="flex flex-1 flex-col gap-0.5 p-4">
                       <span className="text-[15px] font-semibold">{page.label}</span>
                       {page.countShort ? (
-                        <span className="text-[13px] font-medium text-clay">
+                        <span title={page.countHint} className="text-[13px] font-medium text-clay">
                           <span aria-hidden>{page.countShort}</span>
                           <span className="sr-only">{page.countText}</span>
                         </span>
                       ) : page.clearText ? (
-                        <span className={cn("text-[13px] font-medium text-sage")}>{page.clearText}</span>
+                        <span title={page.countHint} className={cn("text-[13px] font-medium text-sage")}>{page.clearText}</span>
                       ) : null}
                       <span className="text-[13px] leading-snug text-muted-foreground">{page.description}</span>
                     </span>

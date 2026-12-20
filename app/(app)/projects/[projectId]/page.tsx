@@ -9,6 +9,7 @@ import { NextStepPanel, OverviewBlock, RailCard, RailFacts, RoomsGlance, StageBa
 import { SetupStrip } from "@/components/projects/setup-strip";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
 import { HashRedirect } from "@/components/projects/workspace/hash-redirect";
+import { ShowNextStep } from "@/components/projects/workspace/project-chrome";
 import { OpenTasksPanel, WeeklySummaryCard } from "@/components/weekly/weekly-summary-card";
 import { can } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
@@ -71,6 +72,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   const checklist = setupFacts && !setupFacts.dismissed ? checklistState(setupFacts, base, project.clientId ? `/clients/${project.clientId}` : `${base}/edit`) : null;
   const waitingRows = waitingOnYou(project.id, waiting);
   const setDates = `${base}/edit#details-dates`;
+  const step = overviewNextStep(facts);
 
   // Each room's steps from inspiration to a render, with its spend against its own budget.
   const rooms: RoomGlance[] = flow.schedule.rooms.flatMap((r) => {
@@ -95,7 +97,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
       key: "do-next",
       node: (
         <div className={waitingRows.length ? "grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : undefined}>
-          <NextStepPanel step={overviewNextStep(facts)} allClear={!waitingRows.length} />
+          <NextStepPanel step={step} allClear={!waitingRows.length} />
           <WaitingPanel rows={waitingRows} />
         </div>
       ),
@@ -236,6 +238,8 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
 
   return (
     <>
+      {/* The menu's second row shows the next step on the overview. */}
+      <ShowNextStep step={step ? { title: step.title, action: step.action, href: step.href } : null} />
       <HashRedirect routes={{ "#messages": `${base}/messages`, "#rooms": `${base}/rooms`, "#finishes": `${base}/finishes` }} />
       <div className="grid gap-5">
         {/* The stage bar, where each step is also the way to change the stage, then the schedule line. The key figures are in the project header. */}

@@ -389,7 +389,7 @@ export const howTos: HowTo[] = [
     slug: "importing-a-document",
     purpose: "Turn a client's document into a draft brief, budget and rooms.",
     steps: [
-      { text: "Open Documents in the project, then upload or paste the text.", picture: "brief-plans.documents" },
+      { text: "Open Project, then Import, then upload or paste the text.", picture: "brief-plans.documents" },
       { text: "AI reads it. Check the draft, then click Apply to Project.", picture: "pic.project-documents" },
     ],
     problems: [

@@ -21,7 +21,7 @@ import { todayInBrisbane } from "@/lib/xero/drafts";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Receiving" };
+export const metadata: Metadata = { title: "Deliveries" };
 
 const banner = "rise mb-4 max-w-3xl rounded-xl border-l-4 bg-card px-4 py-3 text-sm shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]";
 
@@ -47,14 +47,14 @@ export default async function ReceivingPage({ params, searchParams }: PageProps<
 
   return (
     <>
-      <SectionHeader title="Receiving" intro="Tick goods off as they arrive. Anything damaged or wrong opens a claim with the supplier." route="/projects/[projectId]/receiving">
+      <SectionHeader title="Deliveries" intro="Tick goods off as they arrive. Anything damaged or wrong opens a claim with the supplier." route="/projects/[projectId]/receiving">
         <Link href={`${base}/calendar`} className={secondAction}>
           Open the Calendar
         </Link>
       </SectionHeader>
 
       {data.lines.length === 0 ? (
-        <EmptyState icon={PackageCheck} title="Nothing Is on Order Yet" action={showCosts ? <Link href={`${base}/orders`} className="inline-flex h-11 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background pointer-fine:h-9">Open Ordering</Link> : undefined}>
+        <EmptyState icon={PackageCheck} title="Nothing Is on Order Yet" action={showCosts ? <Link href={`${base}/orders`} className="inline-flex h-11 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background pointer-fine:h-9">Open Orders</Link> : undefined}>
           Once a purchase order has been sent to a supplier, its items appear here to be received.
         </EmptyState>
       ) : (

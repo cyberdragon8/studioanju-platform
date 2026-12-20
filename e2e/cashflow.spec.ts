@@ -105,7 +105,7 @@ test("cash flow, reminders and margin guardrails work together on one project", 
   await expect(page.getByRole("list", { name: "Key facts" }).filter(shown)).toContainText("Below Target");
 
   // ----- Creating an invoice from the selections is stopped by the margin check until a reason is given.
-  await projectTab(page, "Invoices").click();
+  await projectTab(page, "Invoices and Bills").click();
   await page.waitForURL(/\/money$/);
   await settled(page);
   await form(page, "New invoice").getByLabel("Kind of Invoice").selectOption("final");

@@ -30,7 +30,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <SectionHeader back={{ href: `/projects/${project.id}/documents`, label: "Back to Documents" }} title="Review Imported Document" intro={doc.filename} route="/projects/[projectId]/documents/[documentId]" />
+      <SectionHeader back={{ href: `/projects/${project.id}/documents`, label: "Back to Import" }} title="Review Imported Document" intro={doc.filename} route="/projects/[projectId]/documents/[documentId]" />
 
       {doc.status === "extracting" ? (
         <div role="status" className="rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
