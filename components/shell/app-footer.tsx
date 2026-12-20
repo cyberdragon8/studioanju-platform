@@ -46,14 +46,13 @@ export async function AppFooter({ audience = "app", className }: { audience?: "a
   const release = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7);
 
   const link = "rounded-sm text-foreground/70 underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-  const dot = <span aria-hidden className="mx-2 size-0.5 rounded-full bg-muted-foreground/50" />;
   const links: FooterLink[] = [...help.links, ...legal];
 
   return (
     <footer className={cn("border-t border-border/80 py-4 text-xs leading-5 text-muted-foreground", className)}>
       {/* One row in three zones: who and where on the left, the links in the middle, the one action on the right. */}
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-        <ul aria-label="About this service" className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap">
+      <div className="flex flex-col items-center gap-3 text-center lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-8 lg:text-left">
+        <ul aria-label="About this service" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 whitespace-nowrap lg:justify-self-start lg:justify-start">
           <li>&copy; {year} Studio Anju</li>
           <li title="Australian Owned" className="inline-flex items-center gap-1.5">
             <BadgeCheck aria-hidden className="size-3.5 text-brand/80" strokeWidth={1.7} />
@@ -66,18 +65,16 @@ export async function AppFooter({ audience = "app", className }: { audience?: "a
           {release ? <li className="text-muted-foreground/60 max-2xl:hidden">Release {release}</li> : null}
         </ul>
 
-        <nav aria-label={`${help.title} and legal links`} className="min-w-0 xl:mx-auto">
-          <ul className="flex flex-wrap items-center gap-y-1">
-            {links.map((l, i) => (
+        <nav aria-label={`${help.title} and legal links`} className="min-w-0 lg:justify-self-center">
+          <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            {links.map((l) => (
               <li key={l.href} className="inline-flex items-center">
-                {i > 0 ? dot : null}
                 <Link href={l.href} className={link}>
                   {l.label}
                 </Link>
               </li>
             ))}
             <li className="inline-flex items-center">
-              {dot}
               <a href="https://studioanju.com.au" target="_blank" rel="noreferrer" className={cn(link, "inline-flex items-center gap-0.5")}>
                 Website
                 <ArrowUpRight aria-hidden className="size-3 opacity-70" />
@@ -89,7 +86,7 @@ export async function AppFooter({ audience = "app", className }: { audience?: "a
         {audience === "app" ? (
           <Link
             href="/help/support"
-            className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-foreground/85 ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-card hover:text-foreground hover:ring-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:h-11"
+            className="inline-flex h-7 lg:justify-self-end items-center gap-1.5 rounded-md px-2.5 font-medium text-foreground/85 ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-card hover:text-foreground hover:ring-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:h-11"
           >
             <LifeBuoy aria-hidden className="size-3.5" strokeWidth={1.7} />
             Contact Support
