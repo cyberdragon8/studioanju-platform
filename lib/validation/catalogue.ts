@@ -19,6 +19,8 @@ export const supplierSchema = z.object({
   defaultDiscount: discountText,
   leadTimeDays: wholeNumber(0, 365, "Enter a number of days between 0 and 365"),
   freightNote: text(300),
+  // Where the supplier is, on one line. Optional, and left out of the form until addresses are set up.
+  address: text(200).optional(),
   notes: text(4000),
   active: z.boolean(),
 });

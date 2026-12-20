@@ -11,7 +11,8 @@ import { FieldPair, FormActions, FormPage, FormSection } from "@/components/form
 import { supplierSchema, type SupplierInput } from "@/lib/validation/catalogue";
 import { formatAuPhone } from "@/lib/validation/common";
 
-export function SupplierForm({ supplierId, initial }: { supplierId: string | null; initial: SupplierInput }) {
+/** withAddress shows the Address field, once addresses are set up. */
+export function SupplierForm({ supplierId, initial, withAddress = false }: { supplierId: string | null; initial: SupplierInput; withAddress?: boolean }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<SupplierInput>({ resolver: zodResolver(supplierSchema), mode: "onTouched", defaultValues: { ...initial, phone: formatAuPhone(initial.phone) } });
@@ -51,7 +52,7 @@ export function SupplierForm({ supplierId, initial }: { supplierId: string | nul
         <TextField<SupplierInput> name="leadTimeDays" label="Usual Lead Time (Days)" tip="supplier.leadTime" size="xs" inputMode="numeric" after="days" />
         <TextField<SupplierInput> name="freightNote" label="Freight and Delivery" size="lg" maxLength={300} placeholder="Free delivery over $2,000 in Brisbane metro" autoComplete="off" />
       </FormSection>
-      <FormSection title="Contact" description="Where orders are sent.">
+      <FormSection title="Contact" description={withAddress ? "Where orders are sent, and where they are." : "Where orders are sent."}>
         <FieldPair>
           <TextField<SupplierInput> name="contactName" label="Contact Name" size="md" maxLength={120} autoComplete="off" />
           <EmailField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" size="md" />
@@ -60,6 +61,7 @@ export function SupplierForm({ supplierId, initial }: { supplierId: string | nul
           <PhoneField<SupplierInput> name="phone" label="Phone" size="sm" />
           <TextField<SupplierInput> name="accountNumber" label="Trade Account Number" size="sm" maxLength={80} autoComplete="off" />
         </FieldPair>
+        {withAddress ? <TextField<SupplierInput> name="address" label="Address" size="lg" maxLength={200} placeholder="12 Smith St, Richmond VIC 3121" hint="Leave empty for an online store." autoComplete="off" /> : null}
       </FormSection>
       <FormSection title="Notes" description="Only your studio sees these." columns={1}>
         <TextAreaField<SupplierInput> name="notes" label="Notes" rows={3} count={4000} />

@@ -1,11 +1,14 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { projects, renders, rooms, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
+import { projects, renders, rooms, roomSchemes, schemePieceOptions, schemePieces, suppliers } from "@/lib/db/schema";
 import { againstBudget, type OptionFigures } from "@/lib/selection/figures";
 import { checkPending, loadChecks, type RenderCheckView } from "@/lib/renders/checks";
 import { candidatesByVariant, loadPricingRules, type Pricing, type SchemeCandidate } from "./candidates";
 import { renderIsStale } from "./compare";
+import { loadSupplierAddresses } from "@/lib/suppliers/address";
+import { supplierLocation } from "@/lib/suppliers/location";
+import type { MixPiece, SupplierFacts } from "./supplier-mix";
 
 // What the scheme screens show. Every query is scoped to the studio.
 
@@ -186,8 +189,12 @@ export type RoomSchemeSummary = {
 // A scheme's pictures for a small tile: its first four products' own photos, so the tile shows what would be bought.
 const schemePictures = (s: SchemeView) => s.pieces.flatMap((p) => (p.product?.imageSrc ? [p.product.imageSrc] : [])).slice(0, 4);
 
-// Every room's schemes in brief, for the list on the Rooms tab. Rooms with no schemes are left out.
-export async function projectSchemeSummaries(studioId: string, projectId: string): Promise<Record<string, RoomSchemeSummary>> {
+/**
+ * Every room's schemes in brief, for the Schemes page, plus each pictured scheme's priced pieces by scheme id, so the
+ * page can show who supplies them. Rooms with no schemes are left out. The pieces carry costs, so they stay on the
+ * server.
+ */
+export async function projectSchemeOverview(studioId: string, projectId: string): Promise<{ summaries: Record<string, RoomSchemeSummary>; pieces: Record<string, MixPiece[]> }> {
   const rows = await db
     .select()
     .from(roomSchemes)
@@ -199,6 +206,9 @@ export async function projectSchemeSummaries(studioId: string, projectId: string
   const views = await build(studioId, rows.filter((r) => r.status === "chosen" || latestBatch.get(r.roomId) === r.batchId), false);
 
   const summaries: Record<string, RoomSchemeSummary> = {};
+  const pieces: Record<string, MixPiece[]> = {};
+  const priced = (v: SchemeView): MixPiece[] =>
+    v.pieces.flatMap((p) => (p.product ? [{ supplierId: p.product.supplierId, supplierName: p.product.supplierName, quantity: p.quantity, figures: p.product.figures, available: p.product.available, discontinued: p.product.discontinued }] : []));
   for (const [roomId, batchId] of latestBatch) {
     const mine = views.filter((v) => v.roomId === roomId);
     const latest = mine.filter((v) => v.batchId === batchId).sort((a, b) => a.position - b.position);
@@ -208,8 +218,10 @@ export async function projectSchemeSummaries(studioId: string, projectId: string
     const shown = state === "chosen" ? [chosen!] : state === "ready" ? ready : latest.filter((v) => v.status !== "failed");
     const brief = (v: SchemeView) => ({ id: v.id, name: v.name, sellCents: v.totals.sellCents, againstBudgetCents: v.totals.againstBudgetCents });
     summaries[roomId] = { state, schemes: shown.slice(0, 3).map((v) => ({ ...brief(v), pictures: schemePictures(v) })), chosen: chosen ? brief(chosen) : null, ready: ready.length };
+    for (const v of shown.slice(0, 3)) pieces[v.id] = priced(v);
+    if (chosen) pieces[chosen.id] = priced(chosen);
   }
-  return summaries;
+  return { summaries, pieces };
 }
 
 /** The scheme piece a designer is finding a product for, named on the catalogue page. Null when it is not theirs. */
@@ -222,4 +234,15 @@ export async function pieceToFind(studioId: string, projectId: string, schemeId:
     .where(and(eq(schemePieces.studioId, studioId), eq(schemePieces.id, pieceId), eq(roomSchemes.id, schemeId), eq(roomSchemes.projectId, projectId)))
     .limit(1);
   return row ?? null;
+}
+
+/** Where each named supplier is and its usual lead time. Locations are null until addresses are set up. */
+export async function schemeSupplierFacts(studioId: string, supplierIds: string[]): Promise<Record<string, SupplierFacts>> {
+  const ids = [...new Set(supplierIds)];
+  if (!ids.length) return {};
+  const [rows, addresses] = await Promise.all([
+    db.select({ id: suppliers.id, leadTimeDays: suppliers.leadTimeDays }).from(suppliers).where(and(eq(suppliers.studioId, studioId), inArray(suppliers.id, ids))),
+    loadSupplierAddresses(studioId, ids),
+  ]);
+  return Object.fromEntries(rows.map((r) => [r.id, { leadTimeDays: r.leadTimeDays, location: addresses ? supplierLocation(addresses[r.id]) : null }]));
 }

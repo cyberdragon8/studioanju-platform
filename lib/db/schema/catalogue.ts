@@ -63,6 +63,22 @@ export const supplierLogos = pgTable(
   (t) => [index("supplier_logos_studio_idx").on(t.studioId)],
 );
 
+// Where each supplier is, as one line such as "12 Smith St, Richmond VIC 3121", so the studio can see where a
+// scheme's products come from. Kept in its own table, like logos, so the suppliers table and every query on it are
+// untouched: until this table exists (its migration is run by the owner) locations are hidden.
+export const supplierAddresses = pgTable(
+  "supplier_addresses",
+  {
+    supplierId: uuid("supplier_id")
+      .primaryKey()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    studioId: studioId(),
+    address: text("address"),
+    updatedAt: stamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("supplier_addresses_studio_idx").on(t.studioId)],
+);
+
 // Trade portal sign in details, encrypted with a key held outside the database.
 export const supplierCredentials = pgTable("supplier_credentials", {
   supplierId: uuid("supplier_id")

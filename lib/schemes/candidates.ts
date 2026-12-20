@@ -17,6 +17,7 @@ export type SchemeCandidate = {
   variantId: string;
   name: string;
   variantName: string;
+  supplierId: string;
   supplierName: string;
   productType: string;
   lookDescription: string | null;
@@ -107,7 +108,7 @@ export async function findSchemeCandidates(
     if (!v) return [];
     const figures = optionFigures({ retailCents: v.retailCents, tradeCents: v.tradeCents, brand: r.brand, category: r.category, supplierDiscountBps: r.supplierDiscountBps, rules: input.pricing.rules.filter((x) => x.supplierId === r.supplierId), policy: input.pricing.policy });
     if (figures.sellCents == null) return [];
-    return [{ productId: r.productId, variantId: v.id, name: r.name, variantName: v.name, supplierName: r.supplierName, productType: r.productType!, lookDescription: r.lookDescription, colour: r.colour, materials: r.materials, styleTags: r.styleTags ?? [], widthMm: r.widthMm, depthMm: r.depthMm, heightMm: r.heightMm, imageSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), url: r.url, available: true, discontinued: false, figures }];
+    return [{ productId: r.productId, variantId: v.id, name: r.name, variantName: v.name, supplierId: r.supplierId, supplierName: r.supplierName, productType: r.productType!, lookDescription: r.lookDescription, colour: r.colour, materials: r.materials, styleTags: r.styleTags ?? [], widthMm: r.widthMm, depthMm: r.depthMm, heightMm: r.heightMm, imageSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), url: r.url, available: true, discontinued: false, figures }];
   });
 }
 
@@ -129,6 +130,7 @@ export async function candidatesByVariant(studioId: string, variantIds: string[]
         variantId: v.id,
         name: p.name,
         variantName: v.name,
+        supplierId: s.id,
         supplierName: s.name,
         productType: p.productType ?? "other",
         lookDescription: p.lookDescription,
