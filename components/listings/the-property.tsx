@@ -1,11 +1,11 @@
-import { ArrowRight, FileText, Home, ImageDown, ImageUp, Link2 } from "lucide-react";
+import { ArrowRight, FileText, Home, ImageUp, Link2 } from "lucide-react";
 import Link from "next/link";
 import { cache } from "react";
-import { ClipNote, RealestateLink } from "@/components/listings/address-lookup";
-import { FindOnDomain, PropertyGallery, PropertyPhotoStrip } from "@/components/listings/property-parts";
+import { OneClickImport } from "@/components/listings/one-click-import";
+import { PropertyGallery, PropertyPhotoStrip } from "@/components/listings/property-parts";
 import { card } from "@/components/projects/overview";
 import { CardHeader, countOf } from "@/components/projects/workspace/card-header";
-import { quiet, smallAction, smallPrimary } from "@/components/projects/workspace/ui";
+import { quiet, smallAction } from "@/components/projects/workspace/ui";
 import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { briefMentionsListing } from "@/lib/listings/brief-mention";
@@ -59,19 +59,18 @@ function PlanTile({ projectId, plan }: { projectId: string; plan: NonNullable<Pr
 
 const wayButton = "inline-flex h-9 w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-card px-3.5 text-[13px] font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-10";
 
+const oneClick = (projectId: string, data: PropertyCardData) => ({ projectId, domainSearch: data.domainSearch, clipperImport: data.clipperImport, propertyPage: data.propertyPage });
+
 /**
- * The ways to bring the listing in, as buttons of equal width stacked in the compact card in the Overview's rail: Find on Domain first when
- * the studio has a Domain key (it searches, then imports once the match is confirmed), Find on realestate.com.au
- * (a search for the address in a new tab, with the note to use Clip This Listing), then Upload Photos and Plans and
- * Paste a Domain Link.
+ * The ways to bring the listing in, as buttons of equal width stacked in the compact card in the Overview's rail:
+ * Import Photos and Floor Plan (one click, through Domain's official API or the Web Clipper in the designer's own
+ * browser), then Upload Photos and Plans and Paste a Domain Link.
  */
 function EmptyWays({ projectId, data }: { projectId: string; data: PropertyCardData }) {
   const photos = `/projects/${projectId}/photos`;
   return (
     <div className="grid gap-2" data-guide="property.ways">
-      {data.domain && data.address ? <FindOnDomain projectId={projectId} compact /> : null}
-      <RealestateLink address={data.address} button className="w-full" />
-      <ClipNote className="-mt-0.5 mb-1" />
+      <OneClickImport {...oneClick(projectId, data)} compact />
       <Link href={photos} className={wayButton}>
         <ImageUp aria-hidden className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
         Upload Photos and Plans
@@ -85,23 +84,14 @@ function EmptyWays({ projectId, data }: { projectId: string; data: PropertyCardD
 }
 
 /**
- * The ways to bring the listing in on The Home, as one row of matching small buttons: Import Listing Photos (Find
- * on Domain when the studio has a Domain key, otherwise the import on Site Photos), Open on realestate.com.au (the
- * home's page in a new tab, to clip with the Web Clipper) and Upload or Paste a Link (Site Photos).
+ * The ways to bring the listing in on The Home, as one row of matching small buttons: Import Photos and Floor Plan
+ * (one click) and Upload or Paste a Link (Site Photos).
  */
 function HomeActions({ projectId, data }: { projectId: string; data: PropertyCardData }) {
   const photos = `/projects/${projectId}/photos`;
   return (
     <>
-      {data.domain && data.address ? (
-        <FindOnDomain projectId={projectId} small />
-      ) : (
-        <Link href={photos} className={smallPrimary}>
-          <ImageDown aria-hidden />
-          Import Listing Photos
-        </Link>
-      )}
-      <RealestateLink address={data.address} small />
+      <OneClickImport {...oneClick(projectId, data)} />
       <Link href={photos} className={smallAction}>
         <Link2 aria-hidden />
         Upload or Paste a Link
@@ -171,7 +161,6 @@ async function TheHomeBand({ ctx, project }: { ctx: StudioContext; project: Proj
             <div className="flex flex-wrap items-start gap-2" data-guide="property.ways">
               {actions}
             </div>
-            <ClipNote />
           </div>
         </div>
       </section>

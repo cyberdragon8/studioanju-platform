@@ -5,7 +5,7 @@ import { listingLinkAdvice } from "@/lib/listings/tags";
 import { domainListingPage, domainListingUrl, reaListingPage, reaListingUrl } from "@/lib/listings/test-pages";
 import { listingClipSchema } from "@/lib/validation/listings";
 import { buildListingRequest, extractListing, isListingPage, landSizeFrom, listingFactsLine, listingSiteOf } from "../extension/lib/listing.js";
-import { checkManifest, extensionFiles, LISTING_PICTURE_SERVERS } from "../scripts/build-clipper.mjs";
+import { checkManifest, extensionFiles, LISTING_PAGES, LISTING_PICTURE_SERVERS } from "../scripts/build-clipper.mjs";
 
 // What lib/collect.js's collectListing reads from the open page, built from the made-up pages the same way.
 function collect(html: string, url: string) {
@@ -89,7 +89,7 @@ describe("clipping a listing in the browser", () => {
   it("asks for no site access up front, and only the listing picture servers when sending", () => {
     const manifest = JSON.parse(readFileSync("extension/manifest.json", "utf8"));
     expect(manifest.host_permissions).toBeUndefined();
-    expect(manifest.optional_host_permissions).toEqual(LISTING_PICTURE_SERVERS);
+    expect(manifest.optional_host_permissions).toEqual([...LISTING_PICTURE_SERVERS, ...LISTING_PAGES]);
     expect(manifest.description.length).toBeLessThanOrEqual(132);
     expect(checkManifest(extensionFiles())).toEqual([]);
     expect(checkManifest(extensionFiles().map((f: { name: string; data: Buffer }) => (f.name === "manifest.json" ? { ...f, data: Buffer.from(JSON.stringify({ ...manifest, optional_host_permissions: ["<all_urls>"] })) } : f)))).toContain("optional host permission not allowed: <all_urls>");

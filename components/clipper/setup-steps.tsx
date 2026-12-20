@@ -70,14 +70,14 @@ function StepTile({ n, title, done, line, tip, guide, children }: { n: number; t
 
 export function SetupSteps({ download, version, extensionId, connectedOn }: { download: string; version: string; extensionId: string; connectedOn: string | null }) {
   const downloaded = useSyncExternalStore(subscribeDownloaded, readDownloaded, () => false);
-  const [here, setHere] = useState<{ connected: boolean } | null>(null);
+  const [here, setHere] = useState<{ connected: boolean; version: string } | null>(null);
   const [showHow, setShowHow] = useState(false);
 
   // Asks the extension, if it is in this browser, whether it is there. Nothing is sent but the question.
   useEffect(() => {
     let live = true;
     void pingExtension(extensionId).then((reply) => {
-      if (live && reply) setHere({ connected: reply.connected });
+      if (live && reply) setHere({ connected: reply.connected, version: reply.version });
     });
     return () => {
       live = false;
@@ -93,6 +93,10 @@ export function SetupSteps({ download, version, extensionId, connectedOn }: { do
       <header className="mb-4">
         <h2 className="font-sans text-base font-semibold leading-6">Set Up the Web Clipper</h2>
         <p className="mt-0.5 text-sm leading-5 text-muted-foreground">Three quick steps in Chrome or Edge on a computer.</p>
+        <p data-guide="clipper.update" className={cn("mt-2 text-sm leading-5", here && here.version !== version ? "font-medium text-foreground" : "text-muted-foreground")}>
+          {here && here.version !== version ? `This browser has version ${here.version}. ` : ""}
+          Version {version} adds one click import: Import Photos and Floor Plan on The Property brings in a home&apos;s listing photos and floor plan. Already installed? Download it again, unzip it over the old folder, then choose Reload on the extensions page.
+        </p>
       </header>
       <ol className="grid gap-3 md:grid-cols-3">
         <StepTile n={1} title="Download" done={isDownloaded} guide="clipper.download" line={`Version ${version}, a small zip file.`}>
