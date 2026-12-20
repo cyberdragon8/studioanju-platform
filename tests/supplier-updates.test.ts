@@ -100,9 +100,12 @@ const run = (over: Partial<RoundRun>): RoundRun => ({
   startedAt: bne("2026-12-20T22:00:00"),
   finishedAt: bne("2026-12-20T22:30:00"),
   productsNew: 0,
+  productsChanged: 0,
+  productsUnchanged: 0,
   pricesChanged: 0,
   discontinued: 0,
   pagesFetched: 10,
+  fullRefresh: false,
   error: null,
   ...over,
 });
@@ -160,9 +163,10 @@ describe("the catalogue banner", () => {
   const now = bne("2026-12-21T08:00:00");
 
   it("is green with the totals when the round finished cleanly", () => {
-    const round = latestRound([run({ supplierId: "a", finishedAt: bne("2026-12-21T02:14:00"), productsNew: 312, pricesChanged: 87, discontinued: 15 })])!;
+    const round = latestRound([run({ supplierId: "a", finishedAt: bne("2026-12-21T02:14:00"), productsNew: 312, productsChanged: 30, productsUnchanged: 840, pricesChanged: 87, discontinued: 15 })])!;
     expect(bannerState(round)).toBe("clean");
-    expect(bannerText(round, now)).toBe("Catalogue updated 2:14 am today. 1 supplier, 312 new products, 87 price changes, 15 discontinued.");
+    expect(bannerText(round, now)).toBe("Catalogue updated 2:14 am today. 1 supplier: 312 new, 30 changed, 840 unchanged, 87 price changes, 15 possibly discontinued.");
+    expect(round.full).toBe(false);
   });
 
   it("names the suppliers that failed", () => {

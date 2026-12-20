@@ -16,9 +16,10 @@ export const isActiveRun = (status: string) => status === "running" || status ==
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-AU")} ${n === 1 ? one : many}`;
 
-/** "323 new, 1 price change", the short line under a finished import. */
-export function runCounts(run: { productsNew: number; pricesChanged: number }) {
-  return `${run.productsNew.toLocaleString("en-AU")} new, ${plural(run.pricesChanged, "price change", "price changes")}`;
+/** "12 new, 30 changed, 840 unchanged, 1 price change", the short line under a finished import. */
+export function runCounts(run: { productsNew: number; productsChanged: number; productsUnchanged: number; pricesChanged: number }) {
+  const n = (v: number) => v.toLocaleString("en-AU");
+  return `${n(run.productsNew)} new, ${n(run.productsChanged)} changed, ${n(run.productsUnchanged)} unchanged, ${plural(run.pricesChanged, "price change", "price changes")}`;
 }
 
 /** How long an import took, in words: "40 sec", "3 min", "1 hr 12 min". */

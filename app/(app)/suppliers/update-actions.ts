@@ -31,8 +31,8 @@ export async function supplierUpdateStatus() {
 }
 
 /** Queues the runs, then starts the job that hands out places. Undoes the queue if the job cannot start. */
-async function queueAndDrive(studioId: string, supplierIds: string[], trigger: string) {
-  const queued = await queueRuns(studioId, supplierIds, trigger);
+async function queueAndDrive(studioId: string, supplierIds: string[], trigger: string, full: boolean) {
+  const queued = await queueRuns(studioId, supplierIds, trigger, { full });
   if (!queued) return 0;
   try {
     await start(updateSuppliersWorkflow, [trigger]);
@@ -44,17 +44,23 @@ async function queueAndDrive(studioId: string, supplierIds: string[], trigger: s
   return queued;
 }
 
-export async function updateAllSuppliers() {
+/**
+ * Update All Suppliers. "changes", the default, reads only new and changed products. "full" reads every product
+ * page again, which is slower and harder on the suppliers' sites.
+ */
+export async function updateAllSuppliers(mode: unknown = "changes") {
   const ctx = await adminContext();
   if (!ctx) return fail("Only studio admins can update every supplier.");
+  const parsed = z.enum(["changes", "full"]).safeParse(mode);
+  if (!parsed.success) return fail("Choose New and Changed or Full Refresh.");
   const status = await loadUpdateStatus(ctx.studio.id);
   if (status.state === "running") return fail("An update is already running. Stop it first, or wait for it to finish.");
   const ids = await importableSuppliers(ctx.studio.id);
   if (!ids.length) return fail("No supplier has a website import set up yet. Set one up on the supplier's page.");
-  const queued = await queueAndDrive(ctx.studio.id, ids, updateAllTrigger(crypto.randomUUID()));
+  const queued = await queueAndDrive(ctx.studio.id, ids, updateAllTrigger(crypto.randomUUID()), parsed.data === "full");
   if (queued < 0) return fail("The update could not be started. Try again in a minute.");
   if (!queued) return fail("Every supplier is already being updated.");
-  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "suppliers.update_all", targetType: "studio", targetId: ctx.studio.id, meta: { queued } });
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "suppliers.update_all", targetType: "studio", targetId: ctx.studio.id, meta: { queued, mode: parsed.data } });
   return { ok: true as const, queued };
 }
 
@@ -79,7 +85,8 @@ export async function retrySupplierUpdate(roundKey: string, supplierId?: string)
   const wanted = supplierId ? [supplierId] : round.rows.filter((r) => r.status === "failed").map((r) => r.supplierId);
   const ids = await importableSuppliers(ctx.studio.id, wanted);
   if (!ids.length) return fail(supplierId ? "This supplier has no website import set up, or is paused." : "Nothing failed, so there is nothing to retry.");
-  const queued = await queueAndDrive(ctx.studio.id, ids, retryTrigger(roundKey));
+  // A retry reads the same way as the round it retries.
+  const queued = await queueAndDrive(ctx.studio.id, ids, retryTrigger(roundKey), round.full);
   if (queued < 0) return fail("The retry could not be started. Try again in a minute.");
   if (!queued) return fail("Already being updated.");
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "suppliers.update_retried", targetType: "studio", targetId: ctx.studio.id, meta: { queued, supplierId: supplierId ?? null } });

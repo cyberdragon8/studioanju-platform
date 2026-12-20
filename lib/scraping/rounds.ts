@@ -18,9 +18,16 @@ export type RoundRun = {
   startedAt: Date;
   finishedAt: Date | null;
   productsNew: number;
+  /** Products read again that had changed. */
+  productsChanged: number;
+  /** Products skipped because nothing about them had moved. */
+  productsUnchanged: number;
   pricesChanged: number;
+  /** Products no longer listed by the supplier, marked as possibly discontinued. */
   discontinued: number;
   pagesFetched: number;
+  /** A full refresh read every product again. Otherwise only new and changed ones were read. */
+  fullRefresh: boolean;
   error: string | null;
 };
 
@@ -38,8 +45,12 @@ export type RoundSummary = {
   running: number;
   waiting: number;
   productsNew: number;
+  productsChanged: number;
+  productsUnchanged: number;
   pricesChanged: number;
   discontinued: number;
+  /** Any run in the round was a full refresh. Retry keeps the same choice. */
+  full: boolean;
   failed: { supplierId: string; name: string }[];
   rows: SupplierRoundRow[];
 };
@@ -128,8 +139,11 @@ export function summariseRound(key: string, runs: RoundRun[]): RoundSummary {
     running: rows.filter((r) => r.status === "running" || r.status === "queued").length,
     waiting: rows.filter((r) => r.status === "waiting").length,
     productsNew: sum(rows, "productsNew"),
+    productsChanged: sum(rows, "productsChanged"),
+    productsUnchanged: sum(rows, "productsUnchanged"),
     pricesChanged: sum(rows, "pricesChanged"),
     discontinued: sum(rows, "discontinued"),
+    full: rows.some((r) => r.fullRefresh),
     failed: rows.filter((r) => r.status === "failed").map((r) => ({ supplierId: r.supplierId, name: r.supplierName })),
     rows,
   };
@@ -137,7 +151,7 @@ export function summariseRound(key: string, runs: RoundRun[]): RoundSummary {
 
 // Problems first, then what is still going, then the rest.
 const order = (s: RoundRunStatus) => ({ failed: 0, partial: 1, running: 2, queued: 3, waiting: 4, succeeded: 5 })[s];
-const sum = (rows: RoundRun[], field: "productsNew" | "pricesChanged" | "discontinued") => rows.reduce((n, r) => n + r[field], 0);
+const sum = (rows: RoundRun[], field: "productsNew" | "productsChanged" | "productsUnchanged" | "pricesChanged" | "discontinued") => rows.reduce((n, r) => n + r[field], 0);
 
 export function bannerState(round: RoundSummary | null): BannerState {
   if (!round) return "none";
@@ -176,5 +190,11 @@ export function bannerText(round: RoundSummary | null, now: Date): string {
   if (state === "running") return `Updating ${round.done.toLocaleString("en-AU")} of ${plural(round.suppliers, "supplier", "suppliers")}, ${round.running.toLocaleString("en-AU")} running.`;
   const when = whenText(round.finishedAt ?? round.startedAt, now);
   if (state === "failed") return `Last update ${when}. ${plural(round.failed.length, "supplier", "suppliers")} failed: ${nameList(round.failed.map((f) => f.name))}.`;
-  return `Catalogue updated ${when}. ${plural(round.suppliers, "supplier", "suppliers")}, ${plural(round.productsNew, "new product", "new products")}, ${plural(round.pricesChanged, "price change", "price changes")}, ${round.discontinued.toLocaleString("en-AU")} discontinued.`;
+  return `Catalogue updated ${when}. ${plural(round.suppliers, "supplier", "suppliers")}: ${runFigures(round)}.`;
+}
+
+/** "12 new, 30 changed, 840 unchanged, 3 price changes, 2 possibly discontinued", for a run or a whole round. */
+export function runFigures(run: Pick<RoundRun, "productsNew" | "productsChanged" | "productsUnchanged" | "pricesChanged" | "discontinued">): string {
+  const n = (v: number) => v.toLocaleString("en-AU");
+  return [`${n(run.productsNew)} new`, `${n(run.productsChanged)} changed`, `${n(run.productsUnchanged)} unchanged`, plural(run.pricesChanged, "price change", "price changes"), `${n(run.discontinued)} possibly discontinued`].join(", ");
 }

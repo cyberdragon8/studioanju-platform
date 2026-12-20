@@ -124,6 +124,9 @@ export const products = pgTable(
     // Set when a scrape no longer finds the product. Cleared if it comes back.
     discontinuedAt: stamp("discontinued_at"),
     lastSeenAt: stamp("last_seen_at"),
+    // The supplier's own version of the product when it was last saved: for a Shopify feed, its updated_at plus a short
+    // fingerprint of the prices and stock. A weekly update skips a product whose version has not moved.
+    sourceVersion: text("source_version"),
     embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
     // What the product is and looks like, read from its photo by AI during import (lib/catalogue/looks.ts).
     // A product is not proposed for a room until this is done.
@@ -259,8 +262,35 @@ export const scrapeRuns = pgTable(
     pricesChanged: integer("prices_changed").notNull().default(0),
     discontinued: integer("discontinued").notNull().default(0),
     proxyRequests: integer("proxy_requests").notNull().default(0),
+    // Products read again that had changed, and products skipped because nothing about them had moved.
+    productsChanged: integer("products_changed").notNull().default(0),
+    productsUnchanged: integer("products_unchanged").notNull().default(0),
+    // A full refresh reads every product page again. Otherwise only new and changed products are read.
+    fullRefresh: boolean("full_refresh").notNull().default(false),
     log: jsonb("log").$type<ScrapeLogEntry[]>().notNull().default([]),
     error: text("error"),
   },
   (t) => [index("scrape_runs_supplier_idx").on(t.supplierId, t.startedAt)],
+);
+
+// Every product page a supplier's sitemap lists, with the sitemap's last changed date and when we last read the page.
+// A weekly update reads only the pages that are new or changed since, so a large range is not read in full every week.
+// Pages that are not products are kept too, so they are not read again as new each week.
+export const supplierPages = pgTable(
+  "supplier_pages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    // The sitemap's lastmod for the page, when it gives one.
+    lastmod: stamp("lastmod"),
+    // When the sitemap last listed the page.
+    listedAt: stamp("listed_at").notNull().defaultNow(),
+    // When the page was last read in full. Null until it has been.
+    lastReadAt: stamp("last_read_at"),
+  },
+  (t) => [unique("supplier_pages_supplier_url").on(t.supplierId, t.url), index("supplier_pages_studio_idx").on(t.studioId)],
 );

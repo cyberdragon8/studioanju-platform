@@ -274,6 +274,13 @@
       "when": 1797769050149,
       "tag": "0038_supplier_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797772037526,
+      "tag": "0039_differential_updates",
+      "breakpoints": true
     }
   ]
 }
