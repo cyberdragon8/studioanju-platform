@@ -1,50 +1,82 @@
 import { and, eq } from "drizzle-orm";
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Pin, Sparkles, Upload, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { z } from "zod";
 import { ItemForm, PendingWatcher } from "@/components/inspiration/item-form";
 import { ImageViewer, ItemActions } from "@/components/inspiration/item-view";
-import { PaletteStrip } from "@/components/inspiration/palette-strip";
+import { PaletteSwatches } from "@/components/inspiration/palette-swatches";
 import { TagChips } from "@/components/inspiration/tag-chips";
+import { ShopThisPhoto } from "@/components/pictures/shop-this-photo";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
+import { quietAction } from "@/components/projects/workspace/ui";
 import { HelpIconLink } from "@/components/shell/page-header";
+import { productsLikeInspiration } from "@/lib/catalogue/inspiration-products";
 import { db } from "@/lib/db";
 import { inspirationItems, users } from "@/lib/db/schema";
 import { formatTimestamp } from "@/lib/format";
 import { itemTitle, sentenceCase } from "@/lib/inspiration/display";
-import { getInspirationItem, listInspiration } from "@/lib/inspiration/queries";
+import { isKeyImage } from "@/lib/inspiration/key-images";
+import { getInspirationItem, getStyleProfile, listInspiration } from "@/lib/inspiration/queries";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { sourceLabels } from "@/lib/validation/inspiration";
-import { ShopThisPhoto } from "@/components/pictures/shop-this-photo";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Inspiration Image" };
 
-const sourceIcons: Record<string, LucideIcon> = { link: Link2, upload: Upload, pinterest: Pin, generated: Sparkles, photo: ImageIcon };
+/** The small tag beside the date. A made picture is simply a Concept here. */
+const sourceTags: Record<string, string> = { ...sourceLabels, generated: "Concept" };
 
-const label = "mb-1.5 text-[12.5px] font-medium text-muted-foreground";
+/** The small label above each part of the side card. */
+const label = "mb-2 text-[12px] font-medium text-muted-foreground";
 
 function fileSize(bytes: number | null) {
   if (!bytes) return null;
   return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
 }
 
-/** The lead sentence of a description in the heading face, and the rest under it. */
-function Description({ text }: { text: string }) {
-  const end = text.search(/[.!?](\s|$)/);
-  const lead = end < 0 ? text : text.slice(0, end + 1);
-  const rest = end < 0 ? "" : text.slice(end + 1).trim();
+/** The six closest catalogue products to the picture, as small tiles. Streams in after the page. */
+async function ProductsLikeThis({ studioId, itemId }: { studioId: string; itemId: string }) {
+  const found = await productsLikeInspiration(studioId, itemId, 6);
+  if (!found.length) return <p className="text-sm text-muted-foreground">Nothing in the catalogue looks like this picture yet.</p>;
   return (
-    <div>
-      <p className="font-heading text-[1.15rem] leading-snug">{lead}</p>
-      {rest ? <ClampedText text={rest} lines={4} className="mt-1.5 text-[15px] leading-relaxed text-foreground/85" /> : null}
-    </div>
+    <ul className="grid grid-cols-3 gap-x-3 gap-y-4">
+      {found.map((p) => (
+        <li key={p.id} className="min-w-0">
+          <Link href={`/catalogue/${p.id}`} className="group block">
+            {p.image ? (
+              // eslint-disable-next-line @next/next/no-img-element -- signed catalogue thumbnails or supplier pictures of any size
+              <img src={p.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full rounded-lg bg-white object-contain p-1.5 ring-1 ring-foreground/[0.08]" />
+            ) : (
+              <span className="flex aspect-square w-full items-center justify-center rounded-lg bg-muted text-[11.5px] text-muted-foreground">No Picture</span>
+            )}
+            <span className="mt-1.5 line-clamp-2 text-[12.5px] font-medium leading-snug group-hover:underline group-hover:underline-offset-4">{p.name}</span>
+            <span className="block truncate text-[11.5px] text-muted-foreground">{p.supplierName}</span>
+            <span className="block text-[12px] tabular-nums">{p.price}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ProductsLikeThisLoading() {
+  return (
+    <ul aria-hidden className="grid grid-cols-3 gap-x-3 gap-y-4">
+      {Array.from({ length: 6 }, (_, i) => (
+        <li key={i}>
+          <span className="block aspect-square w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+          <span className="mt-1.5 block h-3 w-4/5 rounded bg-muted" />
+          <span className="mt-1 block h-3 w-1/2 rounded bg-muted" />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -53,7 +85,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
   const { itemId } = await params;
   const item = z.uuid().safeParse(itemId).success ? await getInspirationItem(ctx.studio.id, itemId) : null;
   if (!item || item.projectId !== project.id) notFound();
-  const [rooms, journeys, all, [extra]] = await Promise.all([
+  const [rooms, journeys, all, [extra], profile] = await Promise.all([
     listRooms(ctx.studio.id, project.id),
     loadRoomJourneys(ctx.studio.id, project.id),
     listInspiration(ctx.studio.id, project.id),
@@ -63,6 +95,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
       .leftJoin(users, eq(inspirationItems.createdBy, users.id))
       .where(and(eq(inspirationItems.studioId, ctx.studio.id), eq(inspirationItems.id, item.id)))
       .limit(1),
+    getStyleProfile(ctx.studio.id, project.id, item.roomId ?? null),
   ]);
   // Each room's next step once this image is filed under it. The image itself counts as the room's inspiration.
   const nextByRoom = Object.fromEntries(
@@ -78,7 +111,6 @@ export default async function InspirationItemPage({ params }: { params: Promise<
   const a = item.analysis;
   const host = item.sourceUrl ? new URL(item.sourceUrl).hostname.replace(/^www\./, "") : null;
   const title = itemTitle(item, room?.name ?? null, sourceLabels[item.source]);
-  const SourceIcon = sourceIcons[item.source] ?? ImageIcon;
 
   // The pictures before and after this one in the same room (or the whole project), newest first.
   const siblings = all.filter((i) => i.roomId === item.roomId);
@@ -121,75 +153,81 @@ export default async function InspirationItemPage({ params }: { params: Promise<
             <HelpIconLink route="/projects/[projectId]/inspiration/[itemId]" />
           </nav>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <div className="min-w-0">
-            <h1 className="text-[1.5rem] leading-tight break-words sm:text-[1.625rem]">{title}</h1>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 font-medium text-foreground">
-                <SourceIcon aria-hidden className="size-3.5" strokeWidth={1.8} />
-                {sourceLabels[item.source]}
-              </span>
-              <span>Added {formatTimestamp(item.createdAt)}</span>
-              <span>For: {room?.name ?? "Whole Project"}</span>
-            </p>
+        <div className="grid gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <h1 className="min-w-0 text-[1.5rem] leading-tight break-words sm:text-[1.625rem]">{title}</h1>
+            <ItemActions
+              projectId={project.id}
+              itemId={item.id}
+              rooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
+              values={{ note: item.note ?? "", roomId: item.roomId ?? "", onMoodboard: item.onMoodboard }}
+              prompt={item.source === "generated" ? item.prompt : null}
+              backHref={back}
+              profileHref={`${back}#style-profile`}
+              inProfile={isKeyImage(profile?.content, item.id)}
+            />
           </div>
-          <ItemActions
-            projectId={project.id}
-            itemId={item.id}
-            rooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
-            values={{ note: item.note ?? "", roomId: item.roomId ?? "", onMoodboard: item.onMoodboard }}
-            prompt={item.source === "generated" ? item.prompt : null}
-            backHref={back}
-            profileHref={`${back}#style-profile`}
-          />
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+            <span className="inline-flex items-center rounded bg-muted px-1.5 py-px text-[11.5px] font-medium text-muted-foreground">{sourceTags[item.source] ?? "Picture"}</span>
+            <span>Added {formatTimestamp(item.createdAt)}</span>
+            <span>For: {room?.name ?? "Whole Project"}</span>
+          </p>
         </div>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
         <figure className="rise min-w-0">
           <ImageViewer src={`/api/inspiration/${item.id}/image`} alt={a?.description ?? title} />
-          {item.prompt ? <figcaption className="mt-2.5 text-sm leading-relaxed text-muted-foreground">Made from: {sentenceCase(item.prompt)}</figcaption> : null}
-          <div className="mt-2.5">
-            <ShopThisPhoto projectId={project.id} source="inspiration" id={item.id} className="text-sm" />
-          </div>
+          {item.prompt ? <figcaption className="mt-2.5 text-[13px] leading-relaxed break-words text-muted-foreground">Made From: {sentenceCase(item.prompt)}</figcaption> : null}
         </figure>
 
-        <div className="rise grid content-start gap-5 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <div className="rise grid min-w-0 content-start gap-5 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           {item.status === "pending" ? (
-            <p role="status" className="text-muted-foreground">
+            <p role="status" className="text-sm text-muted-foreground">
               This picture is being looked at. The page updates by itself.
             </p>
           ) : null}
-          {item.status === "failed" ? <p className="text-muted-foreground">This picture could not be looked at. You can still use it on the moodboard.</p> : null}
+          {item.status === "failed" ? <p className="text-sm text-muted-foreground">This picture could not be looked at. You can still use it on the moodboard.</p> : null}
           {a ? (
             <>
               {a.palette.length ? (
                 <section aria-label="Colours">
                   <p className={label}>Palette</p>
-                  <PaletteStrip palette={a.palette} height="h-14" />
+                  <PaletteSwatches palette={a.palette} />
                 </section>
               ) : null}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <section aria-label="Style">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <section aria-label="Style" className="min-w-0">
                   <p className={label}>Style</p>
                   <TagChips label="Style" tags={a.styleTags} />
                 </section>
-                <section aria-label="Mood">
+                <section aria-label="Mood" className="min-w-0">
                   <p className={label}>Mood</p>
-                  <TagChips label="Mood" tags={a.mood ? [a.mood] : []} />
+                  <p className="text-sm leading-snug break-words">{a.mood ? sentenceCase(a.mood) : <span className="text-muted-foreground">Not identified</span>}</p>
                 </section>
               </div>
               <section aria-label="Materials">
                 <p className={label}>Materials</p>
-                <TagChips label="Materials" tags={a.materials} />
+                <TagChips label="Materials" tags={a.materials} max={6} />
               </section>
               <section aria-label="Description">
                 <p className={label}>{item.source === "photo" ? "What Is There Now" : "What Is in the Picture"}</p>
-                <Description text={a.description} />
+                <ClampedText text={a.description} lines={5} className="text-[15px] text-foreground/90" />
+              </section>
+              <section aria-label="Products Like This">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <p className="text-[12px] font-medium text-muted-foreground">Products Like This</p>
+                  <ShopThisPhoto projectId={project.id} source="inspiration" id={item.id} look={quietAction} className="-my-1.5 -mr-2.5" guide={false}>
+                    See All
+                  </ShopThisPhoto>
+                </div>
+                <Suspense fallback={<ProductsLikeThisLoading />}>
+                  <ProductsLikeThis studioId={ctx.studio.id} itemId={item.id} />
+                </Suspense>
               </section>
             </>
           ) : null}
-          <section aria-label="Details" className="border-t border-border/70 pt-4">
+          <section aria-label="Details" className="border-t border-border/70 pt-5">
             <dl className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1.5 text-sm">
               {details.map((d) => (
                 <div key={d.term} className="contents">

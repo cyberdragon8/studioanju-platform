@@ -79,6 +79,11 @@ export type StyleProfileContent = {
   palette: { hex: string; name: string }[];
   materials: string[];
   avoid: string[];
+  /**
+   * Inspiration pictures marked with Add to Style Profile, each with the words and colours (hex) it added, so taking
+   * it off removes only those (lib/inspiration/key-images.ts). Stored in the same jsonb, so no column is needed.
+   */
+  keyImages?: { itemId: string; keywords: string[]; materials: string[]; palette: string[] }[];
 };
 
 // One profile for the whole project (roomId null) and optionally one per room.

@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { pictureToInspiration, shopThisPhoto } from "@/app/(app)/projects/picture-actions";
 import { AddToRoomPicker } from "@/components/catalogue/add-to-room";
@@ -17,9 +17,11 @@ const sizeOf = (p: ShopPiece["piece"]) => [p.widthMm && `W ${p.widthMm}`, p.dept
 
 /**
  * Shop This Photo: a button that opens a panel listing each piece seen in the picture, with the catalogue products
- * that look most like it and Add to Room on each. Studio side only.
+ * that look most like it and Add to Room on each. Studio side only. By default it is a text link; pass `look` to
+ * give the button its own classes and `children` for its words (such as See All). `guide` marks the Learn anchor,
+ * so only one trigger on a page should keep it.
  */
-export function ShopThisPhoto({ projectId, source, id, className }: { projectId: string; source: PictureSource; id: string; className?: string }) {
+export function ShopThisPhoto({ projectId, source, id, className, look, children, guide = true }: { projectId: string; source: PictureSource; id: string; className?: string; look?: string; children?: ReactNode; guide?: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<{ status: "idle" | "loading" | "done" | "error"; pieces: ShopPiece[]; error: string | null }>({ status: "idle", pieces: [], error: null });
   const [picking, setPicking] = useState<ShopProduct | null>(null);
@@ -36,14 +38,14 @@ export function ShopThisPhoto({ projectId, source, id, className }: { projectId:
     <>
       <button
         type="button"
-        data-guide="photos.shop"
-        className={cn(textAction, "text-[13px]", className)}
+        data-guide={guide ? "photos.shop" : undefined}
+        className={look ? cn(look, className) : cn(textAction, "text-[13px]", className)}
         onClick={() => {
           setOpen(true);
           if (state.status !== "done" && state.status !== "loading") void load();
         }}
       >
-        Shop This Photo
+        {children ?? "Shop This Photo"}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} eyebrow="Catalogue" title="Shop This Photo">
         {state.status === "loading" ? (
