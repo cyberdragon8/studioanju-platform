@@ -1,7 +1,9 @@
+import { decodeEntities } from "./entities";
+
 // Helpers for finding a site's pages politely: its sitemap and its robots rules. Pure functions.
 
 export function parseSitemap(xml: string): { sitemaps: string[]; urls: string[] } {
-  const locs = (block: string) => [...block.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
+  const locs = (block: string) => [...block.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/gi)].map((m) => decodeEntities(m[1]));
   if (/<sitemapindex/i.test(xml)) return { sitemaps: locs(xml), urls: [] };
   return { sitemaps: [], urls: [...xml.matchAll(/<url>([\s\S]*?)<\/url>/gi)].flatMap((m) => locs(m[1]).slice(0, 1)) };
 }
@@ -15,7 +17,7 @@ export function parseSitemapEntries(xml: string): { url: string; lastmod: string
     if (!loc) continue;
     const raw = /<lastmod>\s*([^<]+?)\s*<\/lastmod>/i.exec(block[1])?.[1];
     const time = raw ? Date.parse(raw) : NaN;
-    out.push({ url: loc[1].replace(/&amp;/g, "&"), lastmod: Number.isNaN(time) ? null : new Date(time).toISOString() });
+    out.push({ url: decodeEntities(loc[1]), lastmod: Number.isNaN(time) ? null : new Date(time).toISOString() });
   }
   return out;
 }
@@ -131,3 +133,63 @@ export function robotsAllows(robotsTxt: string, path: string, agent = AGENT): bo
   }
   return best ? best.allow : true;
 }
+
+// The usual places a site keeps its sitemap. Tried in turn when the sitemap a site names in its robots.txt, or the
+// first guess, is missing.
+const USUAL_SITEMAPS = ["/sitemap.xml", "/sitemap_index.xml", "/product-sitemap.xml"];
+
+// Where else to look for a sitemap once the first choice turns out to be missing. A start page inside a section of the
+// site looks in that section first. Addresses already being read are left out.
+export function fallbackSitemaps(startUrl: string, alreadyTried: string[]): string[] {
+  const start = new URL(startUrl);
+  const section = start.pathname.replace(/\/+$/, "");
+  const places = [...(section ? USUAL_SITEMAPS.map((p) => `${start.origin}${section}${p}`) : []), ...USUAL_SITEMAPS.map((p) => `${start.origin}${p}`)];
+  const tried = new Set(alreadyTried.map((u) => new URL(u).toString()));
+  return [...new Set(places)].filter((u) => !tried.has(u));
+}
+
+// Pages that are plainly not products, whatever their address looks like.
+const NOT_PRODUCT = /^\/(cart|checkout|account|customer|login|sign-?in|sign-?up|register|search|contact|about|blog|news|journal|faq|privacy|privacy-policy|terms|policies|pages|careers|wishlist|showrooms?|stockists?|gallery)(\/|$)/i;
+const PRODUCT_SECTION = /^\/(p|products?|items?|shop)\/[^/]+/i;
+// Filter and listing pages inside a range, such as /current-range/tags/round or /sofas/page/2.
+const LISTING_PART = /\/(tags?|category|categories|filter|filters|sort|page)(\/|$)/i;
+
+/**
+ * The product pages a range or collection page links to. A link counts when it stays on the same site and either sits
+ * under the range page's own address (such as /limited-edition/adonis-gilded from /limited-edition) or under a product
+ * section such as /p/ or /products/. Links to a page that other links on the page sit under, such as a range at /p/vida
+ * next to /p/vida/sonoma, are left out, so only the products themselves are read. robots.txt is honoured.
+ */
+export function productLinksOnPage(html: string, pageUrl: string, robotsTxt = ""): string[] {
+  const page = new URL(pageUrl);
+  const host = page.hostname.replace(/^www\./, "");
+  const own = page.pathname.replace(/\/+$/, "");
+  const found = new Set<string>();
+  for (const match of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
+    let url: URL;
+    try {
+      url = new URL(decodeEntities((match[1] ?? match[2]).trim()), page);
+    } catch {
+      continue;
+    }
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.hostname.replace(/^www\./, "") !== host) continue;
+    const path = url.pathname.replace(/\/+$/, "");
+    if (!path || path === own || ASSET.test(path) || NOT_PRODUCT.test(path) || LISTING_PART.test(path)) continue;
+    const underPage = Boolean(own) && path.startsWith(`${own}/`);
+    if (!underPage && !PRODUCT_SECTION.test(path) && !looksLikeProductUrl(url.toString())) continue;
+    if (!robotsAllows(robotsTxt, path)) continue;
+    found.add(`${page.origin}${path}`);
+  }
+  const all = [...found];
+  const paths = all.map((u) => new URL(u).pathname);
+  return all.filter((u) => {
+    const path = new URL(u).pathname;
+    return !paths.some((other) => other !== path && other.startsWith(`${path}/`));
+  });
+}
+
+// How many product pages a page links to under its own address. A page with several is a range page, not a product.
+export const linkedChildren = (html: string, pageUrl: string): number => {
+  const own = new URL(pageUrl).pathname.replace(/\/+$/, "");
+  return own ? productLinksOnPage(html, pageUrl).filter((u) => new URL(u).pathname.startsWith(`${own}/`)).length : 0;
+};
