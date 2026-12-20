@@ -242,9 +242,9 @@ describe("project menu", () => {
   const counts = { showCosts: true, itemsToChoose: 0, unreadMessages: 0, unreadMail: 0, openAlerts: 0, overdueTasks: 0, approvalsWaiting: 0 };
   const design = (photoTour?: boolean) => projectNavigation("/projects/p1", { ...counts, photoTour }).find((g) => g.key === "design")!.pages.map((p) => p.label);
 
-  it("shows Photo Tour beside Plans, and hides it until its tables exist", () => {
+  it("shows Photo Tour beside Renders, and hides it until its tables exist", () => {
     expect(design()).toContain("Photo Tour");
-    expect(design(true).indexOf("Photo Tour")).toBe(design(true).indexOf("Plans") + 1);
+    expect(design(true).indexOf("Photo Tour")).toBe(design(true).indexOf("Renders") + 1);
     expect(design(false)).not.toContain("Photo Tour");
   });
 });

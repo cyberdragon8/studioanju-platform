@@ -18,8 +18,8 @@ export const otherStudioProjectName = "Other Studio Secret Project";
 
 /**
  * A page link in the navigation under a project's header, such as Rooms. Its name can carry a count after it, such
- * as "Rooms, 1 room". The pages of the current area are always showing. Any other page is inside its area's panel
- * (or, on a phone or tablet, the sheet behind the current page button), so clicking opens those until the link shows.
+ * as "Rooms, 1 room". The pages of the current area are always showing in the second row. A page of another area
+ * shows once its area's tab is chosen, so clicking goes through the area tabs until the link shows.
  */
 export function projectTab(page: Page, name: string) {
   const nav = page.getByRole("navigation", { name: "Project sections" }).filter({ visible: true });
@@ -28,9 +28,9 @@ export function projectTab(page: Page, name: string) {
   link.click = async (options) => {
     await nav.first().waitFor();
     if (!(await link.isVisible())) {
-      for (const opener of await nav.locator("[data-nav-opener]").filter({ visible: true }).all()) {
-        await opener.click();
-        // The panel or sheet shows a moment after the click.
+      for (const area of await nav.locator('[data-guide^="project.menu."]').filter({ visible: true }).all()) {
+        await area.click();
+        // The area's pages show once its page has loaded.
         if (await link.waitFor({ timeout: 750 }).then(() => true, () => false)) break;
       }
     }
