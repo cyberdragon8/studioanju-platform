@@ -159,7 +159,7 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
               ) : (
                 <>
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className={cn("min-w-0 truncate text-sm", current ? "font-semibold text-foreground" : "font-medium text-foreground/85")}>{room.name}</span>
+                    <span className={cn("min-w-0 text-sm leading-snug [overflow-wrap:anywhere]", current ? "font-semibold text-foreground" : "font-medium text-foreground/85")}>{room.name}</span>
                     {room.items ? (
                       <span className={cn("shrink-0 text-xs tabular-nums", room.chosen === room.items ? "text-[var(--success)]" : "text-muted-foreground")}>
                         {room.chosen} of {room.items}
