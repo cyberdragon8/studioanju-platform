@@ -58,6 +58,7 @@ The **Overview** is the project's front page. Read it from the top down.
 
 <ScreenMap label="The parts of the Overview" items={[
   { name: "Project Stage", text: "Brief, Design, Presentation, Ordering, Installation and Handover. The current stage is filled in dark and done stages have a tick. Use Change at the right end, or click a stage, to move the project.", icon: "list-checks" },
+  { name: "Schedule Line", text: "One slim line under the stage bar: On Track or At Risk, the installation day and the next deadlines, with Open Timeline.", icon: "calendar" },
   { name: "Key Numbers", text: "Four tiles: the budget, what is selected so far with a bar, the margin (if you can see costs) and the target completion date with the days left.", icon: "wallet" },
   { name: "Next Step", text: "One thing to do now, with a big button. Show Me How opens a short lesson. Waiting on You sits beside it when something needs you.", icon: "circle-check" },
   { name: "Setup", text: "For a new project: six tiles, such as Brief and Rooms, three across or two across in a narrow window. Each has a small button to do it and ticks itself as the work is added.", icon: "clipboard-list" },
@@ -65,7 +66,21 @@ The **Overview** is the project's front page. Read it from the top down.
   { name: "Brief", text: "The first three lines of the brief, with Read More and Open Brief.", icon: "file-text" },
 ]} />
 
-Beside them on a wide screen is a slim column with the weekly summary, open tasks, [The Property](/help/site-photos#the-property), the team, key dates and quick links. A date or designer not set yet has a small button, such as **Set Date** or **Choose Designer**. One that is set has a small pencil to change it. Quick Links are six buttons, two across.
+Beside them on a wide screen is a slim column. **Needs Attention** sits at the top of it, then the weekly summary, open tasks, [The Property](/help/site-photos#the-property), the team, key dates and quick links. A date or designer not set yet has a small button, such as **Set Date** or **Choose Designer**. One that is set has a small pencil to change it. Quick Links are six buttons, two across.
+
+### Needs Attention
+
+**Needs Attention** lists every problem on the project, worst first. Each row has a small red picture, a short red title, one line about it and a small button to fix it, such as **Set Date**. It lists:
+
+- Goods that will arrive after installation, and items to order soon or already past their order by date.
+- Overdue tasks and milestones.
+- Orders that are late, and invoices past their due date that are not paid (if you can see costs).
+- Client approvals that have waited more than three days.
+- Selections over the budget, no budget yet, and a margin under your studio's guardrail (if you can see costs).
+- Price and stock alerts, and a supplier whose last update failed.
+- No installation date yet, and rooms with no size.
+
+The count in red beside the title is how many there are. The first five show. Choose **Show All** to see the rest. When nothing is outstanding it says **Nothing Needs Attention** with a green tick.
 
 The latest activity is behind the **Activity** button at the right of the menu's second row. The small number on it is how many things happened today.
 
