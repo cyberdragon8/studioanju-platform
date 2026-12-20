@@ -38,7 +38,7 @@ export function FigureTile({ figure, against, trend, href, warn, className }: { 
         )}
       </dt>
       <dd className="mt-1.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-        <span className="font-medium text-xl leading-none">{figure.value}</span>
+        <span className="font-heading text-[1.7rem] leading-none sm:text-[1.95rem]">{figure.value}</span>
         {trend}
       </dd>
       {figure.delta ? <DeltaLine delta={figure.delta} kind={figure.deltaKind} upIsGood={figure.upIsGood} against={against ?? (figure.previous ? `${figure.deltaKind === "count" ? "from" : "on"} ${figure.previous}` : undefined)} className="mt-2" /> : null}

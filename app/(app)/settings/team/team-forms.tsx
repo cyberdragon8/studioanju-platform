@@ -70,7 +70,7 @@ export function RoleText({ role }: { role: StudioRole }) {
 
 export function Avatar({ name, className }: { name: string; className?: string }) {
   return (
-    <span aria-hidden className={cn("flex size-11 shrink-0 items-center justify-center rounded-full bg-brand/10 font-semibold text-base text-brand", className)}>
+    <span aria-hidden className={cn("flex size-11 shrink-0 items-center justify-center rounded-full bg-brand/10 font-heading text-lg text-brand", className)}>
       {initials(name)}
     </span>
   );
@@ -154,7 +154,7 @@ function Member({ member, open, onToggle }: { member: TeamRow; open: boolean; on
           <div className="flex min-w-0 items-center gap-3.5">
             <Avatar name={member.name} />
             <p className="min-w-0 text-sm">
-              <span className="font-semibold text-base leading-tight">{member.name}</span>
+              <span className="font-heading text-[1.2rem] leading-tight">{member.name}</span>
               {member.isYou ? <span className="text-muted-foreground"> (You)</span> : null}
               <span className="block truncate text-muted-foreground">{member.email}</span>
             </p>

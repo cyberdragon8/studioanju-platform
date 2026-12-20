@@ -165,7 +165,7 @@ export function TaskListView({ projectId, tasks, phases, team, today }: { projec
           return (
             <section key={group.key} aria-label={group.label} className={cn("overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1", group.current ? "ring-2 ring-brand/50" : "ring-foreground/[0.06]")}>
               <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pt-5 pb-3 sm:px-8">
-                <h2 className="text-base leading-tight">{group.label}</h2>
+                <h2 className="text-[1.5rem] leading-tight">{group.label}</h2>
                 {group.current ? <span className="text-sm font-medium text-brand">Current Stage</span> : null}
                 <span className="text-sm text-muted-foreground">
                   {group.tasks.length} {group.tasks.length === 1 ? "task" : "tasks"}

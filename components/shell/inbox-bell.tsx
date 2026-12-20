@@ -96,7 +96,7 @@ export function InboxBell({ count: initialCount, placement, className }: { count
         className="w-[min(25rem,calc(100vw-1.5rem))] gap-0 rounded-lg p-0 shadow-lg"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
-          <PopoverTitle className="font-semibold text-lg leading-tight">Needs You</PopoverTitle>
+          <PopoverTitle className="font-heading text-[1.35rem] font-normal leading-tight">Needs You</PopoverTitle>
           <span className="text-[13px] text-muted-foreground" aria-live="polite">
             {count > 0 ? `${count} new` : items ? "Nothing new" : ""}
           </span>
@@ -108,7 +108,7 @@ export function InboxBell({ count: initialCount, placement, className }: { count
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">{loading ? "Loading..." : ""}</p>
           ) : items.length === 0 ? (
             <div className="px-3 py-6 text-center">
-              <p className="font-semibold text-base">All Caught Up</p>
+              <p className="font-heading text-xl">All Caught Up</p>
               <p className="mt-1 text-sm text-muted-foreground">Nothing is waiting on you right now.</p>
             </div>
           ) : (

@@ -149,7 +149,7 @@ function Filled({ on, onEdit, wide, children }: { on: boolean; onEdit: () => voi
 function SectionTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 className="text-base leading-tight">{title}</h2>
+      <h2 className="text-[1.1rem] leading-tight">{title}</h2>
       {children}
     </div>
   );
@@ -407,7 +407,7 @@ function FeeTile({ amount, note, onEdit, editing }: { amount: string; note: stri
   return (
     <div className="flex items-center justify-between gap-4 rounded-xl bg-background/60 px-4 py-3 ring-1 ring-foreground/[0.07]">
       <div className="min-w-0">
-        <p className="font-medium text-xl leading-tight">{amount}</p>
+        <p className="font-heading text-[1.5rem] leading-tight">{amount}</p>
         <p className="mt-0.5 text-[13px] text-muted-foreground">{note}</p>
       </div>
       {onEdit ? (
@@ -428,7 +428,7 @@ function Checklist({ items, onFix }: { items: ChecklistItem[]; onFix: (item: Che
   return (
     <section aria-label="Ready to send" className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-base leading-tight">Ready to Send</h2>
+        <h2 className="text-[1.1rem] leading-tight">Ready to Send</h2>
         <p className={cn("text-sm font-medium", ready === items.length ? "text-[var(--success)]" : "text-muted-foreground")}>
           {ready} of {items.length} Ready
         </p>
@@ -500,7 +500,7 @@ function SendCard({ agreement, blocked, onPreview }: { agreement: WorkspaceAgree
   );
   return (
     <section aria-label="Send to sign" className="grid gap-3 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07]">
-      <h2 className="text-base leading-tight">Send to Sign</h2>
+      <h2 className="text-[1.1rem] leading-tight">Send to Sign</h2>
       {agreement?.requests.length ? (
         <div className="overflow-hidden rounded-lg bg-card ring-1 ring-foreground/[0.07] [&_li]:px-3! [&_li]:py-3!">
           <AgreementRequests rows={agreement.requests} days={agreement.send.days} defaultDays={agreement.send.defaults.days} />

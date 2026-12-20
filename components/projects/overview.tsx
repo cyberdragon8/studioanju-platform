@@ -23,7 +23,7 @@ export function OverviewBlock({ title, icon: Icon, action, children, className, 
   return (
     <section id={id} aria-labelledby={headingId} className={cn("rise min-w-0", className)}>
       <div className="mb-2.5 flex min-h-8 items-center justify-between gap-3">
-        <h2 id={headingId} className="flex items-center gap-2 text-base leading-tight">
+        <h2 id={headingId} className="flex items-center gap-2 text-[1.15rem] leading-tight">
           {Icon ? <Icon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} /> : null}
           {title}
         </h2>
@@ -105,7 +105,7 @@ export function NextStepPanel({ step, allClear }: { step: OverviewStep | null; a
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-medium text-muted-foreground">Next Step</p>
-          <h2 className="mt-0.5 text-lg leading-tight">{step ? step.title : "You Are Up to Date"}</h2>
+          <h2 className="mt-0.5 font-sans text-lg font-semibold leading-tight">{step ? step.title : "You Are Up to Date"}</h2>
           <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{step ? step.text : "Nothing needs doing at this stage right now."}</p>
         </div>
       </div>
@@ -147,7 +147,7 @@ export function WaitingPanel({ rows }: { rows: WaitingRow[] }) {
   if (!rows.length) return null;
   return (
     <section aria-labelledby="waiting-heading" data-guide="project.waiting" className={cn(card, "rise h-full p-4 sm:p-5")}>
-      <h2 id="waiting-heading" className="flex items-center gap-2 text-base leading-tight">
+      <h2 id="waiting-heading" className="flex items-center gap-2 text-[1.15rem] leading-tight">
         <Activity aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
         Waiting on You
         <span className="font-sans text-[13px] text-clay">{rows.reduce((n, r) => n + r.count, 0)} to deal with</span>
@@ -251,7 +251,7 @@ export function RailCard({ title, icon: Icon, action, children, id }: { title: s
   return (
     <section id={id} aria-label={title} className={cn(card, "rise p-4")}>
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base leading-tight">
+        <h2 className="flex items-center gap-2 text-[1.05rem] leading-tight">
           {Icon ? <Icon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} /> : null}
           {title}
         </h2>

@@ -142,7 +142,7 @@ function TimelineChart({ phases, selected, onSelect, onChange }: { phases: Templ
   return (
     <section aria-label="Template timeline" data-guide="templates.timeline" className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border/60 px-5 py-3 sm:px-6">
-        <h2 className="font-semibold text-base leading-none">Timeline</h2>
+        <h2 className="font-heading text-[1.35rem] leading-none">Timeline</h2>
         <p className="text-sm text-muted-foreground">
           {span ? (
             <>
@@ -496,7 +496,7 @@ export function TemplateWorkspace({ templateId, initial, team, isDefault, initia
                 value={name}
                 maxLength={80}
                 placeholder="For example, Kitchen Renovation"
-                className={cn(control, "h-11 font-semibold text-base pointer-fine:h-11")}
+                className={cn(control, "h-11 font-heading text-[1.25rem] pointer-fine:h-11")}
                 aria-invalid={errors.name ? true : undefined}
                 aria-describedby={errors.name ? `${ids}-name-error` : undefined}
                 onChange={(e) => {
@@ -715,7 +715,7 @@ export function TemplateWorkspace({ templateId, initial, team, isDefault, initia
 
                   <div className="grid gap-2">
                     <div className="flex flex-wrap items-baseline justify-between gap-3">
-                      <h2 className="font-semibold text-base leading-tight">Tasks</h2>
+                      <h2 className="font-heading text-[1.25rem] leading-tight">Tasks</h2>
                       <button type="button" className="inline-flex min-h-11 items-center gap-2 text-sm text-destructive underline-offset-4 hover:underline pointer-fine:min-h-0" onClick={() => removePhase(current)}>
                         <Trash2 aria-hidden className="size-4" strokeWidth={1.7} />
                         Remove Phase<span className="sr-only"> {phase.name}</span>
@@ -747,7 +747,7 @@ export function TemplateWorkspace({ templateId, initial, team, isDefault, initia
       {tab === "tasks" ? (
         <section aria-label="Every task" className="grid gap-3 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="font-semibold text-base leading-none">Every Task</h2>
+            <h2 className="font-heading text-[1.35rem] leading-none">Every Task</h2>
             <div className="grid gap-1">
               <label htmlFor={`${ids}-filter`} className="text-[13px] font-medium">
                 Show Phase

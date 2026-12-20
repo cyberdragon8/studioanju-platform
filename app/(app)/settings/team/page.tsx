@@ -104,7 +104,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         ].map((f) => (
           <div key={f.label} className="bg-card px-4 py-4 sm:px-5">
             <dt className="text-xs font-medium text-muted-foreground">{f.label}</dt>
-            <dd className={cn("mt-1 font-medium text-xl leading-none", f.warn && "text-clay")}>{f.value}</dd>
+            <dd className={cn("mt-1 font-heading text-[1.75rem] leading-none tabular-nums lining-nums", f.warn && "text-clay")}>{f.value}</dd>
             <p className="mt-1.5 truncate text-xs text-muted-foreground">{f.sub}</p>
           </div>
         ))}

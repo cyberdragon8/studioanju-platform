@@ -52,7 +52,7 @@ export function ProjectsSection({ board, tiles, completeThisYear, byStage, cards
               {board.groups.map((g) => (
                 <div key={g.stage} className="min-w-0">
                   <dt className="text-xs text-muted-foreground">{g.label}</dt>
-                  <dd className={cn("font-medium text-xl leading-none", !g.rows.length && "text-muted-foreground/60")}>{g.rows.length}</dd>
+                  <dd className={cn("font-heading text-[1.5rem] leading-none", !g.rows.length && "text-muted-foreground/60")}>{g.rows.length}</dd>
                 </div>
               ))}
             </dl>

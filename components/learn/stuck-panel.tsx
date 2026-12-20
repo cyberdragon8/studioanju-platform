@@ -89,7 +89,7 @@ export function StuckPanel({ role }: { role: LearnRole }) {
           <div className="flex items-start justify-between gap-4 border-b border-border px-6 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
             <div>
               <p className="eyebrow">When Stuck</p>
-              <h2 id={titleId} className="mt-2 text-base">
+              <h2 id={titleId} className="mt-2 text-2xl">
                 Help for This Page
               </h2>
             </div>

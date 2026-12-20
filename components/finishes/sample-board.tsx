@@ -76,7 +76,7 @@ export function SampleBoard({ samples, today }: { samples: SampleCard[]; today: 
     <>
       {due.length ? (
         <section aria-label="Due back" className="rise mb-8 rounded-2xl bg-brand/10 px-5 py-4 sm:px-6">
-          <h2 className="text-base">Due Back to Suppliers</h2>
+          <h2 className="text-xl">Due Back to Suppliers</h2>
           <ul className="mt-2 grid gap-1 text-sm">
             {due.map((s) => (
               <li key={s.id}>
@@ -110,7 +110,7 @@ export function SampleBoard({ samples, today }: { samples: SampleCard[]; today: 
                 if (dragged && accepts) void move(dragged, status);
               }}
             >
-              <h2 className="flex items-baseline justify-between px-2 pt-1 pb-3 text-base">
+              <h2 className="flex items-baseline justify-between px-2 pt-1 pb-3 text-xl">
                 {sampleStatusLabels[status]}
                 <span className="font-sans text-sm text-muted-foreground">{column.length}</span>
               </h2>

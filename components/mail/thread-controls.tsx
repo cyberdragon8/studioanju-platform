@@ -246,7 +246,7 @@ export function SortingCard({ threadId, suggestion, projects }: { threadId: stri
   return (
     <section aria-label="Needs sorting" className="grid gap-3 rounded-2xl bg-ochre/[0.08] p-4 ring-1 ring-ochre/30 sm:p-5">
       <div>
-        <p className="font-semibold text-base leading-tight">Which Project Is This For?</p>
+        <p className="font-heading text-[1.3rem] leading-tight">Which Project Is This For?</p>
         <p className="mt-1 text-sm text-muted-foreground">This email could not be matched to a project on its own. Choose one to file it, and future replies will follow.</p>
       </div>
       {suggestion ? (

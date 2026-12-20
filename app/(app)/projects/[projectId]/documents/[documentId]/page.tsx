@@ -35,7 +35,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ proje
       {doc.status === "extracting" ? (
         <div role="status" className="rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <ExtractionWatcher />
-          <h2 className="text-base">Reading Your Document</h2>
+          <h2 className="text-xl">Reading Your Document</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">This usually takes under a minute. The page updates by itself, and you can leave and come back.</p>
           <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
@@ -45,7 +45,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ proje
 
       {doc.status === "failed" || (doc.status === "draft" && !extracted?.success) ? (
         <div role="alert" className="rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
-          <h2 className="text-base">This Document Could Not Be Read</h2>
+          <h2 className="text-xl">This Document Could Not Be Read</h2>
           <p className="mt-1.5 text-sm">{doc.error ?? "The draft came back in a form we could not use."}</p>
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
             <RetryButton projectId={project.id} documentId={doc.id} />
@@ -56,7 +56,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ proje
 
       {doc.status === "accepted" ? (
         <div className="rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <h2 className="text-base">Already Applied</h2>
+          <h2 className="text-xl">Already Applied</h2>
           <p className="mb-3 mt-1.5 text-sm text-muted-foreground">The details from this document have been applied to the project.</p>
           {back}
         </div>

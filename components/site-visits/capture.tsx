@@ -303,7 +303,7 @@ export function VisitCapture({ projectId, visitId, uploadPrefix, rooms, items }:
       ) : null}
 
       <section aria-label="Captured so far" className="grid gap-3">
-        <h2 className="text-base leading-tight">Captured So Far</h2>
+        <h2 className="text-xl leading-tight">Captured So Far</h2>
         {items.length === 0 && jobs.length === 0 ? <p className="text-muted-foreground">Nothing yet. Take a photo, record a voice note, or add a note or measurement.</p> : null}
         <ol className="grid gap-3">
           {[...jobs.filter((j) => !j.serverId)].reverse().map((j) => (

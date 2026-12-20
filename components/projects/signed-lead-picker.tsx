@@ -42,7 +42,7 @@ export function SignedLeadPicker({ leads }: { leads: SignedLeadOption[] }) {
           <label key={l.id} className={cn("flex cursor-pointer items-start gap-4 rounded-xl bg-background/60 p-4 ring-1 transition-colors", chosen === l.id ? "ring-2 ring-foreground" : "ring-foreground/[0.08] hover:ring-foreground/25")}>
             <input type="radio" name={name} value={l.id} checked={chosen === l.id} onChange={() => setChosen(l.id)} className="mt-1 size-4 accent-[var(--foreground)]" />
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-base leading-tight">{l.clientName}</span>
+              <span className="block font-heading text-[1.25rem] leading-tight">{l.clientName}</span>
               <span className="mt-0.5 block text-sm text-muted-foreground">{[l.siteAddress, l.typeLabel, l.rooms ? `${l.rooms} ${l.rooms === 1 ? "room" : "rooms"}` : null].filter(Boolean).join(", ") || "No details yet"}</span>
             </span>
             <span className="shrink-0 text-right text-sm text-muted-foreground">

@@ -10,7 +10,7 @@ export function WhatNext({ title = "What Happens Next", steps, footer, className
         {steps.map((step, i) => (
           <li key={step.title} className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 pb-5 last:pb-0">
             {i < steps.length - 1 ? <span aria-hidden className="absolute bottom-0 left-4 top-8 w-px bg-border" /> : null}
-            <span aria-hidden className="relative flex size-8 items-center justify-center rounded-full bg-brand/10 font-semibold text-sm text-brand">
+            <span aria-hidden className="relative flex size-8 items-center justify-center rounded-full bg-brand/10 font-heading text-[1.05rem] text-brand">
               {i + 1}
             </span>
             <div className="pt-1">

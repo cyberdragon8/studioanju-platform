@@ -246,7 +246,7 @@ export function RoomPicker({ rooms, common, iconFor, onToggle }: { rooms: string
 export function StepCard({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
     <section aria-label={title} className={cn("grid gap-5 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07] sm:p-5", className)}>
-      <h2 className="text-base leading-tight">{title}</h2>
+      <h2 className="text-[1.1rem] leading-tight">{title}</h2>
       {children}
     </section>
   );

@@ -101,7 +101,7 @@ async function Live({ params }: PageProps) {
 // A presentation run live: the designer presents from here, and clients who joined with the code follow along.
 export default function LivePresentationPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<div className="flex min-h-dvh animate-pulse items-center justify-center font-semibold text-lg text-muted-foreground">Studio Anju</div>}>
+    <Suspense fallback={<div className="flex min-h-dvh animate-pulse items-center justify-center font-heading text-3xl text-muted-foreground">Studio Anju</div>}>
       <Live params={params} />
     </Suspense>
   );

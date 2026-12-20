@@ -433,7 +433,7 @@ export default function TourViewer({ view, caption, className, height = "panel" 
             id={listId}
             value={room.id}
             onChange={(e) => goTo(e.target.value)}
-            className="h-11 max-w-[60vw] rounded-full border-0 bg-black/55 pl-4 pr-9 font-medium text-base text-white backdrop-blur-md focus-visible:outline-2 focus-visible:outline-white"
+            className="h-11 max-w-[60vw] rounded-full border-0 bg-black/55 pl-4 pr-9 font-heading text-lg text-white backdrop-blur-md focus-visible:outline-2 focus-visible:outline-white"
           >
             {view.rooms.map((r) => (
               <option key={r.id} value={r.id} className="text-black">

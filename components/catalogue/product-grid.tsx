@@ -88,7 +88,7 @@ export function ProductGrid({ cards, canAddToRoom, forPiece = null, forSlot = nu
               <span className="mt-auto block pt-2">
                 {p.price ? (
                   <span className="block">
-                    <span className="font-medium text-lg leading-none">{p.price}</span>{" "}
+                    <span className="font-heading text-[1.4rem] leading-none">{p.price}</span>{" "}
                     <span className="text-xs text-muted-foreground">retail</span>
                   </span>
                 ) : (

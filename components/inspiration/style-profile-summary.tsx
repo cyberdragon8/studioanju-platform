@@ -42,7 +42,7 @@ export function StyleProfileSummary({ content, scopeName, fromProject, changeHre
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="eyebrow mb-1.5">Style Profile</p>
-          <h2 className="text-base leading-tight">{scopeName}</h2>
+          <h2 className="text-[1.35rem] leading-tight">{scopeName}</h2>
           {fromProject ? <p className="mt-1 text-[13px] text-muted-foreground">This room has no profile of its own, so the whole project&apos;s is shown.</p> : null}
         </div>
         <Link href={changeHref} className={secondAction}>
@@ -58,7 +58,7 @@ export function StyleProfileSummary({ content, scopeName, fromProject, changeHre
                 <p className={cardTitle}>Design Direction</p>
                 {summary ? (
                   <div className="max-w-prose">
-                    <p className="font-medium text-base leading-snug">{lead}</p>
+                    <p className="font-heading text-[1.2rem] leading-snug">{lead}</p>
                     {rest ? <p className="mt-1.5 text-[15px] leading-relaxed text-foreground/85">{rest}</p> : null}
                   </div>
                 ) : (

@@ -245,7 +245,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
             <p className="px-6 py-6 text-muted-foreground sm:px-8">No invoices yet.</p>
           )}
           <div data-guide="money.new" className="rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-7 sm:px-8">
-            <h3 className="mb-1 text-base">New Invoice</h3>
+            <h3 className="mb-1 text-2xl">New Invoice</h3>
             <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
               Worked out from the products selected on this project at the client&apos;s prices, {formatMoney(schedule.sellCents)} in total. It is saved as a draft for you to check before it goes to Xero.
             </p>
@@ -353,7 +353,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
 
           {admin && approved.length ? (
             <div className="border-t border-border/70 px-6 py-7 sm:px-8">
-              <h3 className="mb-1 flex items-center gap-2 text-base">
+              <h3 className="mb-1 flex items-center gap-2 text-2xl">
                 Pay Approved Bills <HelpTip tip="money.batch" />
               </h3>
               <p className="mb-5 max-w-2xl text-sm text-muted-foreground">Adds the bills you tick to one batch payment in Xero. Xero marks them as paid and gives you the file to load into your bank. No money moves until you do that.</p>
@@ -362,7 +362,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
           ) : null}
 
           <div className="rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-7 sm:px-8">
-            <h3 className="mb-1 text-base">Record a Supplier Bill</h3>
+            <h3 className="mb-1 text-2xl">Record a Supplier Bill</h3>
             {awaiting.length ? (
               <>
                 <p className="mb-5 max-w-2xl text-sm text-muted-foreground">When a supplier invoices you for a purchase order, record it here. The lines come from the order, and any difference from the supplier&apos;s total, such as freight, is added as its own line.</p>

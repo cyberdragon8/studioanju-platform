@@ -45,7 +45,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
       {meeting.status === "processing" ? (
         <div role="status" className={`${card} ring-foreground/[0.06]`}>
           <MeetingWatcher />
-          <h2 className="text-base">Writing Up Your Meeting</h2>
+          <h2 className="text-[1.25rem]">Writing Up Your Meeting</h2>
           {parts.length ? (
             <>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -69,7 +69,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
 
       {meeting.status === "capturing" ? (
         <div className={`${card} ring-foreground/[0.06]`}>
-          <h2 className="text-base">Not Summarised Yet</h2>
+          <h2 className="text-[1.25rem]">Not Summarised Yet</h2>
           <p className="mb-4 mt-2 text-sm leading-relaxed text-muted-foreground">
             {parts.length ? `${parts.length} ${parts.length === 1 ? "part" : "parts"} of audio ${parts.length === 1 ? "was" : "were"} saved before the recording stopped. Add any notes of your own, then summarise what there is.` : "No audio was saved for this meeting. Type or paste your notes, then summarise them."}
           </p>
@@ -79,7 +79,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
 
       {meeting.status === "failed" || (meeting.status === "ready" && !draft) ? (
         <div role="alert" className={`${card} ring-destructive/20`}>
-          <h2 className="text-base">This Meeting Could Not Be Summarised</h2>
+          <h2 className="text-[1.25rem]">This Meeting Could Not Be Summarised</h2>
           <p className="mb-4 mt-2 text-sm">{meeting.error ?? "The draft came back in a form we could not use."}</p>
           <PendingMeeting meetingId={meeting.id} notes={meeting.notes ?? ""} action="Try Again" />
         </div>

@@ -77,7 +77,7 @@ async function StudioTasks({ studioId, query, projects, today, now }: { studioId
   return (
     <section aria-label="Studio tasks" data-guide="tasks.list" className="grid gap-6">
       <section aria-label="Workload" className="rise">
-        <h2 className="mb-3 text-base leading-tight">Workload</h2>
+        <h2 className="mb-3 text-[1.5rem] leading-tight">Workload</h2>
         <div className="overflow-x-auto rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Open tasks for each person</caption>

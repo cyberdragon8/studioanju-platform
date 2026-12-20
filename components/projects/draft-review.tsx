@@ -70,7 +70,7 @@ export function DraftReview({ projectId, documentId, initial }: { projectId: str
     <FormProvider {...form}>
       <form onSubmit={onSubmit} noValidate className="grid max-w-4xl gap-4">
         <fieldset className="grid min-w-0 gap-2 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <legend className="float-left mb-1 w-full font-semibold text-base leading-tight">Project and Client</legend>
+          <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Project and Client</legend>
           <TextField<DraftInput> name="name" label="Project Name" maxLength={120} autoComplete="off" />
           <div className="grid gap-x-3 gap-y-2 sm:grid-cols-3">
             <TextField<DraftInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" />
@@ -85,20 +85,20 @@ export function DraftReview({ projectId, documentId, initial }: { projectId: str
         </fieldset>
 
         <fieldset className="grid min-w-0 gap-2 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <legend className="float-left mb-1 w-full font-semibold text-base leading-tight">Budget</legend>
+          <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Budget</legend>
           <TextField<DraftInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" format="dollars" autoComplete="off" />
           <CheckboxField<DraftInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
         </fieldset>
 
         <fieldset className="grid min-w-0 gap-2 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <legend className="float-left mb-1 w-full font-semibold text-base leading-tight">Brief</legend>
+          <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Brief</legend>
           <TextAreaField<DraftInput> name="brief" label="Design Brief" rows={5} className="min-h-32" />
           <TextAreaField<DraftInput> name="scope" label="Scope of Work" rows={5} className="min-h-32" hint="One item per line" />
           <TextAreaField<DraftInput> name="constraints" label="Constraints and Must Haves" rows={4} className="min-h-24" hint="One item per line" />
         </fieldset>
 
         <fieldset className="grid min-w-0 gap-3 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <legend className="float-left mb-1 w-full font-semibold text-base leading-tight">Rooms</legend>
+          <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Rooms</legend>
           {rooms.fields.length === 0 ? <p className="text-sm text-muted-foreground">No rooms were found in the document. You can add rooms on the project&apos;s Rooms tab.</p> : null}
           {rooms.fields.map((room, i) => (
             <div key={room.id} className="grid gap-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06]">

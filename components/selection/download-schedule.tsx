@@ -39,7 +39,7 @@ export function DownloadSchedule({ projectId, room, canSeeCosts, size = "default
         <ChevronDown aria-hidden className="opacity-60" />
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={8} className="max-h-[min(40rem,80dvh)] w-[min(22rem,calc(100vw-2rem))] gap-1 overflow-y-auto p-2">
-        <PopoverTitle className="px-2 pt-1 font-semibold text-base leading-tight">{room ? `${room.name} Schedule` : "Download the Schedule"}</PopoverTitle>
+        <PopoverTitle className="px-2 pt-1 font-heading text-[1.2rem] font-normal leading-tight">{room ? `${room.name} Schedule` : "Download the Schedule"}</PopoverTitle>
         <ul className="grid gap-1">
           {copies.map((c) => (
             <li key={c.copy}>

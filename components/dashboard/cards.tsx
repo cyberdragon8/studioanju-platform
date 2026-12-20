@@ -135,7 +135,7 @@ export function AtAGlanceCard({ figures, className }: { figures: GlanceFigures; 
         {tiles.map((f) => (
           <div key={f.label} className={cn("rounded-xl px-3.5 py-3", accentSoft[f.tone])}>
             <dt className="text-[12px] leading-tight opacity-90">{f.label}</dt>
-            <dd className="mt-1 font-medium text-xl leading-none text-foreground">{f.value}</dd>
+            <dd className="mt-1 font-heading text-[1.8rem] leading-none text-foreground">{f.value}</dd>
           </div>
         ))}
       </dl>
@@ -322,7 +322,7 @@ export function ProjectCards({ projects }: { projects: ProjectCardData[] }) {
   return (
     <section aria-label="Recent projects" className="min-w-0">
       <div className="mb-3 flex items-end justify-between gap-6">
-        <h2 className="font-semibold text-base leading-tight">Recent Projects</h2>
+        <h2 className="font-heading text-[1.4rem] leading-tight">Recent Projects</h2>
         <QuietLink href="/projects">All Projects</QuietLink>
       </div>
       {projects.length ? (
@@ -336,13 +336,13 @@ export function ProjectCards({ projects }: { projects: ProjectCardData[] }) {
                     <img src={p.cover} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
                   ) : (
                     <span className="flex h-full items-end bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] p-2.5 dark:bg-[linear-gradient(135deg,#2a2724,#1f1d1b)]">
-                      <span className="font-semibold text-2xl text-foreground/20">{p.name.slice(0, 1)}</span>
+                      <span className="font-heading text-3xl italic text-foreground/25">{p.name.slice(0, 1)}</span>
                     </span>
                   )}
                 </span>
                 <span className="flex min-w-0 flex-col justify-center py-1 pr-1">
                   <span className={cn("self-start rounded-md px-2.5 py-0.5 text-[11px] font-medium", accentSolid[phaseAccent[phaseFor(p.stage, p.arrived)] ?? "slate"])}>{stageLabel(p.stage, p.arrived)}</span>
-                  <span className="mt-1.5 truncate font-semibold text-base leading-tight">{p.name}</span>
+                  <span className="mt-1.5 truncate font-heading text-[1.3rem] leading-tight">{p.name}</span>
                   <span className="mt-0.5 truncate text-sm text-muted-foreground">
                     {[p.clientName, `${p.rooms} ${p.rooms === 1 ? "room" : "rooms"}`, p.budgetCents != null ? `${formatMoney(p.budgetCents)} budget` : null].filter(Boolean).join(", ")}
                   </span>
