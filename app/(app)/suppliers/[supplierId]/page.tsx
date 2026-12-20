@@ -26,6 +26,8 @@ import { formatTimestamp } from "@/lib/format";
 import { formatPercent } from "@/lib/pricing/money";
 import { describeSchedule, slotFor, WAITING_NOTE } from "@/lib/scraping/schedule";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
+import { loadSupplierAddresses } from "@/lib/suppliers/address";
+import { supplierLocation } from "@/lib/suppliers/location";
 import { getSupplierLogo, type SupplierLogoInfo } from "@/lib/suppliers/logo";
 import { cn } from "@/lib/utils";
 import { tierLabels } from "@/lib/validation/catalogue";
@@ -57,7 +59,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
   const { supplierId } = await params;
   const supplier = z.uuid().safeParse(supplierId).success ? await findSupplier(ctx.studio.id, supplierId) : null;
   if (!supplier) notFound();
-  const [rules, config, credentials, runs, productCount, pending, logo] = await Promise.all([
+  const [rules, config, credentials, runs, productCount, pending, logo, addresses] = await Promise.all([
     listRules(ctx.studio.id, supplier.id),
     getScrapeConfig(ctx.studio.id, supplier.id),
     getCredentialSummary(ctx.studio.id, supplier.id),
@@ -65,7 +67,10 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
     countSupplierProducts(ctx.studio.id, supplier.id),
     countPending(ctx.studio.id, { supplierId: supplier.id }),
     getSupplierLogo(ctx.studio.id, supplier.id),
+    // Null until addresses are set up, and then the Address field and Location stay hidden.
+    loadSupplierAddresses(ctx.studio.id, [supplier.id]),
   ]);
+  const address = addresses ? (addresses[supplier.id] ?? "") : null;
   // Logos are changed by studio admins. Before logos are set up the header keeps its letter tile.
   const isAdmin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team");
   const mark = logo === "unavailable" ? null : { src: logo?.src ?? null, background: logo?.background ?? null };
@@ -84,6 +89,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
   const facts: { label: string; value: string; href?: string; tone?: "warn" }[] = [
     { label: "Trade Discount", value: `${formatPercent(supplier.defaultDiscountBps)} off` },
     { label: "Lead Time", value: supplier.leadTimeDays == null ? "Not set" : `${supplier.leadTimeDays} days` },
+    ...(address != null ? [{ label: "Location", value: address ? supplierLocation(address) : "Not set" }] : []),
     { label: "Products", value: n(productCount), href: `/catalogue?supplier=${supplier.id}` },
     { label: "Last Import", value: lastRunText, tone: latest?.status === "failed" ? "warn" : undefined },
     { label: "Schedule", value: canRun ? describeSchedule(schedule, slot) : "Not set up" },
@@ -177,6 +183,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
           {isAdmin && mark ? <LogoControls supplierId={supplier.id} name={supplier.name} mark={mark} status={logoStatus(logo as SupplierLogoInfo | null)} hasWebsite={Boolean(supplier.website)} /> : null}
           <SupplierForm
             supplierId={supplier.id}
+            withAddress={address != null}
             initial={{
               name: supplier.name,
               website: supplier.website ?? "",
@@ -187,6 +194,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
               defaultDiscount: String(supplier.defaultDiscountBps / 100),
               leadTimeDays: supplier.leadTimeDays == null ? "" : String(supplier.leadTimeDays),
               freightNote: supplier.freightNote ?? "",
+              address: address ?? "",
               notes: supplier.notes ?? "",
               active: supplier.active,
             }}

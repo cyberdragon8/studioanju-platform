@@ -3,10 +3,15 @@ import Link from "next/link";
 import { SectionHeader } from "@/components/shell/page-header";
 import { RoomSchemeList } from "@/components/schemes/room-scheme-list";
 import { EmptyState } from "@/components/ui/panel";
+import { can } from "@/lib/auth/permissions";
+import { getMarginSettings } from "@/lib/finance/margin-guard";
+import { catalogueMarginTargetBps } from "@/lib/pricing/guardrail";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
-import { projectSchemeSummaries } from "@/lib/schemes/queries";
+import { projectSchemeOverview, schemeSupplierFacts } from "@/lib/schemes/queries";
+import { redactMix, supplierMix, type SupplierMix } from "@/lib/schemes/supplier-mix";
+import { loadSupplierLogos } from "@/lib/suppliers/logo";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -17,7 +22,22 @@ export const metadata: Metadata = { title: "Schemes" };
 export default async function SchemesPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
   const base = `/projects/${project.id}`;
-  const [rooms, summaries, journeys] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchemeSummaries(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id)]);
+  // Trade cost and margin are only for people who may see costs. Everyone else sees client prices and suppliers.
+  const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
+  const [rooms, { summaries, pieces }, journeys, marginSettings] = await Promise.all([
+    listRooms(ctx.studio.id, project.id),
+    projectSchemeOverview(ctx.studio.id, project.id),
+    loadRoomJourneys(ctx.studio.id, project.id),
+    showCosts ? getMarginSettings(ctx.studio.id) : Promise.resolve(null),
+  ]);
+  // Who supplies each scheme: where they are, how long they take and their logos.
+  const supplierIds = Object.values(pieces).flatMap((list) => list.map((p) => p.supplierId));
+  const [facts, logos] = await Promise.all([schemeSupplierFacts(ctx.studio.id, supplierIds), loadSupplierLogos(ctx.studio.id, supplierIds)]);
+  const shape = (mix: SupplierMix) => (showCosts ? mix : redactMix(mix));
+  const mixes = Object.fromEntries(Object.entries(pieces).map(([schemeId, list]) => [schemeId, shape(supplierMix(list, facts))]));
+  // Every supplier across the chosen schemes, for Group by Supplier.
+  const chosenPieces = Object.values(summaries).flatMap((s) => (s.chosen ? (pieces[s.chosen.id] ?? []) : []));
+  const chosenMix = shape(supplierMix(chosenPieces, facts));
   // A room with no inspiration yet can still have schemes, but they follow the look better with some.
   const needs = Object.fromEntries(
     rooms.map((r) => {
@@ -32,7 +52,15 @@ export default async function SchemesPage({ params }: { params: Promise<{ projec
       {rooms.length ? (
         <>
           <div className="rise">
-            <RoomSchemeList base={base} projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name, type: r.type, budgetCents: r.budgetCents }))} summaries={summaries} needs={needs} projectBudgetCents={project.budgetCents} />
+            <RoomSchemeList
+              base={base}
+              projectId={project.id}
+              rooms={rooms.map((r) => ({ id: r.id, name: r.name, type: r.type, budgetCents: r.budgetCents }))}
+              summaries={summaries}
+              needs={needs}
+              projectBudgetCents={project.budgetCents}
+              suppliers={{ mixes, chosen: chosenMix, logos, showCosts, marginFloorBps: catalogueMarginTargetBps(marginSettings) }}
+            />
           </div>
         </>
       ) : (

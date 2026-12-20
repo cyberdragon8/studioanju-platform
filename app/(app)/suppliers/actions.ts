@@ -19,6 +19,7 @@ import { assertPublicUrl, FetchBlockedError } from "@/lib/net/safe-fetch";
 import { nextSlotTime, slotFor } from "@/lib/scraping/schedule";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
 import { cleanBackground } from "@/lib/suppliers/logo-parse";
+import { saveSupplierAddress } from "@/lib/suppliers/address";
 import { fetchSupplierLogo, setLogoBackground } from "@/lib/suppliers/logo";
 import { credentialsSchema, discountToBps, ruleSchema, scrapeConfigSchema, supplierSchema, toInt, urlLines } from "@/lib/validation/catalogue";
 import { messages } from "@/lib/validation/common";
@@ -64,12 +65,14 @@ export async function saveSupplier(supplierId: string | null, input: unknown) {
       .where(and(eq(suppliers.studioId, ctx.studio.id), eq(suppliers.id, supplierId)))
       .returning({ id: suppliers.id });
     if (!updated[0]) return gone;
+    if (d.address !== undefined) await saveSupplierAddress(ctx.studio.id, supplierId, blank(d.address));
     catalogueSuppliersChanged(ctx.studio.id);
     await log(ctx, "supplier.updated", supplierId, { defaultDiscountBps: values.defaultDiscountBps });
     reindexSoon({ type: "supplier", id: supplierId });
     return { ok: true as const, id: supplierId };
   }
   const [row] = await db.insert(suppliers).values({ studioId: ctx.studio.id, ...values }).returning({ id: suppliers.id });
+  if (d.address) await saveSupplierAddress(ctx.studio.id, row.id, blank(d.address));
   catalogueSuppliersChanged(ctx.studio.id);
   await log(ctx, "supplier.created", row.id);
   reindexSoon({ type: "supplier", id: row.id });

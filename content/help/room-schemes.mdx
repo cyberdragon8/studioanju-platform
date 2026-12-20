@@ -12,7 +12,7 @@ Room schemes are how a room gets furnished. The AI reads the project's inspirati
 
 <Steps>
 <Step title="Open the Room">
-Open the project's **Schemes** page, under **Design**. Each room is a card: rooms ready to choose come first, then chosen rooms, then rooms being created, then rooms not started. Choose **Create Schemes** on a room's card, or **Create Schemes for All Rooms** to start every room still without schemes.
+Open the project's **Schemes** page, under **Design**. Each room is a card: rooms ready to choose come first, then chosen rooms, then rooms being created, then rooms not started. Choose **Create Schemes** on a room's card, or **Create Schemes for All Rooms** to start every room still without schemes. See [The Schemes Page](#the-schemes-page) for what each card shows.
 </Step>
 <Step title="Steer It, If You Like">
 Under **Anything to Steer the Schemes**, add a few words such as "light and coastal" or "keep the client's oak dining table". This is optional.
@@ -49,6 +49,29 @@ Each scheme card leads with its real products: the supplier's own photo of every
     </MockCard>
   </MockCards>
 </UiMock>
+
+## The Schemes Page
+
+The top of the page shows how many rooms have schemes, how many are chosen and the total of the chosen schemes. People who can see costs also see **Total Cost of Chosen** and **Overall Margin**. Chips show one kind of room at a time: **All**, **Ready to Choose**, **Chosen** or **Not Started**.
+
+Each room card shows one large product photo and three small ones. Under them are the room's status in coloured words, its name and a thin budget bar. The bar is green within the budget, amber when close and clay when over.
+
+<ScreenMap label="What a room card shows" items={[
+  { name: "Budget Bar", text: "The client price against the room budget, such as $21.3k of $29.8k, Within Budget.", icon: "wallet" },
+  { name: "Suppliers", text: "Small supplier logos and how many suppliers, such as 4 suppliers. Click them to open Where It Comes From.", icon: "store" },
+  { name: "Where It Comes From", text: "One line for each supplier: where they are, how many items, cost, client price, margin and lead time. Stock problems show in clay.", icon: "map-pin" },
+  { name: "Schemes to Compare", text: "Each scheme shows its client total, cost, margin and a Compare button. Small words mark the Best Margin and the Lowest Cost.", icon: "arrow-left-right" },
+]} />
+
+A margin shows in clay when it is below your studio's **Warn Below** figure, or 25% when none is set. This is the same rule as the Catalogue.
+
+Turn on **Group by Supplier** to list every supplier across the chosen schemes. Each row shows their logo, location, items, cost, client price, margin and lead time. The name opens the supplier's page, and **Start a Request** opens Orders at that supplier.
+
+A supplier's location comes from the **Address** on their page. With no address it says **Online**.
+
+<Callout type="note" title="Only for the Studio">
+Costs and margins show only to people who can see costs. Everyone else sees client prices and supplier names and places. Clients never see this page.
+</Callout>
 
 ## Comparing Side by Side
 

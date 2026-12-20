@@ -108,7 +108,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
         ) : (
           <div className="grid gap-4">
             {groups.map((group) => (
-              <section key={group.supplierId} aria-label={group.supplierName} className="min-w-0">
+              <section key={group.supplierId} id={`supplier-${group.supplierId}`} aria-label={group.supplierName} className="min-w-0 scroll-mt-24">
                 <Panel as="div" flush bodyClassName="border-t-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 pb-3 pt-4">
                     <div className="min-w-0 max-w-2xl">
