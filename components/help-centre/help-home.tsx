@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { HelpIcon } from "@/components/help/help-icon";
 import { LearnIcon } from "@/components/learn/icons";
-import { buttonVariants } from "@/components/ui/button";
+import { smallAction, smallPrimary } from "@/components/projects/workspace/ui";
 import type { HelpArticle } from "@/content/help/registry";
 import type { LearnRole } from "@/content/learn/types";
 import { cn } from "@/lib/utils";
@@ -30,13 +30,13 @@ function TaskCard({ task }: { task: TaskTile }) {
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
         {task.showMeHref ? (
-          <a href={task.showMeHref} className={buttonVariants({ size: "sm" })}>
+          <a href={task.showMeHref} className={smallPrimary}>
             <PlayCircle aria-hidden data-icon="inline-start" strokeWidth={1.7} />
             Show Me
             <span className="sr-only">: {task.title}</span>
           </a>
         ) : null}
-        <Link href={`/help/${task.article}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+        <Link href={`/help/${task.article}`} className={smallAction}>
           Read Steps
           <span className="sr-only">: {task.title}</span>
         </Link>
