@@ -21,12 +21,6 @@ function Highlighted({ text, query }: { text: string; query: string }) {
   );
 }
 
-const dot = (
-  <span aria-hidden className="px-1">
-    ·
-  </span>
-);
-
 /**
  * A catalogue product's row in the search suggestions: a picture, the name with the match in bold and the client
  * price on the right (with cost and margin for people who see costs), then supplier, type, size, colour and
@@ -45,7 +39,7 @@ export function renderCatalogueSuggestion(s: Suggestion, { query }: { query: str
   const p = s.product;
   if (!p) return undefined;
   const line2: ReactNode[] = [
-    <span key="supplier" className="inline-flex items-center gap-1">
+    <span key="supplier" className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
       <SupplierLogo name={p.supplierName} mark={p.supplierLogo} size={16} />
       {p.supplierName}
     </span>,
@@ -53,33 +47,27 @@ export function renderCatalogueSuggestion(s: Suggestion, { query }: { query: str
     ...(p.availability ? [<span key="availability" className={p.availability.text === "In stock" ? "text-sage" : p.availability.good ? undefined : "text-clay"}>{p.availability.text}</span>] : []),
   ];
   return (
-    <span className="flex min-w-0 flex-1 items-start gap-3 py-0.5">
+    <span className="grid min-w-0 flex-1 grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 py-0.5">
       {s.image ? (
         // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-        <img src={s.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-14 shrink-0 rounded-[3px] bg-white object-cover ring-1 ring-foreground/[0.06]" />
+        <img src={s.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-14 rounded-[3px] bg-white object-cover ring-1 ring-foreground/[0.06]" />
       ) : (
-        <span aria-hidden className="size-14 shrink-0 rounded-[3px] bg-muted" />
+        <span aria-hidden className="size-14 rounded-[3px] bg-muted" />
       )}
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-3">
-          <span className="min-w-0 flex-1 truncate">
-            <Highlighted text={s.label} query={query} />
-          </span>
-          <span className="shrink-0 text-right text-[13px]">
-            {p.price ?? <span className="text-muted-foreground">No price yet</span>}
-            {p.cost ? <span className="ml-2 text-xs text-muted-foreground max-sm:hidden">{p.cost}</span> : null}
-          </span>
+      <span className="grid min-w-0 gap-1">
+        <span className="truncate text-sm leading-5">
+          <Highlighted text={s.label} query={query} />
         </span>
-        <span className="block truncate text-xs text-muted-foreground">
+        <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs leading-4 text-muted-foreground">
           {line2.map((part, i) => (
             <Fragment key={i}>
-              {i ? dot : null}
-              {part}
+              {i ? <span aria-hidden className="text-muted-foreground/60">·</span> : null}
+              <span className={i === line2.length - 1 ? "truncate" : "shrink-0"}>{part}</span>
             </Fragment>
           ))}
         </span>
         {p.fit.length || p.alsoAt ? (
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs">
+          <span className="flex flex-wrap items-center gap-x-3 text-xs leading-4">
             {p.fit.length ? (
               <span className="font-medium">
                 {p.fit.map((f, i) => (
@@ -107,6 +95,10 @@ export function renderCatalogueSuggestion(s: Suggestion, { query }: { query: str
             ) : null}
           </span>
         ) : null}
+      </span>
+      <span className="grid min-w-[7.5rem] justify-items-end gap-1 self-start pt-px text-right">
+        <span className="text-sm font-medium leading-5">{p.price ?? <span className="font-normal text-muted-foreground">No price yet</span>}</span>
+        {p.cost ? <span className="text-xs leading-4 text-muted-foreground max-sm:hidden">{p.cost}</span> : null}
       </span>
     </span>
   );
