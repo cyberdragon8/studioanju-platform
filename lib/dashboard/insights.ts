@@ -3,7 +3,9 @@ import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { can, type Actor } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { sampleRequests, signatureRequests, suppliers } from "@/lib/db/schema";
-import { ageDocuments, isLive, marginBps, monthlyTrend, outstanding, payablesDue, summarisePeriod } from "@/lib/finance/figures";
+import { ageDocuments, isLive, marginBps, monthlyTrend, outstanding, payablesDue } from "@/lib/finance/figures";
+import { periodBefore } from "@/lib/finance/format";
+import { studioFigures } from "@/lib/finance/studio-figures";
 import { brisbaneDate, resolvePeriod } from "@/lib/finance/periods";
 import { tallyApprovals } from "@/lib/projects/next-step";
 import { dayStart, financeData, orderData, presentationData, studioProjects } from "@/lib/reports/data";
@@ -79,13 +81,14 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
   const toPay: MoneyLine[] = [];
   if (fin) {
     const gst = fin.settings.gstRegistered;
-    const summary = (range: { from: string; to: string }) => summarisePeriod({ invoices: fin.invoices, bills: fin.bills, movements: fin.movements, range, gstRegistered: gst });
-    const current = summary({ from: month.from, to: today });
-    const before = summary(lastMonth);
+    // The same figures as Finance for This Month, from the same data and the same sums, so the two always match.
+    const financeMonth = resolvePeriod({ period: "month" }, today, fin.settings.financialYearStartMonth);
+    const current = studioFigures(fin, financeMonth, today, gst);
+    const before = studioFigures(fin, periodBefore(financeMonth), today, gst);
     const trend = monthlyTrend({ months, invoices: fin.invoices, bills: fin.bills, gstRegistered: gst });
     const ageing = ageDocuments(fin.invoices, today);
-    const overdue = ageing.totalCents - ageing.buckets[0].totalCents;
-    overdueInvoices = ageing.buckets.slice(1).reduce((n, b) => n + b.docs.length, 0);
+    const overdue = current.overdueCents;
+    overdueInvoices = current.overdueInvoices;
     for (const d of ageing.buckets.flatMap((b) => b.docs).sort((a, b) => a.dueDate.localeCompare(b.dueDate)))
       owed.push({ id: d.id, title: `${kindLabels[d.kind] ?? "Invoice"}${d.xeroNumber ? ` ${d.xeroNumber}` : ""}`, who: d.clientName, projectName: projectNames.get(d.projectId) ?? "Project", cents: d.owingCents, dueDate: d.dueDate, daysOverdue: d.daysOverdue, href: `/projects/${d.projectId}/money` });
     const bills = payablesDue(fin.bills, today, 14);
@@ -100,8 +103,8 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
         delta: delta(current.revenue.exGst, before.revenue.exGst),
         deltaKind: "percent",
         upIsGood: true,
-        against: `on ${wholeMoney(before.revenue.exGst)} by this day last month`,
-        href: "/reports/studio-performance?period=month",
+        against: `on ${wholeMoney(before.revenue.exGst)} last month`,
+        href: "/finance?period=month",
         trend: { values: trend.map((m) => m.revenueCents), labels: months.map((m) => m.label), kind: "money" },
       },
       {
@@ -111,8 +114,8 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
         sub: gst ? "By suppliers, before GST" : "By suppliers",
         delta: delta(current.costOfSales.exGst, before.costOfSales.exGst),
         deltaKind: "percent",
-        against: `on ${wholeMoney(before.costOfSales.exGst)} by this day last month`,
-        href: "/reports/studio-performance?period=month",
+        against: `on ${wholeMoney(before.costOfSales.exGst)} last month`,
+        href: "/finance?period=month&tab=money-out",
         trend: { values: trend.map((m) => m.costCents), labels: months.map((m) => m.label), kind: "money" },
       },
       {
@@ -124,13 +127,13 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
         deltaKind: "points",
         upIsGood: true,
         against: before.marginBps != null ? `on ${percentText(before.marginBps)} last month` : undefined,
-        href: "/reports/studio-performance?period=month",
+        href: "/finance?period=month&tab=profit-and-loss",
         trend: { values: trend.map((m) => marginBps(m.profitCents, m.revenueCents)), labels: months.map((m) => m.label), kind: "percent" },
       },
       {
         key: "owed",
         label: "Owed to You",
-        value: wholeMoney(ageing.totalCents),
+        value: wholeMoney(current.owedToYouCents),
         sub: overdue > 0 ? `${wholeMoney(overdue)} overdue` : "None overdue",
         tone: overdue > 0 ? "warn" : undefined,
         href: "/finance",

@@ -9,6 +9,7 @@ import { PhotoToInspiration, VisitItemBody, type TimelineItem } from "@/componen
 import { VisitReview, VisitStateButton } from "@/components/site-visits/visit-review";
 import { AccessEditor } from "@/components/sourcing/access-editor";
 import { Panel } from "@/components/ui/panel";
+import { secondAction } from "@/components/projects/workspace/ui";
 import { siteVisitDraftSchema } from "@/lib/ai/site-visit";
 import { activityTime } from "@/lib/projects/activity-text";
 import { loadProject } from "@/lib/projects/load";
@@ -54,7 +55,11 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
 
   return (
     <>
-      <SectionHeader back={{ href: `${base}/visits`, label: "Back to Site Visits" }} title={visit.title} intro={visit.status === "capturing" ? "Capture photos, voice notes, notes and measurements. Tag each to a room." : undefined} route="/projects/[projectId]/visit/[visitId]" />
+      <SectionHeader back={{ href: `${base}/visits`, label: "Back to Site Visits" }} title={visit.title} intro={visit.status === "capturing" ? "Capture photos, voice notes, notes and measurements. Tag each to a room." : undefined} route="/projects/[projectId]/visit/[visitId]">
+        <Link href={`${base}/photos`} className={secondAction}>
+          See All Site Photos
+        </Link>
+      </SectionHeader>
 
       {visit.status === "capturing" ? (
         <VisitCapture projectId={project.id} visitId={visit.id} uploadPrefix={projectPrefix(ctx.studio.id, project.id)} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} items={items} />

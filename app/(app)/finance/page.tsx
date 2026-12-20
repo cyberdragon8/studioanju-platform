@@ -15,11 +15,12 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
-import { ageDocuments, basSummary, formatMarginBps, isLive, monthlyTrend, payablesDue, projectPnl, sortPnl, summarisePeriod, totalPnl, type PnlSort } from "@/lib/finance/figures";
+import { ageDocuments, basSummary, formatMarginBps, isLive, monthlyTrend, payablesDue, projectPnl, sortPnl, totalPnl, type PnlSort } from "@/lib/finance/figures";
 import { changeFrom, dollarsAndCents, periodBefore, wholeDollars } from "@/lib/finance/format";
 import { getMarginSettings } from "@/lib/finance/margin-guard";
 import { inRange, lastMonths, periodSummary, resolvePeriod } from "@/lib/finance/periods";
 import { getFinanceSettings, loadStudioFinance, projectPlan } from "@/lib/finance/queries";
+import { studioFigures } from "@/lib/finance/studio-figures";
 import { financeTabHref, resolveFinanceTab, type FinanceTab, type MoneyInView } from "@/lib/finance/tabs";
 import { bucketPayments, sumPayments, type PaymentDue } from "@/lib/orders/deposits";
 import { allSupplierPayments } from "@/lib/orders/supplier-payments";
@@ -64,9 +65,10 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   // Deposits and balances owed on purchase orders, read only when that view is open.
   const supplierPayments = tab === "money-out" && out === "supplier-payments" ? await allSupplierPayments(ctx.studio.id, today) : null;
 
-  const summary = summarisePeriod({ invoices: data.invoices, bills: data.bills, movements: data.movements, range: period, gstRegistered: gst });
+  // The studio figures, worked out the one way the dashboard and Studio Performance also use.
+  const summary = studioFigures(data, period, today, gst);
   // The period of the same length just before, for the small comparison under each figure.
-  const before = summarisePeriod({ invoices: data.invoices, bills: data.bills, movements: data.movements, range: periodBefore(period), gstRegistered: gst });
+  const before = studioFigures(data, periodBefore(period), today, gst);
 
   // Projects still running, and any with an invoice or bill in the period. Their figures are to date.
   const activeIn = (projectId: string) => [...data.invoices, ...data.bills].some((d) => d.projectId === projectId && isLive(d) && inRange(d.issueDate, period));
@@ -116,7 +118,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const cut = <T,>(key: string, list: T[]) => (expanded.has(key) ? list : list.slice(0, SHORT));
   const csvHref = `/api/finance/gst?${new URLSearchParams({ from: period.from, to: period.to }).toString()}`;
 
-  const overdueCents = ageing.totalCents - ageing.buckets[0].totalCents;
+  const overdueCents = summary.overdueCents;
   // The four questions the overview answers first: what came in, what went out, what is left, and who owes what.
   const headline: { label: string; value: string; sub: ReactNode; tone?: "warn"; change?: ReturnType<typeof changeFrom>; tip?: "finance.accruals" }[] = [
     { label: "Money In", value: wholeDollars(summary.revenue.exGst), sub: gst ? "Invoiced to clients, before GST" : "Invoiced to clients", change: changeFrom(summary.revenue.exGst, before.revenue.exGst), tip: "finance.accruals" },

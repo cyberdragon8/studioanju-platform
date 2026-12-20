@@ -101,7 +101,7 @@ test("xero: connect, invoice a client, record and pay a supplier bill, and see p
   await projectTab(page, "Invoices").click();
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Invoices and Bills");
   await expect(figure(page, "Still to Invoice")).toHaveText("$6,600");
-  await expect(figure(page, "Planned Margin")).toHaveText("$2,640");
+  await expect(figure(page, "Selected Margin")).toHaveText("$2,640");
   await expect(text(page, "No invoices yet.")).toBeVisible();
 
   // The form checks its input, then a 50% deposit is drafted, checked and sent.
@@ -204,7 +204,7 @@ test("xero: connect, invoice a client, record and pay a supplier bill, and see p
   await expect(bills).toContainText("Awaiting Approval");
   await expect(figure(page, "Billed by Suppliers")).toHaveText("$4,075");
   // Invoiced $6,600 less billed $4,075.
-  await expect(figure(page, "Margin So Far")).toHaveText("$2,525");
+  await expect(figure(page, "Invoiced Margin")).toHaveText("$2,525");
 
   // Approve it, then pay it. Paying needs the bank account to be chosen first.
   await button(page, "Approve Xero Test Supplier, XTS-10443 for payment").click();

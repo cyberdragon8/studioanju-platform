@@ -1,5 +1,6 @@
 import "server-only";
-import { formatMarginBps, isLive, marginBps, monthlyTrend, sumGst, summarisePeriod, type FinanceDoc } from "@/lib/finance/figures";
+import { formatMarginBps, isLive, marginBps, monthlyTrend, sumGst, type FinanceDoc } from "@/lib/finance/figures";
+import { studioFigures } from "@/lib/finance/studio-figures";
 import { inRange, type DateRange } from "@/lib/finance/periods";
 import { financeData, studioProjects } from "./data";
 import { delta, deltaWords, percentText } from "./figures";
@@ -15,7 +16,8 @@ export async function studioPerformance(input: ReportInput) {
   const gst = fin.settings.gstRegistered;
   const { period, comparison } = input;
 
-  const summary = (range: DateRange) => summarisePeriod({ invoices: fin.invoices, bills: fin.bills, movements: fin.movements, range, gstRegistered: gst });
+  // The same figures Finance shows for the period, from the same data and the same sums.
+  const summary = (range: DateRange) => studioFigures(fin, range, input.today, gst);
   const invoicedIn = (range: DateRange) => fin.invoices.filter((d: FinanceDoc) => isLive(d) && inRange(d.issueDate, range));
   // The average invoiced, before GST, across the projects invoiced in the range.
   const perProject = (range: DateRange) => {

@@ -118,7 +118,7 @@ export const modules: LessonModule[] = [
       { slug: "documents", title: "Import a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Open Project, then Import. Upload a proposal and AI drafts the brief.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents"), version: 2, changed: "2026-12-20" },
       { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, from a file or a property listing, then place furniture.", help: "floor-plans", capture: still("Hero project plans"), version: 2, changed: "2026-12-20" },
       { slug: "property", title: "The Property", route: "/projects/[projectId]/brief", target: "property.card", caption: "See the home's photos, floor plan and facts beside the brief.", line: "No photos yet? Find the listing from here.", help: "site-photos", capture: still("Hero project brief, The Property in view"), changed: "2026-12-20" },
-      { slug: "site-photos", title: "Site Photos", route: "/projects/[projectId]/photos", target: "photos.import", markers: ["photos.grid"], caption: "Bring in the home's listing photos. Each one is sorted into its room.", line: "Clip it, paste a link, or upload the files.", help: "site-photos", capture: still("Hero project site photos"), version: 2, changed: "2026-12-20" },
+      { slug: "site-photos", title: "Site Photos", route: "/projects/[projectId]/photos", target: "photos.import", markers: ["photos.grid", "photos.visits"], caption: "Bring in the home's listing photos. Each one is sorted into its room.", line: "Photos from site visits show below, grouped by visit.", help: "site-photos", capture: still("Hero project site photos"), version: 3, changed: "2026-12-20" },
     ],
   }),
   mod({
@@ -205,7 +205,7 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 4,
     steps: [
-      { slug: "orders", title: "Orders", route: "/projects/[projectId]/orders", target: "orders.list", caption: "Approved items turn into orders, one for each supplier.", help: "ordering", capture: still("Hero project orders") },
+      { slug: "orders", title: "Orders", route: "/projects/[projectId]/orders", target: "orders.list", markers: ["orders.order-by"], caption: "Approved items turn into orders, one for each supplier.", line: "Order By Dates below shows the last day to order each item.", help: "ordering", capture: still("Hero project orders"), version: 2, changed: "2026-12-20" },
       { slug: "send", title: "Send an Order", route: "/projects/[projectId]/orders", target: "orders.new", caption: "Check a draft order, then email it to the supplier.", help: "ordering", capture: still("Hero project orders, create control in view", { scroll: "top" }) },
       { slug: "calendar", title: "The Calendar", route: "/calendar", target: "calendar.view", caption: "The calendar shows what will arrive, and when.", help: "delivery-calendar", capture: still("Studio calendar with deliveries") },
       { slug: "arriving", title: "What Is Arriving", route: "/arriving", target: "arriving.list", caption: "Tick off each item when it arrives, and note any damage.", help: "receiving", capture: still("Arriving list") },
@@ -222,7 +222,7 @@ export const modules: LessonModule[] = [
     steps: [
       { slug: "overview", title: "Finance", route: "/finance", target: "finance.figures", caption: "Finance shows your profit, your GST and who owes what.", help: "finance", capture: still("Finance overview", { scroll: "top" }) },
       { slug: "period", title: "Pick a Period", route: "/finance", target: "finance.period", caption: "Pick a month or a quarter to change all the figures.", help: "finance", capture: still("Finance, period picker in view", { scroll: "top" }) },
-      { slug: "invoices", title: "Invoice the Client", route: "/projects/[projectId]/money", target: "money.invoices", markers: ["money.new"], caption: "Send the client an invoice from the project's Invoices and Bills page.", help: "invoices-and-bills", capture: still("Hero project money"), version: 2, changed: "2026-12-20" },
+      { slug: "invoices", title: "Invoice the Client", route: "/projects/[projectId]/money", target: "money.invoices", markers: ["money.new"], caption: "Send the client an invoice from the project's Invoices and Bills page.", line: "Invoiced Margin here counts invoices less supplier bills.", help: "invoices-and-bills", capture: still("Hero project money"), version: 3, changed: "2026-12-20" },
       { slug: "cash-flow", title: "Cash Flow", route: "/finance/cash-flow", target: "cashflow.chart", caption: "Cash flow shows the money coming in and going out.", help: "cash-flow", capture: still("Cash flow chart") },
       { slug: "reminders", title: "Reminders", route: "/finance/reminders", target: "reminders.list", caption: "Friendly reminders go to clients when an invoice is late.", help: "payment-reminders", capture: still("Payment reminders") },
     ],

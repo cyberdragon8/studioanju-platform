@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StartRequest } from "@/components/orders/order-forms";
+import { OrderByPanel } from "@/components/planning/order-by-panel";
 import { depositTone } from "@/components/deliveries/order-panels";
 import { SectionHeader } from "@/components/shell/page-header";
 import { secondAction } from "@/components/projects/workspace/ui";
@@ -164,6 +165,8 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
           </div>
         )}
       </section>
+
+      <OrderByPanel studioId={ctx.studio.id} projectId={project.id} today={today} className="rise mt-8" />
     </>
   );
 }

@@ -2,7 +2,6 @@ import { Columns3, List } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { OrderByPanel } from "@/components/planning/order-by-panel";
 import { SectionHeader } from "@/components/shell/page-header";
 import { TaskBoard } from "@/components/tasks/board-view";
 import { TaskListView } from "@/components/tasks/list-view";
@@ -11,6 +10,7 @@ import { Panel } from "@/components/ui/panel";
 import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
 import { canManageTemplates } from "@/lib/tasks/permissions";
+import { can } from "@/lib/auth/permissions";
 import { loadProjectTasks, projectChoices } from "@/lib/tasks/queries";
 import { templateSummary } from "@/lib/tasks/templates";
 import { listTemplates } from "@/lib/tasks/templates-server";
@@ -74,7 +74,20 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/pr
         {view === "board" ? <TaskBoard projectId={project.id} tasks={tasks} today={today} /> : null}
       </div>
 
-      <OrderByPanel studioId={ctx.studio.id} projectId={project.id} today={today} className="mt-10" />
+      {/* Order By dates live with ordering, under Delivery, Orders. */}
+      <p className="mt-10 text-sm text-muted-foreground">
+        When each item must be ordered is on{" "}
+        {can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs") ? (
+          <Link href={`/projects/${project.id}/orders#order-by`} className="font-medium text-foreground underline underline-offset-4">
+            Orders
+          </Link>
+        ) : (
+          <Link href={`/projects/${project.id}/schedule`} className="font-medium text-foreground underline underline-offset-4">
+            Selections
+          </Link>
+        )}
+        .
+      </p>
 
       <Panel className="mt-6" title="Templates and Copying" description="Start the plan from one of your studio's project templates, or bring across the open tasks from another project. Dates are worked out from this project's start date.">
         <PlanTools

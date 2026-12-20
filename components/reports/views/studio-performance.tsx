@@ -23,6 +23,13 @@ export async function StudioPerformanceView({ params, input, compare }: ReportVi
             <FigureTile key={f.label} figure={f} />
           ))}
         </FigureGrid>
+        <p className="mt-3 text-sm text-muted-foreground print:hidden">
+          Revenue, profit and margin are worked out the same way as on{" "}
+          <Link href={`/finance?${periodQuery(input.period)}`} className="font-medium text-foreground underline underline-offset-4">
+            Finance
+          </Link>
+          , so the figures always match.
+        </p>
       </section>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

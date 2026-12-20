@@ -19,11 +19,11 @@ export default async function ProjectSamplesPage({ params }: { params: Promise<{
     <>
       <SectionHeader
         title="Samples With This Client"
-        intro={`Samples checked out to ${client ? "this project's client" : "this project"} and not yet back. Check each one in when it returns.`}
+        intro={`The studio's sample library, filtered to samples checked out to ${client ? "this project's client" : "this project"} and not yet back. Check each one in when it returns. Every sample is in the full library.`}
         route="/projects/[projectId]/samples"
       >
         <Link href="/finishes/samples/library" className={secondAction}>
-          Open the Sample Library
+          See the Full Library
         </Link>
       </SectionHeader>
       <SampleLibrary samples={library.cards} projects={library.projects} finishes={library.finishes} today={library.today} projectId={project.id} />
