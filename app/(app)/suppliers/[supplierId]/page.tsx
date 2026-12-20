@@ -13,7 +13,10 @@ import { isActiveRun, runDuration, runResult } from "@/components/suppliers/run-
 import { Panel } from "@/components/ui/panel";
 import { ProblemText, RunStatusText, StatusTag } from "@/components/suppliers/status-text";
 import { RulesManager } from "@/components/suppliers/rules-manager";
+import { LogoControls } from "@/components/suppliers/logo-controls";
+import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
+import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { countPending } from "@/lib/catalogue/ingest";
 import { countSupplierProducts, getCredentialSummary, getScrapeConfig, listRules, listRuns } from "@/lib/catalogue/queries";
@@ -21,6 +24,7 @@ import { findSupplier, recordTitle } from "@/lib/metadata/records";
 import { formatTimestamp } from "@/lib/format";
 import { formatPercent } from "@/lib/pricing/money";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
+import { getSupplierLogo, type SupplierLogoInfo } from "@/lib/suppliers/logo";
 import { cn } from "@/lib/utils";
 import { tierLabels } from "@/lib/validation/catalogue";
 
@@ -39,19 +43,31 @@ const timeFormat = new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "
 const logTimeFormat = new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: zone });
 const n = (v: number) => v.toLocaleString("en-AU");
 
+// Where the logo came from, in a few words.
+function logoStatus(logo: SupplierLogoInfo | null): string {
+  if (!logo) return "No logo yet. It is looked for on their home page when a website is added, or upload one.";
+  if (logo.src && logo.source === "manual") return "Uploaded by the studio. Kept until you refresh or upload another.";
+  if (logo.src) return `Found on their website${logo.fetchedAt ? ` ${formatTimestamp(logo.fetchedAt)}` : ""}.`;
+  return `${logo.error ?? "No logo could be found on their home page."} Their initials are shown instead.`;
+}
+
 export default async function SupplierPage({ params }: { params: Promise<{ supplierId: string }> }) {
   const ctx = await requirePermission("suppliers.manage");
   const { supplierId } = await params;
   const supplier = z.uuid().safeParse(supplierId).success ? await findSupplier(ctx.studio.id, supplierId) : null;
   if (!supplier) notFound();
-  const [rules, config, credentials, runs, productCount, pending] = await Promise.all([
+  const [rules, config, credentials, runs, productCount, pending, logo] = await Promise.all([
     listRules(ctx.studio.id, supplier.id),
     getScrapeConfig(ctx.studio.id, supplier.id),
     getCredentialSummary(ctx.studio.id, supplier.id),
     listRuns(ctx.studio.id, supplier.id, 12),
     countSupplierProducts(ctx.studio.id, supplier.id),
     countPending(ctx.studio.id, { supplierId: supplier.id }),
+    getSupplierLogo(ctx.studio.id, supplier.id),
   ]);
+  // Logos are changed by studio admins. Before logos are set up the header keeps its letter tile.
+  const isAdmin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team");
+  const mark = logo === "unavailable" ? null : { src: logo?.src ?? null, background: logo?.background ?? null };
   const running = runs.some((r) => isActiveRun(r.status));
   const latest = runs[0];
   const canRun = Boolean(config?.startUrls.length);
@@ -93,9 +109,13 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
       <header className="rise mt-5 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-clay/12 font-heading text-3xl text-clay">
-              {supplier.name.slice(0, 1)}
-            </span>
+            {mark?.src ? (
+              <SupplierLogo name={supplier.name} mark={mark} size={56} />
+            ) : (
+              <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-clay/12 font-heading text-3xl text-clay">
+                {supplier.name.slice(0, 1)}
+              </span>
+            )}
             <div className="min-w-0">
               <h1 className="truncate text-4xl leading-tight">{supplier.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -148,6 +168,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel id="details" className="rise scroll-mt-6" title="Details" bodyClassName="pt-4">
+          {isAdmin && mark ? <LogoControls supplierId={supplier.id} name={supplier.name} mark={mark} status={logoStatus(logo as SupplierLogoInfo | null)} hasWebsite={Boolean(supplier.website)} /> : null}
           <SupplierForm
             supplierId={supplier.id}
             initial={{

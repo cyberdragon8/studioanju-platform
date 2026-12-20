@@ -267,6 +267,13 @@
       "when": 1797766026885,
       "tag": "0037_property_listing",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797769050149,
+      "tag": "0038_supplier_logos",
+      "breakpoints": true
     }
   ]
 }

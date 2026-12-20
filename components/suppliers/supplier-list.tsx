@@ -12,6 +12,7 @@ import { CredentialsForm } from "@/components/suppliers/import-settings";
 import { RulesManager } from "@/components/suppliers/rules-manager";
 import { FormError, genericFailure } from "@/components/form/field";
 import { IngestLine } from "@/components/suppliers/ingest-status";
+import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { isActiveRun, runResult, type RunStatus } from "@/components/suppliers/run-result";
 import { GoodText, ProblemText, RunStatusText, StatusTag } from "@/components/suppliers/status-text";
 import { Autocomplete } from "@/components/ui/autocomplete";
@@ -20,6 +21,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/panel";
 import { rankSuggestions } from "@/lib/search/suggest";
+import type { SupplierMark } from "@/lib/suppliers/logo-parse";
 import { supplierSchema } from "@/lib/validation/catalogue";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +47,8 @@ export type SupplierRowData = {
   preparing: number;
   // How the import signs in and fetches. Only sent to studio admins; null for everyone else.
   access: { loginSaved: boolean; loginSavedOn: string | null; reads: string | null; useProxy: boolean; proxyAvailable: boolean } | null;
+  // The supplier's logo tile. Null hides it, before logos are set up.
+  logo: SupplierMark | null;
 };
 
 type Filter = "all" | "active" | "paused" | "attention";
@@ -761,6 +765,7 @@ function Row({
         <td className={cn(cell, "order-1 min-w-0 flex-1 pr-3 @max-4xl:basis-3/5 @4xl:pl-5", open && cn("@4xl:border-b-transparent", accent.cell))}>
           <span className="flex min-w-0 items-start gap-2">
             <ChevronRight aria-hidden className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
+            <SupplierLogo name={s.name} mark={s.logo} size={24} className={cn("-mt-0.5", !s.active && "opacity-60")} />
             <span className="min-w-0">
               <span title={s.name} className={cn("block truncate text-[14.5px] font-medium leading-5", !s.active && "text-foreground/60", open && "font-semibold")}>
                 {s.name}

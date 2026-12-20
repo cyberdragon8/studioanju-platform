@@ -2,8 +2,10 @@
 
 import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, eq, ne } from "drizzle-orm";
+import { after } from "next/server";
 import { start } from "workflow/api";
 import { z } from "zod";
+import { can } from "@/lib/auth/permissions";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { catalogueRulesChanged, catalogueSuppliersChanged } from "@/lib/catalogue/cached";
 import { countPending } from "@/lib/catalogue/ingest";
@@ -15,6 +17,8 @@ import { audit } from "@/lib/db/audit";
 import { pricingRules, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
 import { assertPublicUrl, FetchBlockedError } from "@/lib/net/safe-fetch";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
+import { cleanBackground } from "@/lib/suppliers/logo-parse";
+import { fetchSupplierLogo, setLogoBackground } from "@/lib/suppliers/logo";
 import { credentialsSchema, discountToBps, nextRunAfter, ruleSchema, scrapeConfigSchema, supplierSchema, toInt, urlLines } from "@/lib/validation/catalogue";
 import { messages } from "@/lib/validation/common";
 import { blank } from "@/lib/validation/projects";
@@ -68,6 +72,8 @@ export async function saveSupplier(supplierId: string | null, input: unknown) {
   catalogueSuppliersChanged(ctx.studio.id);
   await log(ctx, "supplier.created", row.id);
   reindexSoon({ type: "supplier", id: row.id });
+  // The logo is looked for on their home page once the response has gone, so adding a supplier never waits on it.
+  if (values.website) after(() => fetchSupplierLogo(row.id).catch((error) => console.error("Supplier logo fetch failed", error)));
   return { ok: true as const, id: row.id };
 }
 
@@ -306,4 +312,34 @@ export async function saveOrderEmails(input: unknown) {
     await log(ctx, "supplier.updated", supplierId, { orderEmail: true });
   }
   return { ok: true as const, saved };
+}
+
+// Logos are changed by studio admins only.
+async function adminScope(supplierId: string) {
+  const s = await scope(supplierId);
+  if (!s) return null;
+  return can({ platformRole: s.ctx.user.platformRole, role: s.ctx.role }, "studio.manage_team") ? s : "forbidden";
+}
+
+// Looks for the supplier's logo on its home page again, replacing the current one, even an uploaded one.
+export async function refreshSupplierLogo(supplierId: string) {
+  const s = await adminScope(supplierId);
+  if (!s) return gone;
+  if (s === "forbidden") return fail("Only studio admins can change a supplier's logo.");
+  const result = await fetchSupplierLogo(supplierId, { replaceManual: true });
+  if (!result.ok) return fail(result.message);
+  await log(s.ctx, "supplier.logo_refreshed", supplierId, { from: result.kind });
+  return { ok: true as const };
+}
+
+// The colour behind the logo, so a light logo can sit on a dark tile.
+export async function setSupplierLogoTile(supplierId: string, background: string) {
+  const s = await adminScope(supplierId);
+  if (!s) return gone;
+  if (s === "forbidden") return fail("Only studio admins can change a supplier's logo.");
+  const colour = cleanBackground(background);
+  if (!colour) return fail("Choose a colour for behind the logo.");
+  if (!(await setLogoBackground(s.ctx.studio.id, supplierId, colour))) return fail("Add a logo first.");
+  await log(s.ctx, "supplier.logo_tile_changed", supplierId, { background: colour });
+  return { ok: true as const };
 }
