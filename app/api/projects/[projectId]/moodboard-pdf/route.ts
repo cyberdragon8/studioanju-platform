@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ proj
   const productIds = [...new Set(doc.items.filter((i) => i.kind === "product" && i.refId).map((i) => i.refId!))];
   const [imageRows, productRows, branding] = await Promise.all([
     inspirationIds.length ? db.select({ id: inspirationItems.id, pathname: inspirationItems.blobPathname, type: inspirationItems.contentType }).from(inspirationItems).where(and(eq(inspirationItems.studioId, ctx.studio.id), eq(inspirationItems.projectId, projectId), inArray(inspirationItems.id, inspirationIds))) : [],
-    productIds.length ? db.select({ id: products.id, name: products.name, materials: products.materials, colour: products.colour, imageBlobPathname: products.imageBlobPathname, imageContentType: products.imageContentType, imageUrl: products.imageUrl }).from(products).where(and(eq(products.studioId, ctx.studio.id), inArray(products.id, productIds))) : [],
+    productIds.length ? db.select({ id: products.id, name: products.name, materials: products.materials, colour: products.colour, imageBlobPathname: products.imageBlobPathname, imageContentType: products.imageContentType, imageMediumPathname: products.imageMediumPathname, imageUrl: products.imageUrl }).from(products).where(and(eq(products.studioId, ctx.studio.id), inArray(products.id, productIds))) : [],
     loadBranding(ctx.studio.id, request.url),
   ]);
 

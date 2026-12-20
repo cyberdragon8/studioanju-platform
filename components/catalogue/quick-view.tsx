@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { UseForPiece } from "@/components/schemes/scheme-forms";
 import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { AddToRoomPicker, useAddedToast } from "./add-to-room";
+import { CataloguePicture } from "./catalogue-picture";
 import { SimilarRows } from "./similar-rows";
 import type { CatalogueCard, PieceTarget, SlotTarget } from "./product-grid";
 
@@ -94,8 +95,8 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, forSlot = 
               </section>
             ) : null}
             {card.image ? (
-              // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-              <img src={card.image} alt={card.name} referrerPolicy="no-referrer" className="aspect-square w-full rounded-2xl bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" />
+              // The card's own thumbnail, already in the browser's cache from the grid.
+              <CataloguePicture picture={card.image} alt={card.name} priority className="aspect-square w-full rounded-2xl bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" />
             ) : (
               <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-muted text-sm text-muted-foreground">No image</div>
             )}

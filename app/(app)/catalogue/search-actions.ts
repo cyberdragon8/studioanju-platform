@@ -18,7 +18,7 @@ import { retailPolicy } from "@/lib/selection/figures";
 import { splitList } from "@/lib/search/suggest";
 import { findAlternatives, type Alternatives } from "@/lib/catalogue/alternatives-query";
 import type { Suggestion } from "@/lib/search/suggest";
-import { productImageSrc } from "@/lib/catalogue/upsert";
+import { productPicture } from "@/lib/catalogue/picture-src";
 import { db } from "@/lib/db";
 import { products, productVariants, projects, rooms, roomSlots, slotOptions } from "@/lib/db/schema";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
@@ -56,7 +56,7 @@ export async function getQuickView(productId: string) {
     id: product.id,
     name: product.name,
     detail: [supplier.name, product.brand, product.productType ? productTypeName(product.productType) : product.category].filter(Boolean).join(", "),
-    image: productImageSrc(product) ?? null,
+    image: productPicture(product, "thumb")?.src ?? null,
     description: product.description,
     look: product.lookDescription,
     facts: [
@@ -119,7 +119,7 @@ export async function catalogueSuggestions(input: unknown, only?: unknown, room?
         return {
           id: p.id,
           name: p.name,
-          image: productImageSrc(p) ?? null,
+          image: productPicture(p, "thumb")?.src ?? null,
           imageUrl: p.imageUrl,
           supplierName: p.supplierName,
           productType: p.productType,

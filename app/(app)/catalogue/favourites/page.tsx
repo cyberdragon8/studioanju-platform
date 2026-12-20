@@ -8,7 +8,7 @@ import { FavouritesBoard } from "@/components/sourcing/favourites-board";
 import { requirePermission } from "@/lib/auth/session";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { formatDimensions } from "@/lib/catalogue/search-query";
-import { productImageSrc } from "@/lib/catalogue/upsert";
+import { productPicture } from "@/lib/catalogue/picture-src";
 import { formatMoney } from "@/lib/pricing/money";
 import { getCollection, listCollections, listFavouriteCards } from "@/lib/sourcing/queries";
 
@@ -40,7 +40,7 @@ export default async function FavouritesPage({ searchParams }: { searchParams: P
         cards={cards.map((p) => ({
           id: p.id,
           name: p.name,
-          image: productImageSrc(p) ?? null,
+          image: productPicture(p, "thumb"),
           detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
           size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),
           price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,

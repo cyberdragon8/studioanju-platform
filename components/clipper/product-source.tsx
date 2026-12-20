@@ -1,6 +1,8 @@
 import { and, asc, eq } from "drizzle-orm";
 import { FileText } from "lucide-react";
+import { CataloguePicture } from "@/components/catalogue/catalogue-picture";
 import { Panel } from "@/components/ui/panel";
+import { galleryPicture } from "@/lib/catalogue/picture-src";
 import { db } from "@/lib/db";
 import { productClips, productDocuments, productImages } from "@/lib/db/schema";
 import { formatFileSize, formatTimestamp } from "@/lib/format";
@@ -11,7 +13,9 @@ import { RefreshFromSupplier } from "./refresh-from-supplier";
 export async function ProductSource({ studioId, productId, productName, url }: { studioId: string; productId: string; productName: string; url: string | null }) {
   const [[clip], images, documents] = await Promise.all([
     db.select().from(productClips).where(and(eq(productClips.studioId, studioId), eq(productClips.productId, productId))).limit(1),
-    db.select({ id: productImages.id }).from(productImages).where(and(eq(productImages.studioId, studioId), eq(productImages.productId, productId))).orderBy(asc(productImages.sortOrder)),
+    db
+      .select({ id: productImages.id, thumbPathname: productImages.thumbPathname, width: productImages.width, height: productImages.height, blur: productImages.blur, colour: productImages.colour })
+      .from(productImages).where(and(eq(productImages.studioId, studioId), eq(productImages.productId, productId))).orderBy(asc(productImages.sortOrder)),
     db.select().from(productDocuments).where(and(eq(productDocuments.studioId, studioId), eq(productDocuments.productId, productId))).orderBy(asc(productDocuments.createdAt)),
   ]);
   if (!url && !clip && !images.length && !documents.length) return null;
@@ -49,8 +53,8 @@ export async function ProductSource({ studioId, productId, productName, url }: {
               {images.map((image, i) => (
                 <li key={image.id}>
                   <a href={`/api/products/${productId}/gallery/${image.id}`} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- our stored copy, served to the studio only */}
-                    <img src={`/api/products/${productId}/gallery/${image.id}`} alt={`${productName}, picture ${i + 2}`} loading="lazy" className="aspect-square w-full rounded-xl bg-white object-contain p-2 ring-1 ring-foreground/[0.06]" />
+                    {/* The thumbnail here; the link opens the full stored picture. */}
+                    <CataloguePicture picture={galleryPicture(productId, image, "thumb")} alt={`${productName}, picture ${i + 2}`} className="aspect-square w-full rounded-xl bg-white object-contain p-2 ring-1 ring-foreground/[0.06]" />
                   </a>
                 </li>
               ))}

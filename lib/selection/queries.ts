@@ -20,6 +20,8 @@ export type ScheduleOption = {
   imageUrl: string | null;
   imageBlobPathname: string | null;
   imageContentType: string | null;
+  /** The medium WebP copy of the stored picture, for presentations and PDFs. Null until made. */
+  imageMediumPathname?: string | null;
   supplierId: string;
   supplierName: string;
   leadTimeDays: number | null;
@@ -136,6 +138,7 @@ export async function loadSchedule(studioId: string, projectId: string, policyOv
               imageUrl: product.imageBlobPathname ? `/api/products/${product.id}/image` : product.imageUrl,
               imageBlobPathname: product.imageBlobPathname,
               imageContentType: product.imageContentType,
+              imageMediumPathname: product.imageMediumPathname,
               supplierId: supplier.id,
               supplierName: supplier.name,
               leadTimeDays: supplier.leadTimeDays,

@@ -10,7 +10,7 @@ import { loadFields } from "@/lib/selection/server";
 import { itemStatus, type ScheduleLineInput } from "./build";
 
 // Every selected item on a project, with what the schedule PDF needs: details, lead time and where it is up to.
-export async function loadScheduleLines(studioId: string, projectId: string): Promise<{ lines: ScheduleLineInput[]; images: Map<string, { imageBlobPathname: string | null; imageContentType: string | null; imageUrl: string | null }> }> {
+export async function loadScheduleLines(studioId: string, projectId: string): Promise<{ lines: ScheduleLineInput[]; images: Map<string, { imageBlobPathname: string | null; imageContentType: string | null; imageMediumPathname: string | null; imageUrl: string | null }> }> {
   const schedule = await loadSchedule(studioId, projectId);
   const fields = await loadFields(studioId);
   const roomsById = new Map(schedule.rooms.map((r) => [r.id, r]));
@@ -82,7 +82,7 @@ export async function loadScheduleLines(studioId: string, projectId: string): Pr
       status: itemStatus({ ordered: orderedSlots.has(slot.id), approval: latest.get(slot.id) ?? null, variantId: option.variantId }),
     };
   });
-  const images = new Map(chosen.map(({ option }) => [option.productId, { imageBlobPathname: option.imageBlobPathname, imageContentType: option.imageContentType, imageUrl: more.get(option.productId)?.imageUrl ?? null }]));
+  const images = new Map(chosen.map(({ option }) => [option.productId, { imageBlobPathname: option.imageBlobPathname, imageContentType: option.imageContentType, imageMediumPathname: option.imageMediumPathname ?? null, imageUrl: more.get(option.productId)?.imageUrl ?? null }]));
   return { lines, images };
 }
 
