@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { cache } from "react";
 import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -172,6 +173,9 @@ export async function projectPlanning(studioId: string, projectId: string, today
   if (plan.targetDate && !openTasks.some((t) => t.milestone === "target_completion") && plan.install?.source !== "target") deadlines.push({ key: "target", date: plan.targetDate, label: "Target Completion", kind: "milestone" });
   return { ...plan, risks, orderBys, status: projectStatus({ installDate: plan.input.installDate, risks, deadlines, today }) };
 }
+
+/** projectPlanning once per request, so the overview's status line and its Needs Attention card share one read. */
+export const projectPlanningOnce = cache((studioId: string, projectId: string, today: string) => projectPlanning(studioId, projectId, today));
 
 /** Order by dates for a project's schedule items, by item id, as the Tasks tab lists them. */
 export async function scheduleOrderBys(studioId: string, projectId: string, today: string) {

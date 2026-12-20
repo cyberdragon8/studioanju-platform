@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { ThePropertyCard } from "@/components/listings/the-property";
 import { PlanningStatus } from "@/components/planning/planning-status";
+import { AttentionCard } from "@/components/projects/attention-card";
 import { NextStepPanel, OverviewBlock, RailCard, RailFacts, RoomsGlance, StageBar, WaitingPanel, type OverviewSection, type RoomGlance } from "@/components/projects/overview";
 import { SetupStrip } from "@/components/projects/setup-strip";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
@@ -15,6 +16,7 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { nameForTitle, SITE_NAME } from "@/lib/metadata";
 import { projectNameForTitle } from "@/lib/metadata/records";
+import { loadProjectAttention } from "@/lib/projects/attention-data";
 import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
 import { daysBetween, overviewNextStep, phaseFor, waitingOnYou } from "@/lib/projects/overview";
@@ -50,8 +52,9 @@ function daysNote(today: string, day: string | null) {
 /**
  * A project's front page, read top to bottom: where it is up to and its key numbers, the one thing to do next with
  * what is waiting on the studio, setup while it is unfinished, then the rooms, the brief and the latest activity.
- * A slim rail beside them holds the weekly summary, open tasks, the team, key dates and quick links. Changing the
- * project's details is under Project, Details; the budget breakdown is on the Budget page.
+ * A slim rail beside them holds Needs Attention (every outstanding problem, in red), the weekly summary, open tasks,
+ * the team, key dates and quick links. Changing the project's details is under Project, Details; the budget
+ * breakdown is on the Budget page.
  */
 export default async function ProjectOverviewPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project, client } = await loadProject(params);
@@ -70,6 +73,8 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   const waitingRows = waitingOnYou(project.id, waiting);
   const setDates = `${base}/edit#details-dates`;
   const step = overviewNextStep(facts);
+  // Every outstanding problem on the project, for the Needs Attention card at the top of the rail.
+  const attention = await loadProjectAttention({ studioId: ctx.studio.id, project, today, showCosts, facts, flow, selectedCents: summary.selectedCents });
 
   // A card for each room, rooms with a step still to do first, with its spend against its own budget.
   const roomJourneys = flow.schedule.rooms.flatMap((r) => journeys.get(r.id) ?? []);
@@ -160,6 +165,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
 
   // The slim rail beside the main column. It stays in view on wide screens.
   const rail: OverviewSection[] = [
+    { key: "attention", node: <AttentionCard rows={attention} /> },
     { key: "weekly", node: <WeeklySummaryCard studioId={ctx.studio.id} projectId={project.id} compact /> },
     { key: "tasks", node: <OpenTasksPanel studioId={ctx.studio.id} projectId={project.id} compact /> },
     { key: "property", node: <ThePropertyCard ctx={ctx} project={project} compact /> },
@@ -231,7 +237,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
       <div className="grid gap-5">
         {/* The stage bar, where each step is also the way to change the stage, then the schedule line. The key figures are in the project header. */}
         <StageBar phase={phaseFor(project.stage, facts.deliveries.complete)} projectId={project.id} />
-        {/* The status slot: the project's status line (On Track or At Risk) and its next deadlines. */}
+        {/* The project's status line (On Track or At Risk) and its next deadlines, one slim line. Problems are in Needs Attention. */}
         <PlanningStatus studioId={ctx.studio.id} projectId={project.id} />
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="grid min-w-0 gap-6">{list(main)}</div>

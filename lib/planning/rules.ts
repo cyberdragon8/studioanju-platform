@@ -174,7 +174,7 @@ export function projectStatus(input: { installDate: string | null; risks: Risk[]
     const [first, ...rest] = input.risks;
     return { state: "at_risk", label: "At Risk", reason: rest.length ? `${first.text}, and ${rest.length === 1 ? "1 more item" : `${rest.length} more items`}` : first.text, next };
   }
-  if (!input.installDate) return { state: "no_date", label: "No Installation Date Yet", reason: "Add a target completion date or an Installation milestone to plan order by dates.", next };
+  if (!input.installDate) return { state: "no_date", label: "No Installation Date Yet", reason: "Add a target completion date or an Installation milestone to plan order by dates", next };
   return { state: "on_track", label: "On Track", reason: null, next };
 }
 
