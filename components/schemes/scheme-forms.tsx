@@ -289,7 +289,7 @@ export function ProposeHero({ projectId, roomId, roomName, readiness, again }: {
           <Sofa className="size-7" strokeWidth={1.5} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[1.45rem] leading-tight">{again ? "Propose Again" : "No Schemes Yet"}</h2>
+          <h2 className="text-base leading-tight">{again ? "Propose Again" : "No Schemes Yet"}</h2>
           <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
             {again ? `Three fresh ways to furnish the ${roomName}. The ones above move to Earlier Proposals; nothing is lost.` : `A scheme is one complete way to furnish the ${roomName}, made of products your suppliers sell. You get three to choose from.`}
           </p>
@@ -429,7 +429,7 @@ export function UseForPiece({ target, variants }: { target: { projectId: string;
   if (!choices.length) return null;
   return (
     <div className="mt-8 grid gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/[0.06]">
-      <h3 className="text-xl">Use for {target.pieceName}</h3>
+      <h3 className="text-base">Use for {target.pieceName}</h3>
       {choices.length > 1 ? (
         <div className="grid gap-1.5">
           <Label htmlFor={field}>Option</Label>

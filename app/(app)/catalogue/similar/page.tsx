@@ -102,7 +102,7 @@ export default async function FindSimilarPage({ searchParams }: { searchParams: 
           </Panel>
 
           <section aria-label="Matches" className="rise mt-10">
-            <h2 className="text-[1.75rem]">{results.length === 1 ? "1 Match" : `${results.length} Matches`}</h2>
+            <h2 className="text-base">{results.length === 1 ? "1 Match" : `${results.length} Matches`}</h2>
             {found.source.described ? null : <p className="mt-1 text-sm text-muted-foreground">This product has not been described from its photo yet, so it is matched on its wording for now.</p>}
             {results.length ? (
               <div className="mt-6">

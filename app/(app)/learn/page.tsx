@@ -77,7 +77,7 @@ export default async function LearnPage() {
 
       <section aria-labelledby="training-title" data-guide="learn.progress" className="rise -mt-4 mb-10 rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         <div className="flex items-baseline justify-between gap-4">
-          <h2 id="training-title" className="text-2xl">
+          <h2 id="training-title" className="text-base">
             Your Training
           </h2>
           {ctx.role === "studio_admin" ? (
@@ -103,7 +103,7 @@ export default async function LearnPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-sm text-muted-foreground">{allDone ? "All Done" : started ? "Next Up" : "First Lesson"}</p>
-                <p className="font-heading text-xl leading-snug">{lesson.title}</p>
+                <p className="font-semibold text-base leading-snug">{lesson.title}</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {lesson.steps.length} Steps, {lesson.minutes} Minutes
                 </p>
@@ -120,7 +120,7 @@ export default async function LearnPage() {
       </section>
 
       <section aria-labelledby="journey-title" className="rise rounded-2xl bg-card px-4 pb-8 pt-7 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-8">
-        <h2 id="journey-title" className="text-2xl">
+        <h2 id="journey-title" className="text-base">
           The Journey of a Job
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">Twelve stops, from a new lead to the last invoice. Click a stop to learn it.</p>
@@ -130,7 +130,7 @@ export default async function LearnPage() {
       </section>
 
       <section aria-labelledby="modules-title" className="mt-14">
-        <h2 id="modules-title" className="text-2xl">
+        <h2 id="modules-title" className="text-base">
           All Lessons
         </h2>
         <ul className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -141,7 +141,7 @@ export default async function LearnPage() {
               <>
                 <Shot shot={captured(first.id)} alt="" icon={m.icon} markers={false} className="rounded-lg shadow-none" />
                 <div className="mt-4 flex items-baseline justify-between gap-3">
-                  <h3 className="text-lg leading-snug">{m.title}</h3>
+                  <h3 className="text-base leading-snug">{m.title}</h3>
                   <span className="shrink-0 text-xs text-muted-foreground">{i + 1}</span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{m.summary}</p>

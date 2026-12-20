@@ -226,7 +226,7 @@ export function VariationForm({
           ).map(([label, value]) => (
             <div key={label} className="bg-card px-4 py-3">
               <p className="text-[13px] text-muted-foreground">{label}</p>
-              <p className="mt-0.5 font-heading text-[1.35rem] leading-none tabular-nums">{value}</p>
+              <p className="mt-0.5 font-medium text-lg leading-none">{value}</p>
             </div>
           ))}
         </section>

@@ -68,7 +68,7 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
       {visit.status === "processing" ? (
         <div role="status" className={`${card} ring-foreground/[0.06]`}>
           <ExtractionWatcher />
-          <h2 className="text-xl">Reading Your Visit</h2>
+          <h2 className="text-base">Reading Your Visit</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">Voice notes are being transcribed and photos looked at. This usually takes a minute or two. The page updates by itself, and you can leave and come back.</p>
           <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
@@ -78,7 +78,7 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
 
       {visit.status === "failed" || (visit.status === "ready" && !draft?.success) ? (
         <div role="alert" className={`${card} ring-destructive/20`}>
-          <h2 className="text-xl">This Visit Could Not Be Read</h2>
+          <h2 className="text-base">This Visit Could Not Be Read</h2>
           <p className="mt-1.5 text-sm">{visit.error ?? "The draft came back in a form we could not use."}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
             <VisitStateButton visitId={visit.id} action="retry" />
@@ -90,7 +90,7 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
 
       {visit.status === "applied" ? (
         <div className={`${card} mb-4 text-sm ring-foreground/[0.06]`}>
-          <h2 className="text-xl">Applied to the Project</h2>
+          <h2 className="text-base">Applied to the Project</h2>
           {visit.summary ? <p className="mt-1.5 leading-relaxed">{visit.summary}</p> : null}
           <p className="mb-3 mt-1.5 text-muted-foreground">The accepted parts of this visit have been added to the project.</p>
           {back}

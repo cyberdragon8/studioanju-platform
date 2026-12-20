@@ -25,7 +25,7 @@ function Card({ title, children, action, className }: { title: string; children:
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
       <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-        <h3 className="text-lg leading-tight">{title}</h3>
+        <h3 className="text-base leading-tight">{title}</h3>
         {action}
       </header>
       <div className="flex-1 px-5 pb-4 text-sm">{children}</div>

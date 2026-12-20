@@ -38,7 +38,7 @@ export default async function ProjectAlertsPage({ params }: { params: Promise<{ 
 
       {settled.length ? (
         <section className="mt-6">
-          <h2 className="mb-3 text-xl">Dealt With</h2>
+          <h2 className="mb-3 text-base">Dealt With</h2>
           <AlertList alerts={settled.map((a) => toAlertCard(a, showCosts))} showProject={false} label="Alerts dealt with" />
         </section>
       ) : null}

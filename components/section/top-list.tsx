@@ -21,7 +21,7 @@ export function TopList({ title, label, more, empty, rows }: { title: string; la
   return (
     <section aria-label={title} className="rise rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
       <header className="flex items-center justify-between gap-4 px-5 pt-4 pb-2 sm:px-6">
-        <h2 className="text-xl leading-tight">{title}</h2>
+        <h2 className="text-base leading-tight">{title}</h2>
         {rows.length ? more : null}
       </header>
       {rows.length ? (

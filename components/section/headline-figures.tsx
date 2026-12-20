@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Change } from "@/lib/finance/format";
 import { cn } from "@/lib/utils";
 
-// The figures at the top of a section's overview: four large serif figures joined into one panel, each with a
+// The figures at the top of a section's overview: four large figures joined into one panel, each with a
 // short label, a quiet line, and how it moved as quiet text with an arrow. A smaller row of figures can sit under
 // them. Figures use lining numerals of equal width in the body face for small text, and never a monospace face.
 
@@ -21,14 +21,14 @@ export function ChangeLine({ change, className }: { change: Change | null | unde
   );
 }
 
-/** One of the four big figures: a short label, a large serif figure, and a quiet line or two. */
+/** One of the four big figures: a short label, a large figure, and a quiet line or two. */
 export function BigFigure({ label, value, sub, change, tone, help }: { label: ReactNode; value: ReactNode; sub?: ReactNode; change?: Change | null; tone?: "warn" | "clay"; help?: ReactNode }) {
   return (
     <div className="flex flex-col bg-card px-5 py-5 sm:px-6 sm:py-6">
       <dt className="flex min-h-6 items-center gap-1 text-sm font-medium text-muted-foreground">
         {label} {help}
       </dt>
-      <dd className={cn("mt-1.5 font-heading text-[2rem] leading-none sm:text-[2.5rem]", figures, tone === "warn" && "text-destructive", tone === "clay" && "text-clay")}>{value}</dd>
+      <dd className={cn("mt-1.5 font-medium text-2xl leading-none", tone === "warn" && "text-destructive", tone === "clay" && "text-clay")}>{value}</dd>
       {sub ? <p className="mt-2 text-[13px] leading-snug text-muted-foreground">{sub}</p> : null}
       <ChangeLine change={change} className="mt-auto pt-2" />
     </div>

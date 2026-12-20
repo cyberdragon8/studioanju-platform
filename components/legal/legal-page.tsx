@@ -28,7 +28,7 @@ export function LegalPage({ title, updated, intro, summary, sections }: { title:
           <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{intro}</p>
 
           <section aria-labelledby="in-short" className="mt-10 scroll-mt-6 rounded-2xl bg-muted/60 p-6 ring-1 ring-foreground/[0.06] sm:p-8 print:break-inside-avoid print:bg-transparent print:p-0 print:ring-0">
-            <h2 id="in-short" className="text-2xl">
+            <h2 id="in-short" className="text-base">
               In Short
             </h2>
             <ul className="mt-4 grid list-disc gap-2.5 pl-5 text-[15px] leading-relaxed">
@@ -40,7 +40,7 @@ export function LegalPage({ title, updated, intro, summary, sections }: { title:
           </section>
 
           <nav aria-labelledby="contents" className="mt-8 rounded-2xl p-6 ring-1 ring-foreground/[0.08] sm:p-8 print:break-inside-avoid print:p-0 print:ring-0">
-            <h2 id="contents" className="text-2xl">
+            <h2 id="contents" className="text-base">
               Contents
             </h2>
             <ol className="mt-4 grid gap-x-8 gap-y-0.5 text-[15px] sm:grid-cols-2">

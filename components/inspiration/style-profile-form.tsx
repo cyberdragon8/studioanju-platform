@@ -343,7 +343,7 @@ export function StyleProfileForm({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
           <p className="eyebrow mb-1.5">Style Profile</p>
-          <h2 className="text-[1.35rem] leading-tight">{scopeName}</h2>
+          <h2 className="text-base leading-tight">{scopeName}</h2>
           {palette.length ? (
             <PaletteStrip palette={palette} className="mt-3" />
           ) : (
@@ -415,7 +415,7 @@ export function StyleProfileForm({
               />
             ) : (
               <div className="max-w-prose">
-                <p className="font-heading text-[1.2rem] leading-snug">{direction.lead}</p>
+                <p className="font-medium text-base leading-snug">{direction.lead}</p>
                 {direction.rest ? <p className="mt-1.5 text-[15px] leading-relaxed text-foreground/85">{direction.rest}</p> : null}
               </div>
             )}

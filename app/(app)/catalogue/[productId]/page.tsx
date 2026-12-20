@@ -177,15 +177,15 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
                     <dl className="mt-4 grid gap-4 text-sm @md:grid-cols-3">
                       <div>
                         <dt className="text-muted-foreground">Retail</dt>
-                        <dd className="mt-1 font-heading text-[1.75rem] leading-none">{formatMoney(v.retailCents)}</dd>
+                        <dd className="mt-1 font-medium text-xl leading-none">{formatMoney(v.retailCents)}</dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">Costs You</dt>
-                        <dd className="mt-1 font-heading text-[1.75rem] leading-none">{formatMoney(cost.costCents)}</dd>
+                        <dd className="mt-1 font-medium text-xl leading-none">{formatMoney(cost.costCents)}</dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">Margin at Retail</dt>
-                        <dd className="mt-1 font-heading text-[1.75rem] leading-none text-brand">{margin ? `${formatMoney(margin.marginCents)} (${formatPercent(margin.marginBps)})` : "Not set"}</dd>
+                        <dd className="mt-1 font-medium text-xl leading-none text-brand">{margin ? `${formatMoney(margin.marginCents)} (${formatPercent(margin.marginBps)})` : "Not set"}</dd>
                       </div>
                     </dl>
                     <p className="mb-5 mt-3 text-sm text-muted-foreground">

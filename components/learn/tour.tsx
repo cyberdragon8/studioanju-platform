@@ -210,7 +210,7 @@ export function GuideTour() {
             <span className="sr-only">Close Show Me</span>
           </button>
         </div>
-        <p id={titleId} className="mt-1 font-heading text-xl leading-snug" aria-live="polite">
+        <p id={titleId} className="mt-1 font-semibold text-base leading-snug" aria-live="polite">
           {step.caption}
         </p>
         {missing ? (

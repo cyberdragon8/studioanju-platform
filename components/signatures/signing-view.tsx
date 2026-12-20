@@ -41,7 +41,7 @@ export function SigningView({ access, signRef, after }: { access: SigningAccess;
 
       {state === "signed" && isAgreement ? (
         <section aria-label="What happens next" className="rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-[var(--success)]/30 sm:p-8">
-          <h2 className="text-[1.75rem] leading-tight">Your Agreement Is Signed, {first}</h2>
+          <h2 className="text-lg leading-tight">Your Agreement Is Signed, {first}</h2>
           <p className="mt-2 max-w-2xl leading-relaxed text-muted-foreground">{access.studioName} has been told and will be in touch to get started.</p>
           {after?.portal ? (
             <div className="mt-5 rounded-xl bg-background/60 p-5 ring-1 ring-foreground/[0.06]">
@@ -88,7 +88,7 @@ export function SigningView({ access, signRef, after }: { access: SigningAccess;
 
       {canSign ? (
         <section aria-label="Sign" className="rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
-          <h2 className="mb-1 text-[1.75rem] leading-tight">{isAgreement ? "Sign and Accept" : "Sign This Document"}</h2>
+          <h2 className="mb-1 text-lg leading-tight">{isAgreement ? "Sign and Accept" : "Sign This Document"}</h2>
           <p className="mb-6 max-w-2xl text-muted-foreground">
             {isAgreement
               ? `Once you sign, the agreement is locked and ${access.studioName} is told straight away. You can come back to this page for your signed copy, or decline and say what needs to change.`

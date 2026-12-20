@@ -218,7 +218,7 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderSettingsInp
             <li key={step.key}>
               <fieldset className="grid min-w-0 gap-3 rounded-xl p-5 ring-1 ring-foreground/[0.08]">
                 <legend className="float-left w-full">
-                  <span className="block font-heading text-[1.35rem] leading-tight">{step.label}</span>
+                  <span className="block font-semibold text-lg leading-tight">{step.label}</span>
                   <span className="block text-sm text-muted-foreground">Sent {step.when.charAt(0).toLowerCase() + step.when.slice(1)}</span>
                 </legend>
                 <CheckboxField<ReminderSettingsInput> name={`steps.${i}.enabled`} label={`Send the ${step.label}`} />

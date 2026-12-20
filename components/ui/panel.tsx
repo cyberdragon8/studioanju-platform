@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 type Icon = ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
 
 /**
- * The standard surface for a block of a page: white, rounded, softly lifted, with an optional serif
+ * The standard surface for a block of a page: white, rounded, softly lifted, with an optional
  * heading, a short line under it and an action on the right.
  */
 export function Panel({
@@ -46,7 +46,7 @@ export function Panel({
         <header data-slot="panel-head" data-flush={flush ? "" : undefined} className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-6 pt-6 sm:px-8 sm:pt-7", flush ? "pb-5" : "pb-0")}>
           <div className="min-w-0 max-w-2xl">
             {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
-            {title ? <h2 data-slot="panel-title" className="text-[1.75rem] leading-tight">{title}</h2> : null}
+            {title ? <h2 data-slot="panel-title" className="text-base leading-6">{title}</h2> : null}
             {description ? <div data-slot="panel-description" className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{description}</div> : null}
           </div>
           {action ? <div className={cn("flex flex-wrap items-center gap-3 text-sm", actionClassName)}>{action}</div> : null}
@@ -80,7 +80,7 @@ export function EmptyState({ icon: IconC, title, children, action, className }: 
         </span>
       ) : null}
       <div>
-        <p data-slot="empty-title" className="font-heading text-2xl leading-tight">{title}</p>
+        <p data-slot="empty-title" className="text-base font-semibold leading-6">{title}</p>
         {children ? <div data-slot="empty-text" className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-muted-foreground">{children}</div> : null}
       </div>
       {action ? <div className="mt-1 flex flex-wrap items-center gap-3">{action}</div> : null}
@@ -98,7 +98,7 @@ export function ToolCard({ href, icon: IconC, title, description, meta, tone = "
       <span className={cn("row-span-3 flex size-11 items-center justify-center rounded-full transition-colors", accentSoft[tone], "group-hover:bg-foreground group-hover:text-background")}>
         <IconC aria-hidden className="size-5" strokeWidth={1.6} />
       </span>
-      <span className="font-heading text-[1.45rem] leading-tight sm:mt-5 sm:text-[1.6rem]">{title}</span>
+      <span className="font-semibold text-lg leading-tight sm:mt-5">{title}</span>
       <span className="mt-1 text-sm leading-relaxed text-muted-foreground sm:mt-1.5">{description}</span>
       {meta ? (
         <span className={cn("mt-auto pt-3 text-sm font-medium sm:pt-5", accentText[tone])}>
@@ -116,7 +116,7 @@ export function Stat({ label, value, sub, tone, help }: { label: ReactNode; valu
       <dt className="mb-auto flex items-center gap-1.5 text-sm text-muted-foreground">
         {label} {help}
       </dt>
-      <dd data-slot="stat-value" className={cn("mt-1.5 font-heading text-[1.7rem] leading-none sm:text-[2rem]", tone === "warn" && "text-destructive", tone === "good" && "text-[var(--success)]")}>{value}</dd>
+      <dd data-slot="stat-value" className={cn("mt-1.5 font-medium text-xl leading-none", tone === "warn" && "text-destructive", tone === "good" && "text-[var(--success)]")}>{value}</dd>
       {sub ? <p className="mt-2 text-xs text-muted-foreground">{sub}</p> : null}
     </div>
   );
@@ -176,7 +176,7 @@ export function DangerZone({ title = "Danger Zone", description, children, class
           </svg>
         </span>
         <div className="min-w-0">
-          <h2 className="font-heading text-[1.5rem] leading-tight text-destructive">{title}</h2>
+          <h2 className="text-base leading-6 text-destructive">{title}</h2>
           {description ? <div className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</div> : null}
         </div>
       </div>

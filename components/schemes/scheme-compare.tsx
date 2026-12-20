@@ -48,7 +48,7 @@ export function SchemeCompare({ schemes, budgetCents, gstInclusive, showCosts }:
               {columns.map((s) => (
                 <th key={s.id} scope="col" className={cn("align-top normal-case! tracking-normal!", chosenClass(s))}>
                   <span className="flex flex-col items-start gap-2">
-                    <span className="font-heading text-[1.35rem] leading-tight font-normal text-foreground">{s.name}</span>
+                    <span className="font-semibold text-lg leading-tight text-foreground">{s.name}</span>
                     {s.status === "chosen" ? <Pill tone="ink">Chosen</Pill> : null}
                     <PaletteStrip palette={s.palette} className="h-2.5 w-full max-w-40" />
                     <Link href={`/projects/${s.projectId}/schemes/${s.id}`} className="inline-flex min-h-10 items-center text-sm font-medium text-foreground underline underline-offset-4 pointer-coarse:min-h-11">
@@ -160,7 +160,7 @@ function TotalRow({
         {label}
       </th>
       {columns.map((s, i) => (
-        <td key={s.id} className={cn("px-4 py-3.5 text-sm tabular-nums", strong && "font-heading text-2xl leading-none", chosenClass(s))}>
+        <td key={s.id} className={cn("px-4 py-3.5 text-sm tabular-nums", strong && "font-medium text-xl leading-none", chosenClass(s))}>
           {value(s, i)}
         </td>
       ))}

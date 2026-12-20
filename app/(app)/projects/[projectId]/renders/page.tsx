@@ -73,7 +73,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
             if (!mine.length) return null;
             return (
               <section key={room.id} aria-label={`${room.name} renders`} data-guide="renders.grid" className="rise mt-8">
-                <h2 className="mb-3 text-xl leading-tight">
+                <h2 className="mb-3 text-base leading-tight">
                   {room.name} <span className="font-sans text-sm text-muted-foreground">({mine.length})</span>
                 </h2>
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-3 xl:grid-cols-4">

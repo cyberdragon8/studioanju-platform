@@ -27,7 +27,7 @@ export function SetupDrafts({ drafts }: { drafts: DraftItem[] }) {
 
   return (
     <section aria-labelledby="continue-setup" data-guide="wizard.drafts.list" className="rise rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-      <h2 id="continue-setup" className="px-5 pb-1 pt-5 text-[1.35rem] leading-tight sm:px-6">
+      <h2 id="continue-setup" className="px-5 pb-1 pt-5 text-base leading-tight sm:px-6">
         Continue a Setup
       </h2>
       <ul aria-label="Unfinished setups" className="divide-y divide-border/70">

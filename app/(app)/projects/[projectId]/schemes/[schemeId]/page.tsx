@@ -69,7 +69,7 @@ export default async function SchemePage({ params }: { params: Promise<{ project
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-label="Pieces" className="min-w-0">
-          <h2 className="text-4xl">The Pieces</h2>
+          <h2 className="text-xl">The Pieces</h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">Every piece is a real product from your suppliers, in stock on their website when it was chosen. This is what the client buys. Swap any piece for one of the alternatives, or lock the ones you like and re-pick the rest.</p>
           <ol data-guide="schemes.products" className="mt-8 grid gap-6 sm:grid-cols-2 2xl:grid-cols-3">
             {scheme.pieces.map((piece) => {
@@ -96,7 +96,7 @@ export default async function SchemePage({ params }: { params: Promise<{ project
                     <p className="eyebrow">{productTypeName(piece.productType)}</p>
                     {piece.product ? (
                       <>
-                        <h3 className="font-heading text-[26px] leading-tight">
+                        <h3 className="font-semibold text-base leading-tight">
                           {piece.product.url ? (
                             <a href={piece.product.url} target="_blank" rel="noopener noreferrer" className="hover:underline hover:underline-offset-4">
                               {piece.product.name}
@@ -230,7 +230,7 @@ export default async function SchemePage({ params }: { params: Promise<{ project
 
       {settled ? (
         <section className="mt-14 border-t border-border pt-10">
-          <h2 className="mb-6 text-2xl">Re-pick</h2>
+          <h2 className="mb-6 text-base">Re-pick</h2>
           <RepickScheme projectId={project.id} schemeId={scheme.id} />
         </section>
       ) : null}

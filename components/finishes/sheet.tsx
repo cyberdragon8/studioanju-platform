@@ -50,7 +50,7 @@ export function Sheet({ open, onClose, eyebrow, title, children }: { open: boole
           <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4 sm:px-8">
             <div className="min-w-0">
               {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-              <h2 id={titleId} className="mt-1 text-2xl leading-tight">
+              <h2 id={titleId} className="mt-1 text-lg leading-tight">
                 {title}
               </h2>
             </div>

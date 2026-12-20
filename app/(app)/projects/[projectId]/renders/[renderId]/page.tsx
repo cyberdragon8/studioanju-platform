@@ -49,7 +49,7 @@ export default async function RenderPage({ params }: { params: Promise<{ project
 
       {render.status === "generating" ? (
         <div role="status" className="rise relative mb-5 max-w-2xl overflow-hidden rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <h2 className="text-xl">Making Your Render</h2>
+          <h2 className="text-base">Making Your Render</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">This takes about a minute. The page updates by itself, and you can leave and come back.</p>
           <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
@@ -59,7 +59,7 @@ export default async function RenderPage({ params }: { params: Promise<{ project
 
       {render.status === "failed" ? (
         <div role="alert" className="rise mb-5 max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
-          <h2 className="text-xl">This Render Could Not Be Made</h2>
+          <h2 className="text-base">This Render Could Not Be Made</h2>
           <p className="mt-1.5 text-sm">{render.error ?? "Something went wrong."}</p>
           <p className="mt-1 text-sm text-muted-foreground">Use Make Another Version below to try again.</p>
         </div>

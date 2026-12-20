@@ -118,7 +118,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
             {mark?.src ? (
               <SupplierLogo name={supplier.name} mark={mark} size={56} />
             ) : (
-              <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-clay/12 font-heading text-3xl text-clay">
+              <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-clay/12 font-semibold text-xl text-clay">
                 {supplier.name.slice(0, 1)}
               </span>
             )}

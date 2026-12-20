@@ -31,7 +31,7 @@ export function InstallHint() {
       {/* eslint-disable-next-line @next/next/no-img-element -- a small static icon */}
       <img src="/brand/apple-touch-icon.png" alt="" width={48} height={48} className="size-12 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1">
-        <p className="font-heading text-[1.45rem] leading-tight">Add to Your Home Screen</p>
+        <p className="font-semibold text-lg leading-tight">Add to Your Home Screen</p>
         <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
           Open your project like an app. Tap <Share aria-label="Share" className="inline size-4 align-[-2px]" strokeWidth={1.8} /> Share in Safari, then choose <span className="font-medium text-foreground">Add to Home Screen</span>.
         </p>

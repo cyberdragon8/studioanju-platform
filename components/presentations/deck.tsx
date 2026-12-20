@@ -186,7 +186,7 @@ function ItemRow({ item, presentationId, sectionId, canDecide, onDone, onOpen }:
       <button type="button" onClick={onOpen} aria-label={`View details for ${item.name}`} aria-haspopup="dialog" className="group grid text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         <ProductPicture src={item.imageUrl} className="aspect-[4/3] p-6 transition-transform duration-500 group-hover:scale-[1.02]" />
         <span className="grid gap-2 border-t border-border/70 px-5 pt-5 sm:px-6 sm:pt-6">
-          <span className="font-heading text-[1.75rem] leading-tight">{item.name}</span>
+          <span className="font-semibold text-lg leading-tight">{item.name}</span>
           <span className="text-muted-foreground">
             {item.product}
             {item.quantity > 1 ? `, quantity ${item.quantity}` : ""}
@@ -237,7 +237,7 @@ function ItemSheet({ item, sectionId, props, onClose, onDone, onZoom }: { item: 
             <ProductPicture src={null} className="aspect-square rounded-2xl" />
           )}
           <div className="grid content-start gap-4">
-            <h2 id={headingId} className="text-[2.25rem] leading-[1.05] sm:text-5xl">
+            <h2 id={headingId} className="text-2xl leading-tight sm:text-3xl">
               {item.name}
             </h2>
             <dl className="grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-[auto_1fr]">
@@ -276,12 +276,12 @@ function Slide({ section, props, onDone, onZoom, onOpenItem, onWalking }: { sect
   const { presentationId, canDecide } = props;
   return (
     <div>
-      <h2 className="max-w-4xl text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-7xl">{section.title}</h2>
+      <h2 className="max-w-4xl text-3xl leading-tight tracking-tight sm:text-4xl">{section.title}</h2>
       {section.body ? <p className="mt-6 max-w-2xl whitespace-pre-line text-lg leading-relaxed text-foreground/80 sm:text-xl">{section.body}</p> : null}
 
       {section.kind === "moodboard" ? (
         <>
-          {section.summary ? <p className="mt-8 max-w-3xl font-heading text-[1.9rem] leading-snug sm:text-[2.25rem]">{section.summary}</p> : null}
+          {section.summary ? <p className="mt-8 max-w-3xl font-medium text-lg leading-relaxed sm:text-xl">{section.summary}</p> : null}
           {section.keywords.length ? <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">{section.keywords.join(" / ")}</p> : null}
           {section.palette.length ? (
             <ul className="mt-8 flex flex-wrap gap-x-4 gap-y-5">
@@ -414,7 +414,7 @@ function Summary({ props, targets, onJump, onDone }: { props: Props; targets: Ta
   return (
     <div>
       <p className="text-xs font-semibold uppercase tracking-[0.28em] text-brand">Summary</p>
-      <h2 className="mt-4 max-w-4xl text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-7xl">Where Things Stand</h2>
+      <h2 className="mt-4 max-w-4xl text-3xl leading-tight tracking-tight sm:text-4xl">Where Things Stand</h2>
       {targets.length ? (
         <>
           <dl className="mt-10 grid max-w-3xl grid-cols-3 gap-px overflow-hidden rounded-2xl bg-border shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
@@ -425,7 +425,7 @@ function Summary({ props, targets, onJump, onDone }: { props: Props; targets: Ta
 
           {counts.waiting ? (
             <section aria-label="Still waiting for a decision" className="mt-12 max-w-3xl">
-              <h3 className="text-[1.75rem] leading-tight">Still Waiting</h3>
+              <h3 className="text-lg leading-tight">Still Waiting</h3>
               <ul className="mt-4 divide-y divide-border/70 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
                 {counts.waitingList.map((t) => (
                   <li key={`${t.sectionId}:${t.slotId ?? ""}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-6">
@@ -500,7 +500,7 @@ function Contents({ props, index, onJump, onClose }: { props: Props; index: numb
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-40 overflow-y-auto bg-background/97 backdrop-blur-md" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-foreground/[0.06] bg-background/90 px-5 py-3 backdrop-blur-md sm:px-10">
-        <h2 id={headingId} className="font-heading text-[1.6rem] leading-none">
+        <h2 id={headingId} className="font-semibold text-lg leading-none">
           Contents
         </h2>
         <button ref={close} type="button" className="h-11 rounded-md bg-card px-5 text-sm font-medium ring-1 ring-foreground/12" onClick={onClose}>
@@ -521,7 +521,7 @@ function Contents({ props, index, onJump, onClose }: { props: Props; index: numb
                 // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
                 <img src={s.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full bg-muted object-cover" />
               ) : (
-                <span aria-hidden className="flex aspect-[4/3] w-full items-end bg-foreground/[0.04] p-4 font-heading text-4xl leading-none text-foreground/30">
+                <span aria-hidden className="flex aspect-[4/3] w-full items-end bg-foreground/[0.04] p-4 font-semibold text-3xl leading-none text-foreground/30">
                   {i + 1}
                 </span>
               )}
@@ -529,7 +529,7 @@ function Contents({ props, index, onJump, onClose }: { props: Props; index: numb
                 <span className="text-xs text-muted-foreground">
                   {i + 1}. {s.kind}
                 </span>
-                <span className="font-heading text-[1.25rem] leading-tight">{s.title}</span>
+                <span className="font-semibold text-base leading-tight">{s.title}</span>
               </span>
             </button>
           </li>
@@ -694,7 +694,7 @@ export function Deck(props: Props) {
     >
       <header className="sticky top-0 z-20 border-b border-foreground/[0.06] bg-background/85 backdrop-blur-md">
         <div className="flex items-center justify-between gap-4 px-5 py-2 sm:px-10">
-          <span className="min-w-0 truncate font-heading text-[1.4rem] leading-none">{props.studioName}</span>
+          <span className="min-w-0 truncate font-semibold text-lg leading-none">{props.studioName}</span>
           <div className="flex shrink-0 items-center gap-5 text-sm">
             {props.preview && !presenter ? <span className="rounded-md bg-foreground px-3 py-1 text-xs font-medium text-background">Preview</span> : null}
             <button type="button" className={cn(link, "min-h-11")} aria-haspopup="dialog" aria-expanded={contents} onClick={() => setContents(true)}>

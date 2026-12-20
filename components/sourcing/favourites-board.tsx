@@ -120,7 +120,7 @@ export function FavouritesBoard({ cards, collections, current }: { cards: Favour
                 <span className="mt-3 line-clamp-2 text-[15px] font-medium leading-[1.3] group-hover:underline group-hover:underline-offset-4">{p.name}</span>
                 <span className="mt-1 block truncate text-[13px] text-muted-foreground">{p.detail}</span>
                 {p.size ? <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{p.size}</span> : null}
-                <span className="mt-2 block">{p.price ? <span className="font-heading text-[1.3rem] leading-none">{p.price}</span> : <span className="text-sm text-muted-foreground">No price yet</span>}</span>
+                <span className="mt-2 block">{p.price ? <span className="font-medium text-lg leading-none">{p.price}</span> : <span className="text-sm text-muted-foreground">No price yet</span>}</span>
                 {p.discontinued ? <span className="mt-1 block text-sm font-medium text-destructive">No longer listed by the supplier</span> : null}
               </Link>
               <span className="absolute left-2.5 top-2.5">

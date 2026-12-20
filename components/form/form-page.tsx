@@ -344,7 +344,7 @@ export function SaveButton({ label, busyLabel = "Saving", blocked, size, variant
 export function FormSummary({ title, items, note }: { title: string; items: { label: string; value: string; sub?: string }[]; note?: string }) {
   return (
     <aside aria-label={title} className="rounded-2xl bg-card px-5 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-      <h2 className="font-heading text-[1.35rem] leading-tight">{title}</h2>
+      <h2 className="font-semibold text-base leading-tight">{title}</h2>
       <dl className="mt-3 grid gap-y-3">
         {items.map((item) => (
           <div key={item.label} className="min-w-0">

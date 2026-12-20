@@ -32,7 +32,7 @@ export function AccountMenu({ userName, email, initials, roleLabel, studioName, 
           collapsed ? "size-11 justify-center" : "w-full gap-3 px-2 py-2",
         )}
       >
-        <span aria-hidden className="avatar flex size-8 shrink-0 items-center justify-center rounded-full font-heading text-[14px] text-white">
+        <span aria-hidden className="avatar flex size-8 shrink-0 items-center justify-center rounded-full font-semibold text-xs text-white">
           {initials}
         </span>
         {collapsed ? null : (
@@ -47,7 +47,7 @@ export function AccountMenu({ userName, email, initials, roleLabel, studioName, 
       </PopoverTrigger>
       <PopoverContent side="right" align="end" sideOffset={12} className="w-72 gap-0 rounded-lg p-1.5 shadow-lg">
         <div className="flex items-center gap-3 px-2.5 pb-3 pt-2.5">
-          <span aria-hidden className="avatar flex size-10 shrink-0 items-center justify-center rounded-full font-heading text-[16px] text-white">
+          <span aria-hidden className="avatar flex size-10 shrink-0 items-center justify-center rounded-full font-semibold text-sm text-white">
             {initials}
           </span>
           <div className="min-w-0 leading-tight">

@@ -158,7 +158,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
 
       <header className="rise mt-5 flex flex-wrap items-start justify-between gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/[0.06] sm:p-5">
         <div className="flex min-w-0 flex-1 items-start gap-4">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-plum/12 font-heading text-xl text-plum">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-plum/12 font-semibold text-base text-plum">
             {initials || client.name.slice(0, 1)}
           </span>
           <div className="min-w-0">
@@ -244,7 +244,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
                             // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
                             <img src={cover} alt="" className="size-full object-cover" />
                           ) : (
-                            <span className="font-heading text-xl italic text-foreground/30">{project.name.slice(0, 1)}</span>
+                            <span className="font-semibold text-xl text-foreground/30">{project.name.slice(0, 1)}</span>
                           )}
                         </span>
                         <span className="grid min-w-0 flex-1">

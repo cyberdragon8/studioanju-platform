@@ -62,7 +62,7 @@ function CapturePanel({ projectId, rooms, children }: { projectId: string; rooms
       <div ref={holder}>{children}</div>
       {rooms.length ? (
         <div className="mt-5 max-w-3xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <h2 className="flex items-center gap-2 text-xl leading-tight">
+          <h2 className="flex items-center gap-2 text-base leading-tight">
             Turn This View Into a Render <HelpTip tip="render.fromView" />
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Stand in the room, turn to the angle you want, then capture it. The render keeps this room shape and camera position.</p>

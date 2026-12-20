@@ -32,7 +32,7 @@ function Card({ lead }: { lead: LeadCard }) {
         className="card-link group block rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] transition-shadow hover:ring-foreground/15"
         aria-label={`${lead.clientName}, ${lead.statusLabel}${lead.proposal ? `, proposal ${lead.proposal.label}` : ""}`}
       >
-        <p className="break-words font-heading text-[1.2rem] leading-tight group-hover:underline group-hover:underline-offset-4">{lead.clientName}</p>
+        <p className="break-words font-semibold text-base leading-tight group-hover:underline group-hover:underline-offset-4">{lead.clientName}</p>
         {lead.siteAddress ? <p className="mt-0.5 truncate text-[13px] text-muted-foreground">{lead.siteAddress}</p> : null}
         <Meta lead={lead} />
         {lead.proposal ? (
@@ -60,7 +60,7 @@ function Board({ rows }: { rows: LeadCard[] }) {
         {columns.map(({ status, items }) => (
           <section key={status} aria-label={leadStatusLabels[status]} className={cn("flex min-h-48 flex-col rounded-2xl bg-muted/40 p-3 ring-1 ring-foreground/[0.04]", status === "lost" && "opacity-80")}>
             <header className="mb-3 flex items-baseline justify-between gap-2 px-1">
-              <h2 className={cn("font-heading text-[1.25rem] leading-tight", accentText[leadStatusAccent[status]])}>{leadStatusLabels[status]}</h2>
+              <h2 className={cn("font-semibold text-base leading-tight", accentText[leadStatusAccent[status]])}>{leadStatusLabels[status]}</h2>
               <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", accentSoft[leadStatusAccent[status]])}>{items.length}</span>
             </header>
             {items.length ? (
