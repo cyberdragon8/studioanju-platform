@@ -1,14 +1,15 @@
 import "server-only";
 import { extractProductPage } from "@/lib/ai/extract-product-page";
 import { FetchBlockedError, FetchStatusError, safeFetch, type SafeResponse } from "@/lib/net/safe-fetch";
-import { AGENT, robotsAllows } from "@/lib/scraping/site";
+import { BOT_USER_AGENT } from "@/lib/net/user-agent";
+import { robotsAllows } from "@/lib/scraping/site";
 import { documentLinks, extractFromHtml, fillGaps, looksLikeBlockPage, mergeShopify, shopifyProductJsonUrl, type ClippedPage } from "./extract";
 
 // Reads one product page a signed-in designer asked for. It visits as itself, follows the site's rules for
 // automated visitors, and never goes around a refusal: no proxy, no pretending to be a browser, no retries
 // from another address. When a site says no, the designer is told so and can enter the product by hand.
 
-export const CLIP_USER_AGENT = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://studioanju.com.au)`;
+export const CLIP_USER_AGENT = BOT_USER_AGENT;
 const PAGE_BYTES = 3 * 1024 * 1024;
 const PAGE_TIMEOUT_MS = 12000;
 

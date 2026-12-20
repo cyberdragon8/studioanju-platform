@@ -107,7 +107,7 @@ Whether each has been proven against the real service is tracked in [Status](STA
 ## Supplier Websites
 
 - **Code:** `lib/scraping/`.
-- **Manners:** identifies itself as `StudioAnjuBot`, obeys robots rules, and spaces its requests.
+- **Manners:** identifies itself as the bot `Mozilla/5.0 (compatible; CatalogueReader/1.0)` (`lib/net/user-agent.ts`), obeys robots rules (for `CatalogueReader`, the earlier name `StudioAnjuBot`, or `*`), and spaces its requests. It never poses as a browser, never changes its name per site, and never hides behind rotating addresses.
 - **Detail:** [Scraping Pipeline](architecture/scraping-pipeline.md), [Suppliers](features/suppliers.md).
 
 ## Adding an Integration

@@ -1,3 +1,4 @@
+import { BOT_NAME, EARLIER_BOT_NAMES } from "@/lib/net/user-agent";
 import { decodeEntities } from "./entities";
 
 // Helpers for finding a site's pages politely: its sitemap and its robots rules. Pure functions.
@@ -101,9 +102,11 @@ export function chooseChildSitemaps(sitemaps: string[]): string[] {
   return product.length ? product.slice(0, 60) : sitemaps.slice(0, 10);
 }
 
-export const AGENT = "StudioAnjuBot";
+export const AGENT = BOT_NAME;
 
-// Reads robots.txt and answers whether our crawler may fetch a path. Follows the longest matching rule.
+// Reads robots.txt and answers whether our crawler may fetch a path. A group naming the reader (by its name now or
+// the name it used before) applies; without one, the group for every crawler ("*") does. Follows the longest
+// matching rule.
 export function robotsAllows(robotsTxt: string, path: string, agent = AGENT): boolean {
   const groups: { agents: string[]; rules: { allow: boolean; pattern: string }[] }[] = [];
   let current: (typeof groups)[number] | null = null;
@@ -123,7 +126,8 @@ export function robotsAllows(robotsTxt: string, path: string, agent = AGENT): bo
       if (value) current.rules.push({ allow: field === "allow", pattern: value });
     } else lastWasAgent = false;
   }
-  const mine = groups.filter((g) => g.agents.some((a) => a !== "*" && agent.toLowerCase().includes(a)));
+  const names = [agent, ...(agent === AGENT ? EARLIER_BOT_NAMES : [])].map((n) => n.toLowerCase());
+  const mine = groups.filter((g) => g.agents.some((a) => a !== "*" && names.some((n) => n.includes(a))));
   const applicable = mine.length ? mine : groups.filter((g) => g.agents.includes("*"));
 
   let best: { allow: boolean; length: number } | null = null;

@@ -1,9 +1,9 @@
 import "server-only";
 import { assertPublicUrl, FetchBlockedError } from "@/lib/net/safe-fetch";
 import { CookieJar, findLoginForm, hasPasswordBox, sameSite } from "./login-form";
-import { AGENT } from "./site";
+import { BOT_USER_AGENT } from "@/lib/net/user-agent";
 
-const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://studioanju.com.au)`;
+const userAgent = BOT_USER_AGENT;
 
 export class LoginError extends Error {}
 

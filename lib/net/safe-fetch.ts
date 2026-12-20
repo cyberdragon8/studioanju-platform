@@ -1,6 +1,7 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { BOT_USER_AGENT } from "./user-agent";
 
 // Fetches a URL a user supplied, without letting it reach private or internal addresses.
 // Every redirect hop is checked again, and the response size is capped.
@@ -75,7 +76,7 @@ export async function safeFetch(input: string, options: SafeFetchOptions): Promi
     const response = await doFetch(url, {
       redirect: "manual",
       signal,
-      headers: { "User-Agent": options.userAgent ?? "Mozilla/5.0 (compatible; StudioAnju/1.0; +https://studioanju.com.au)", Accept: options.accept ?? "*/*", ...(options.headers ?? {}) },
+      headers: { "User-Agent": options.userAgent ?? BOT_USER_AGENT, Accept: options.accept ?? "*/*", ...(options.headers ?? {}) },
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");

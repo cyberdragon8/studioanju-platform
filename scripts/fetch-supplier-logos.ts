@@ -1,7 +1,7 @@
 // Finds a logo for suppliers that have a website and no logo yet. New suppliers get theirs when they are added and
 // the nightly ingest job picks up any that are missing, so this is for backfills and second passes. Each supplier
 // costs a handful of requests (robots.txt, the home page, a manifest or sitemap where needed, and up to five
-// pictures), as StudioAnjuBot, never through the proxy. Logos the studio uploaded are never replaced.
+// pictures), as the CatalogueReader bot, never through the proxy. Logos the studio uploaded are never replaced.
 //
 //   pnpm exec tsx --conditions=react-server scripts/fetch-supplier-logos.ts                   every supplier missing a logo
 //   pnpm exec tsx --conditions=react-server scripts/fetch-supplier-logos.ts --limit 10        the first ten
