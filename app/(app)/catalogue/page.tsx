@@ -19,6 +19,7 @@ import { countWithoutSizes, listProducts } from "@/lib/catalogue/queries";
 import { db } from "@/lib/db";
 import { rooms, roomSlots } from "@/lib/db/schema";
 import { pieceToFind } from "@/lib/schemes/queries";
+import { cachedSupplierLogos } from "@/lib/suppliers/logo";
 import { startSearch } from "@/lib/catalogue/search";
 import { COST_SORTS, DEFAULT_PAGE_SIZE, hasSize, isAddedKey, isPageSize, isShape, isSortKey, parseCmField, parseView, VIEW_COOKIE, type SizeLimits, type SortKey } from "@/lib/catalogue/search-query";
 import { parseMoney } from "@/lib/pricing/money";
@@ -98,13 +99,15 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   };
   // The lists for the filters, the discount rules and the margin figure are cached per studio (lib/catalogue/cached.ts).
   // A search shows its text matches first, and blends in look-alike matches when the words' vector arrives.
-  const [suppliers, categories, rules, marginSettings, found] = await Promise.all([
+  const [suppliers, categories, rules, marginSettings, found, logos] = await Promise.all([
     cachedSupplierOptions(ctx.studio.id),
     cachedProductTypes(ctx.studio.id),
     cachedRules(ctx.studio.id),
     // Margins are only shown to people who see costs, so only they need the studio's margin figure.
     showCosts ? cachedMarginSettings(ctx.studio.id) : Promise.resolve(null),
     q ? startSearch(ctx.studio.id, { ...filter, q }) : listProducts(ctx.studio.id, filter).then((first) => ({ first: { ...first, parsed: null }, blended: null })),
+    // Each supplier's logo, a small tile beside its name on the cards. Null until logos are set up.
+    cachedSupplierLogos(ctx.studio.id),
   ]);
   // How many products a size field leaves out for having no size on file. Only without words, where it is exact.
   // It follows the results in, so the products never wait for the count.
@@ -152,6 +155,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     suggestions: PRODUCT_TYPES.filter((t) => categories.includes(t.key) && t.placeable).slice(0, 6).map((t) => ({ key: t.key, name: t.name })),
     forPiece,
     forSlot,
+    logos,
   };
   // Each search gets its own boundary, so a new search shows its text matches at once rather than waiting for the blend.
   const searchKey = JSON.stringify(search);

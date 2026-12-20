@@ -38,6 +38,31 @@ export const suppliers = pgTable(
   (t) => [index("suppliers_studio_idx").on(t.studioId, t.name)],
 );
 
+// Each supplier's logo, shown as a small tile beside its name. Kept in its own table so the suppliers table and
+// every query on it are untouched: until this table exists (its migration is run by the owner) logos are hidden.
+// A row with no blob means a fetch was tried and nothing usable was found; fetched_at says when.
+export const supplierLogos = pgTable(
+  "supplier_logos",
+  {
+    supplierId: uuid("supplier_id")
+      .primaryKey()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    studioId: studioId(),
+    blobPathname: text("logo_blob_pathname"),
+    contentType: text("logo_content_type"),
+    // The address the picture was taken from, or null for an upload.
+    sourceUrl: text("logo_source_url"),
+    // auto: found on the supplier's home page. manual: uploaded by the studio, and never replaced by a fetch.
+    source: text("logo_source").$type<"auto" | "manual">().notNull().default("auto"),
+    // A colour put behind the logo so a light or dark logo reads in both themes, such as #ffffff or #1a1a1a.
+    background: text("logo_background"),
+    fetchedAt: stamp("logo_fetched_at"),
+    error: text("logo_error"),
+    updatedAt: stamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("supplier_logos_studio_idx").on(t.studioId)],
+);
+
 // Trade portal sign in details, encrypted with a key held outside the database.
 export const supplierCredentials = pgTable("supplier_credentials", {
   supplierId: uuid("supplier_id")

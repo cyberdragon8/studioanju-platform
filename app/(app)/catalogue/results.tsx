@@ -10,6 +10,7 @@ import type { SmartSearchResult } from "@/lib/catalogue/search";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
+import type { SupplierMark } from "@/lib/suppliers/logo-parse";
 
 // One page of catalogue results: the count and what the words were read as, the paging control, the cards and the
 // paging control again below. Rendered once for the text matches and again when look-alike matches are blended in.
@@ -31,6 +32,8 @@ export type ResultsView = {
   forPiece: PieceTarget | null;
   /** An item in Selections the designer came from Browse the Catalogue to add products to. */
   forSlot: SlotTarget | null;
+  /** Each supplier's logo by supplier id, or null before logos are set up (no tile is shown). */
+  logos: Record<string, SupplierMark> | null;
 };
 
 type Result = { rows: ProductCard[]; total: number; page: number; pages: number; parsed?: SmartSearchResult["parsed"] | null };
@@ -107,6 +110,7 @@ export function CatalogueResults({ result, view, sizeNote, refining = false }: {
                 name: p.name,
                 image: productImageSrc(p) ?? null,
                 detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
+                supplier: view.logos && p.supplierName ? { name: p.supplierName, mark: view.logos[p.supplierId] ?? { src: null, background: null } } : null,
                 size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),
                 price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
                 cost: view.showCosts && cost.costCents != null ? `Costs you ${formatMoney(cost.costCents)}` : null,

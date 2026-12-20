@@ -34,6 +34,7 @@ You can also record a contact name, phone, your trade account number, freight an
 Every supplier on one page, with what needs doing at a glance.
 
 <ScreenMap label="Parts of the suppliers list" items={[
+  { name: "Logo", text: "Each supplier's logo shows as a small tile before their name. A supplier with no logo shows their initials.", icon: "store" },
   { name: "Figures", text: "Suppliers in use, products in the catalogue, new products and price changes this week, and how many suppliers need attention. Choose Needs Attention to see just those suppliers.", icon: "layout-grid" },
   { name: "Find and Show", text: "Find a supplier by name or website, then show All, In Use, Paused or Needs Attention.", icon: "search" },
   { name: "Trade Discount and Lead Time", text: "Click either value to change it where it is. Enter saves and Esc cancels.", icon: "badge-percent" },
@@ -80,6 +81,18 @@ The details are in four parts: **Supplier** (name, website and whether you use t
   { name: "Import History", text: "Recent imports with when, how they started, how long they took, what they found and the result. Failed imports show what went wrong.", icon: "history", href: "/help/importing-products" },
   { name: "Trade Portal Login", text: "For suppliers whose trade prices sit behind a sign in.", icon: "key-round", href: "/help/importing-products" },
 ]} />
+
+## Supplier Logos
+
+When you add a supplier with a website, their logo is taken from their home page. Each night, suppliers still without a logo are tried again. The logo shows on the Suppliers list and in the Catalogue.
+
+Studio admins see a **Logo** box at the top of the details on the supplier's page.
+
+- **Refresh Logo** looks on their home page again. It replaces the logo, even one you uploaded.
+- **Upload Logo** uses your own file: PNG, JPG, WebP or SVG, up to 2 MB. An uploaded logo is never replaced at night.
+- **Tile Behind the Logo** puts the logo on white or on a dark tile. Choose **Dark** for a white logo, so it can be seen.
+
+If no logo can be found, the box says why and their initials are shown instead.
 
 ## Pausing a Supplier
 

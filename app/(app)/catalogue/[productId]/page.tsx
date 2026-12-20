@@ -15,6 +15,8 @@ import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTa
 import { and, eq } from "drizzle-orm";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
+import { loadSupplierLogos } from "@/lib/suppliers/logo";
+import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { db } from "@/lib/db";
 import { productClips } from "@/lib/db/schema";
 import { productTypeName } from "@/lib/catalogue/product-types";
@@ -45,7 +47,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   const found = z.uuid().safeParse(productId).success ? await findProduct(ctx.studio.id, productId) : null;
   if (!found) notFound();
   const { product, supplier, variants, history } = found;
-  const [rules, similar, projects, starred, collections, memberOf, [clip]] = await Promise.all([
+  const [rules, similar, projects, starred, collections, memberOf, [clip], logos] = await Promise.all([
     listRules(ctx.studio.id, supplier.id),
     moreLikeThis(ctx.studio.id, product.id, 8),
     listProjectsForPicker(ctx.studio.id),
@@ -53,6 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
     listCollections(ctx.studio.id),
     collectionsOf(ctx.studio.id, product.id),
     db.select({ via: productClips.via, addedByName: productClips.addedByName }).from(productClips).where(and(eq(productClips.studioId, ctx.studio.id), eq(productClips.productId, product.id))).limit(1),
+    loadSupplierLogos(ctx.studio.id, [supplier.id]),
   ]);
 
   // The record's dates. A change to an option's price, stock or name counts as an update to the product.
@@ -81,7 +84,16 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
     <>
       <Breadcrumbs items={[{ label: "Catalogue", href: "/catalogue" }, { label: product.name }]} />
       <div>
-        <PageHeader title={product.name} intro={[supplier.name, product.brand, product.category].filter(Boolean).join(", ")} route="/catalogue/[productId]">
+        <PageHeader
+          title={product.name}
+          intro={
+            <>
+              {logos ? <SupplierLogo name={supplier.name} mark={logos[supplier.id] ?? { src: null, background: null }} size={20} className="relative -top-px mr-2" /> : null}
+              {[supplier.name, product.brand, product.category].filter(Boolean).join(", ")}
+            </>
+          }
+          route="/catalogue/[productId]"
+        >
           <FavouriteButton productId={product.id} name={product.name} on={starred} variant="button" />
           <Link href={`/catalogue/similar?product=${product.id}`} className="inline-flex h-10 items-center rounded-md border border-input bg-card px-5 font-medium transition-colors hover:bg-muted pointer-coarse:h-11">
             Find Similar

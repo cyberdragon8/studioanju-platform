@@ -14,6 +14,7 @@ import { db } from "@/lib/db";
 import { pricingRules, products, scrapeConfigs, scrapeRuns, supplierCredentials } from "@/lib/db/schema";
 import { formatDateTime, formatTimestamp } from "@/lib/format";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
+import { loadSupplierLogos } from "@/lib/suppliers/logo";
 import { tierLabels } from "@/lib/validation/catalogue";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -38,7 +39,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   const isAdmin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team");
   // One window for both weekly figures, so they describe the same seven days.
   const weekAgo = daysAgo(7);
-  const [rows, latestRuns, configs, logins, rules, [added], [changes], preparing] = await Promise.all([
+  const [rows, latestRuns, configs, logins, rules, [added], [changes], preparing, logos] = await Promise.all([
     listSuppliers(studioId),
     db
       .selectDistinctOn([scrapeRuns.supplierId], {
@@ -69,6 +70,8 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
     db.select({ n: sum(scrapeRuns.pricesChanged) }).from(scrapeRuns).where(and(eq(scrapeRuns.studioId, studioId), gte(scrapeRuns.startedAt, weekAgo))),
     // Products still being prepared for search and look-alikes, per supplier.
     pendingBySupplier(studioId),
+    // Each supplier's logo, shown as a small tile before its name. Null until logos are set up.
+    loadSupplierLogos(studioId),
   ]);
   const withLogin = new Set(logins.map((l) => l.supplierId));
 
@@ -91,6 +94,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       active: supplier.active,
       products: Number(productCount),
       preparing: preparing.get(supplier.id) ?? 0,
+      logo: logos ? (logos[supplier.id] ?? { src: null, background: null }) : null,
       schedule: config?.schedule ?? "off",
       canImport: Boolean(config?.startUrls?.length),
       // Set to read a signed in trade portal, with no login saved to read it with.

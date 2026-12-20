@@ -7,7 +7,9 @@ import { toast } from "sonner";
 import { setFavourite } from "@/app/(app)/catalogue/favourite-actions";
 import { quickAddToRoom, chooseCatalogueProductForPiece } from "@/app/(app)/catalogue/search-actions";
 import { genericFailure } from "@/components/form/field";
+import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { ImageCardActions, imageCardHost, type ImageCardAction } from "@/components/ui/image-card-actions";
+import type { SupplierMark } from "@/lib/suppliers/logo-parse";
 import { cn } from "@/lib/utils";
 import { AddToRoomPicker, useAddedToast } from "./add-to-room";
 import { QuickViewPanel } from "./quick-view";
@@ -18,6 +20,8 @@ export type CatalogueCard = {
   image: string | null;
   /** Supplier and type, for the small line under the name. */
   detail: string;
+  /** The supplier's logo tile, shown before that line. Null before logos are set up. */
+  supplier: { name: string; mark: SupplierMark } | null;
   /** "W 200 x D 95 x H 75 cm", or null when no size is on file. */
   size: string | null;
   /** "$520" or "From $520", or null with no price yet. */
@@ -64,7 +68,10 @@ export function ProductGrid({ cards, canAddToRoom, forPiece = null, forSlot = nu
                 )}
               </span>
               <span className="mt-2.5 line-clamp-2 text-[15px] font-medium leading-[1.3] group-hover:underline group-hover:underline-offset-4">{p.name}</span>
-              <span className="mt-0.5 block truncate text-[13px] leading-5 text-muted-foreground">{p.detail}</span>
+              <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] leading-5 text-muted-foreground">
+                {p.supplier ? <SupplierLogo name={p.supplier.name} mark={p.supplier.mark} size={16} /> : null}
+                <span className="truncate">{p.detail}</span>
+              </span>
               {p.size ? <span className="block truncate text-[13px] leading-5 text-muted-foreground">{p.size}</span> : null}
               <span className="mt-auto block pt-2">
                 {p.price ? (

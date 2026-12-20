@@ -7,6 +7,7 @@ import { getQuickView, quickAddToRoom, type QuickView } from "@/app/(app)/catalo
 import { genericFailure } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { UseForPiece } from "@/components/schemes/scheme-forms";
+import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { AddToRoomPicker, useAddedToast } from "./add-to-room";
 import type { CatalogueCard, PieceTarget, SlotTarget } from "./product-grid";
 
@@ -69,7 +70,10 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, forSlot = 
               <h2 id={titleId} className="mt-1 text-2xl leading-tight">
                 {card.name}
               </h2>
-              <p className="mt-1 truncate text-sm text-muted-foreground">{product?.detail ?? card.detail}</p>
+              <p className="mt-1 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                {card.supplier ? <SupplierLogo name={card.supplier.name} mark={card.supplier.mark} size={20} /> : null}
+                <span className="truncate">{product?.detail ?? card.detail}</span>
+              </p>
             </div>
             <button type="button" onClick={() => dialog.current?.close()} className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
               <X aria-hidden className="size-5" />

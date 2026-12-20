@@ -5,7 +5,7 @@ import { routeHelp } from "@/content/help/registry";
 import { StuckButton } from "@/components/learn/stuck-button";
 
 // Page title with an optional small label above it, and the help button for this screen, which opens the help panel.
-export function PageHeader({ title, intro, eyebrow, route, children }: { title: string; intro?: string; eyebrow?: string; route: keyof typeof routeHelp | string; children?: ReactNode }) {
+export function PageHeader({ title, intro, eyebrow, route, children }: { title: string; intro?: ReactNode; eyebrow?: string; route: keyof typeof routeHelp | string; children?: ReactNode }) {
   const article = routeHelp[route];
   return (
     <header className="rise mb-12 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
