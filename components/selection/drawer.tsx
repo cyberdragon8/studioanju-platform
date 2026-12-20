@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
  * Focus moves into it, stays inside while it is open, and returns to what opened it. Escape or the dimmed
  * area closes it. On a phone it fills the screen.
  */
-export function Drawer({ open, onClose, eyebrow, title, description, children, footer, wide }: { open: boolean; onClose: () => void; eyebrow?: string; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Drawer({ open, onClose, eyebrow, title, description, children, footer, wide, tight }: { open: boolean; onClose: () => void; eyebrow?: string; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean; /** The same 20px side padding at every width, for a dense table. */ tight?: boolean }) {
+  const sides = tight ? "px-5" : "px-5 sm:px-7";
   return (
     <Dialog.Root open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <Dialog.Portal>
@@ -21,7 +22,7 @@ export function Drawer({ open, onClose, eyebrow, title, description, children, f
             wide ? "sm:max-w-[46rem]" : "sm:max-w-[38rem]",
           )}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-7">
+          <div className={cn("flex items-start justify-between gap-4 border-b border-border py-4", sides)}>
             <div className="min-w-0">
               {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
               <Dialog.Title className="mt-0.5 font-heading text-[1.6rem] leading-tight">{title}</Dialog.Title>
@@ -32,8 +33,8 @@ export function Drawer({ open, onClose, eyebrow, title, description, children, f
               <span className="sr-only">Close</span>
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 sm:px-7">{children}</div>
-          {footer ? <div className="border-t border-border px-5 py-3 sm:px-7">{footer}</div> : null}
+          <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(2rem,env(safe-area-inset-bottom))] pt-5", sides)}>{children}</div>
+          {footer ? <div className={cn("border-t border-border py-3", sides)}>{footer}</div> : null}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

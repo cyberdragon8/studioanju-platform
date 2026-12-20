@@ -142,6 +142,7 @@ export function SupplierUpdates({ initial, canManage, variant, initialOpen = fal
       title="Supplier Updates"
       description={status.text}
       wide
+      tight
       footer={
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="min-w-0 text-[13px] leading-snug text-muted-foreground">
@@ -177,9 +178,9 @@ export function SupplierUpdates({ initial, canManage, variant, initialOpen = fal
       }
     >
       <RoundOverview round={round} />
-      <div role="list" aria-label="Each supplier's last run" className="mt-5 border-t border-border">
-        <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_repeat(4,4.25rem)] gap-x-2 border-b border-border py-2 text-[11.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground sm:grid">
-          <span>Supplier</span>
+      <div role="list" aria-label="Each supplier's last run" className="mt-5">
+        <div aria-hidden className={cn("hidden h-8 items-center border-b border-border text-[12px] text-muted-foreground sm:grid", rowGrid)}>
+          <span className="col-span-2">Supplier</span>
           {countColumns.map((c) => (
             <span key={c.key} className="text-right">
               {c.label}
@@ -230,34 +231,36 @@ const countColumns = [
   { key: "productsUnchanged", label: "Unchanged", word: "unchanged" },
 ] as const;
 
-const chipTone = { plain: "bg-muted/70 text-foreground", clay: "bg-clay/10 text-clay" } as const;
+// One set of columns for the header and every row, so each figure sits right under its heading:
+// logo, supplier, New, Changed, Price, Unchanged. On a phone only the logo and supplier show.
+const rowGrid = "grid-cols-[28px_minmax(0,1fr)] sm:grid-cols-[28px_minmax(0,1fr)_56px_64px_56px_80px]";
 
-/** Progress across the round, then the round's totals as small figures. */
+/** Progress across the round, then the round's totals on one line. */
 function RoundOverview({ round }: { round: RoundSummary }) {
   const share = round.suppliers ? Math.round((round.done / round.suppliers) * 100) : 0;
-  const chips: { label: string; value: number; tone: keyof typeof chipTone }[] = [
-    { label: "New", value: round.productsNew, tone: "plain" },
-    { label: "Changed", value: round.productsChanged, tone: "plain" },
-    { label: "Price Changes", value: round.pricesChanged, tone: "plain" },
-    { label: "Possibly Discontinued", value: round.discontinued, tone: "plain" },
-    { label: "Failed", value: round.failed.length, tone: round.failed.length ? "clay" : "plain" },
+  const totals = [
+    { label: "New", value: round.productsNew },
+    { label: "Changed", value: round.productsChanged },
+    { label: round.pricesChanged === 1 ? "Price Change" : "Price Changes", value: round.pricesChanged },
+    { label: "Possibly Discontinued", value: round.discontinued },
+    { label: "Failed", value: round.failed.length, problem: round.failed.length > 0 },
   ];
   return (
     <section aria-label="Progress" data-guide="catalogue.update-progress">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
+      <div className="flex items-baseline justify-between gap-3 text-[13px]">
         <p className="font-medium">
           {n(round.done)} of {plural(round.suppliers, "supplier", "suppliers")} done
         </p>
-        <p className="text-[13px] text-muted-foreground">{round.waiting + round.running ? `${n(round.running)} running, ${n(round.waiting)} in the queue` : "Finished"}</p>
+        <p className="text-muted-foreground">{round.waiting + round.running ? `${n(round.running)} running, ${n(round.waiting)} in the queue` : "Finished"}</p>
       </div>
-      <div role="progressbar" aria-label="Suppliers done" aria-valuemin={0} aria-valuemax={round.suppliers} aria-valuenow={round.done} className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+      <div role="progressbar" aria-label="Suppliers done" aria-valuemin={0} aria-valuemax={round.suppliers} aria-valuenow={round.done} className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
         <div className={cn("h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none", round.failed.length ? "bg-clay" : "bg-sage")} style={{ width: `${share}%` }} />
       </div>
-      <ul aria-label="Totals" className="mt-4 flex flex-wrap gap-2">
-        {chips.map((c) => (
-          <li key={c.label} className={cn("inline-flex items-baseline gap-1.5 rounded-md px-2.5 py-1 text-[13px]", chipTone[c.tone])}>
-            <span className="font-semibold tabular-nums">{n(c.value)}</span>
-            <span className={c.tone === "plain" ? "text-muted-foreground" : undefined}>{c.label}</span>
+      <ul aria-label="Totals" className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+        {totals.map((t) => (
+          <li key={t.label} className={cn("inline-flex items-baseline gap-1 text-[13px]", t.problem ? "text-clay" : undefined)}>
+            <span className="font-medium tabular-nums">{n(t.value)}</span>
+            <span className={cn("text-[12px]", t.problem ? undefined : "text-muted-foreground")}>{t.label}</span>
           </li>
         ))}
       </ul>
@@ -265,70 +268,76 @@ function RoundOverview({ round }: { round: RoundSummary }) {
   );
 }
 
-/** The state of one supplier's run: an icon and words in one colour, and one quieter line under it. */
+/** The state of one supplier's run: a short word with its icon in one colour, and one quieter line under the name. */
 function rowState(row: DrawerRow, now: Date): { icon: typeof Check; tone: string; label: string; spin?: boolean; detail: string | null } {
   const started = new Date(row.startedAt);
   const finished = row.finishedAt ? new Date(row.finishedAt) : null;
-  const took = finished ? durationText(finished.getTime() - started.getTime()) : null;
-  const pages = row.pagesFetched ? `, ${plural(row.pagesFetched, "page", "pages")} read` : "";
-  if (row.status === "running" || row.status === "queued") return { icon: RefreshCw, tone: "text-foreground", label: row.status === "queued" ? "Starting" : "Running", spin: true, detail: `Started ${whenText(started, now)}${pages}` };
-  if (row.status === "waiting") return { icon: Clock, tone: "text-muted-foreground", label: row.queuePosition ? `In the queue, position ${n(row.queuePosition)}` : "In the queue", detail: null };
+  const took = finished ? `Done in ${durationText(finished.getTime() - started.getTime())}` : null;
+  const pages = row.pagesFetched ? plural(row.pagesFetched, "page", "pages") : null;
+  const join = (...parts: (string | null | false)[]) => parts.filter(Boolean).join(", ") || null;
+  if (row.status === "running" || row.status === "queued") return { icon: RefreshCw, tone: "text-foreground", label: row.status === "queued" ? "Starting" : "Running", spin: true, detail: join(`Started ${whenText(started, now)}`, pages) };
+  if (row.status === "waiting") return { icon: Clock, tone: "text-muted-foreground", label: "In the Queue", detail: row.queuePosition ? `Position ${n(row.queuePosition)}, starts when a place is free` : "Starts when a place is free" };
   if (row.status === "failed") return { icon: TriangleAlert, tone: "text-clay", label: "Failed", detail: row.problem };
-  const when = finished ? `Finished ${whenText(finished, now)}` : null;
-  if (row.status === "partial") return { icon: TriangleAlert, tone: "text-ochre", label: took ? `Done with gaps in ${took}` : "Done with gaps", detail: [row.problem, when].filter(Boolean).join(" ") || null };
-  return { icon: Check, tone: "text-sage", label: took ? `Done in ${took}` : "Done", detail: `${when ?? ""}${pages}${row.fullRefresh ? ", full refresh" : ""}`.replace(/^, /, "") || null };
+  if (row.status === "partial") return { icon: TriangleAlert, tone: "text-ochre", label: "Done With Gaps", detail: join(took, pages, row.problem) };
+  return { icon: Check, tone: "text-sage", label: "Done", detail: join(took, pages, row.fullRefresh && "full refresh") };
 }
 
 function SupplierRow({ row, logo, canRetry, pending, onRetry }: { row: DrawerRow; logo: SupplierMark | null; canRetry: boolean; pending: boolean; onRetry: () => void }) {
   const state = rowState(row, new Date());
   const Icon = state.icon;
   // A supplier still waiting has read nothing yet, so it shows no figures at all.
-  const counts = row.group === "waiting" ? [] : countColumns.map((c) => ({ ...c, value: row[c.key] }));
+  const value = (key: (typeof countColumns)[number]["key"]) => (row.group === "waiting" ? 0 : row[key]);
+  // A failed supplier has no figures, so its Retry sits in the figure columns. One that finished with gaps keeps its figures and has Retry beside its name.
+  const retryInColumns = canRetry && row.status === "failed";
+  const phoneCounts = countColumns.filter((c) => value(c.key)).map((c) => `${n(value(c.key))} ${c.word}`);
   return (
-    <div role="listitem" className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 border-b border-border py-3.5 sm:grid-cols-[minmax(0,1fr)_repeat(4,4.25rem)]">
-      <div className="flex min-w-0 items-start gap-3">
-        <SupplierLogo name={row.supplierName} mark={logo} size={24} className="mt-0.5" />
-        <div className="min-w-0">
-          <Link href={`/suppliers/${row.supplierId}`} className="font-medium underline-offset-4 hover:underline">
+    <div role="listitem" className={cn("grid min-h-[52px] items-center border-b border-border py-1.5", rowGrid)}>
+      <SupplierLogo name={row.supplierName} mark={logo} size={20} />
+      <div className="min-w-0 pr-3">
+        <p className="flex min-w-0 items-center gap-2 text-sm leading-5">
+          <Link href={`/suppliers/${row.supplierId}`} className="truncate font-medium underline-offset-4 hover:underline">
             {row.supplierName}
           </Link>
-          <p className={cn("mt-0.5 flex items-center gap-1.5 text-[13px] font-medium leading-5", state.tone)}>
-            <Icon aria-hidden className={cn("size-3.5 shrink-0", state.spin && "animate-spin motion-reduce:animate-none")} />
+          <span className={cn("inline-flex shrink-0 items-center gap-1 text-[12px] font-medium", state.tone)}>
+            <Icon aria-hidden className={cn("size-3 shrink-0", state.spin && "animate-spin motion-reduce:animate-none")} />
             {state.label}
-          </p>
-          {state.detail ? <p className={cn("mt-0.5 text-[13px] leading-snug", row.status === "failed" ? "text-clay/90" : "text-muted-foreground")}>{state.detail}</p> : null}
+          </span>
           {canRetry ? (
-            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={onRetry} aria-label={`Retry ${row.supplierName}`} className="mt-2">
+            <Button type="button" variant="ghost" size="xs" disabled={pending} onClick={onRetry} aria-label={`Retry ${row.supplierName}`} className={cn("ml-auto shrink-0", retryInColumns && "sm:hidden")}>
               <RotateCcw aria-hidden />
               Retry
             </Button>
           ) : null}
-        </div>
-      </div>
-      {/* On a phone the figures sit in a small column of their own, each with its word. */}
-      <dl className="flex flex-col items-end gap-0.5 text-[13px] sm:hidden">
-        {counts
-          .filter((c) => c.value)
-          .map((c) => (
-            <div key={c.key} className="flex items-baseline gap-1">
-              <dd className="font-medium tabular-nums">{n(c.value)}</dd>
-              <dt className="text-muted-foreground">{c.word}</dt>
-            </div>
-          ))}
-      </dl>
-      {countColumns.map((c) => {
-        const value = counts.find((x) => x.key === c.key)?.value ?? 0;
-        return (
-          <p key={c.key} className="hidden pt-0.5 text-right text-sm tabular-nums sm:block">
-            {value ? (
-              <>
-                {n(value)}
-                <span className="sr-only"> {c.word}</span>
-              </>
-            ) : null}
+        </p>
+        {state.detail || phoneCounts.length ? (
+          <p title={state.detail ?? undefined} className={cn("truncate text-[12px] leading-4", row.status === "failed" ? "text-clay/90" : "text-muted-foreground")}>
+            {state.detail}
+            {phoneCounts.length ? <span className="sm:hidden">{`${state.detail ? ", " : ""}${phoneCounts.join(", ")}`}</span> : null}
           </p>
-        );
-      })}
+        ) : null}
+      </div>
+      {retryInColumns ? (
+        <div className="col-span-4 hidden justify-end sm:flex">
+          <Button type="button" variant="outline" size="xs" disabled={pending} onClick={onRetry} aria-label={`Retry ${row.supplierName}`}>
+            <RotateCcw aria-hidden />
+            Retry
+          </Button>
+        </div>
+      ) : (
+        countColumns.map((c) => {
+          const v = value(c.key);
+          return (
+            <p key={c.key} className="hidden text-right text-sm tabular-nums sm:block">
+              {v ? (
+                <>
+                  {n(v)}
+                  <span className="sr-only"> {c.word}</span>
+                </>
+              ) : null}
+            </p>
+          );
+        })
+      )}
     </div>
   );
 }
