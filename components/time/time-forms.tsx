@@ -301,12 +301,12 @@ export function FeeSettingsForm({ projectId, initial }: { projectId: string; ini
     router.refresh();
   });
   return (
-    <FormPage hints="tip" form={form} onSubmit={submit} label="Fee settings" embedded bodyClassName="grid max-w-4xl gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
+    <FormPage hints="tip" form={form} onSubmit={submit} label="Fee settings" embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
         <TextField<FeeSettingsInput> name="designFee" label="Design Fee Before GST (AUD)" inputMode="decimal" before="$" hint="The fixed fee in the agreement" />
         <TextField<FeeSettingsInput> name="hoursAllowed" label="Time Allowed for the Fee (Hours)" inputMode="decimal" after="hours" hint="Leave empty for no limit" />
         <TextField<FeeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
         <TextField<FeeSettingsInput> name="revisionRounds" label="Revision Rounds Included" inputMode="numeric" autoComplete="off" />
-        <div className="sm:col-span-2 lg:col-span-4">
+        <div className="col-span-full">
           <FormActions submitLabel="Save Fee Settings" error={formError} sticky={false} />
         </div>
     </FormPage>
@@ -327,10 +327,10 @@ export function StudioTimeSettingsForm({ initial }: { initial: StudioTimeSetting
     router.refresh();
   });
   return (
-    <FormPage hints="tip" form={form} onSubmit={submit} label="Hourly rate settings" embedded bodyClassName="grid max-w-2xl gap-x-5 gap-y-1 sm:grid-cols-2">
+    <FormPage hints="tip" form={form} onSubmit={submit} label="Hourly rate settings" embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
         <TextField<StudioTimeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
         <TextField<StudioTimeSettingsInput> name="revisionRounds" label="Revision Rounds Included" inputMode="numeric" autoComplete="off" />
-        <div className="sm:col-span-2">
+        <div className="col-span-full">
           <FormActions submitLabel="Save Hourly Rate Settings" error={formError} sticky={false} />
         </div>
     </FormPage>
