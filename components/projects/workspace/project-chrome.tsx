@@ -87,7 +87,7 @@ export type ProjectTab = {
 /**
  * A named set of project pages, such as Design. `href` is the area's own landing page, which shows its pages as
  * tiles; `match` names its folder. `primary` is set when the area has one main page, such as Budget: the area's tab
- * opens it straight away, and the landing page is still at its own address. A group with one page is a plain link.
+ * opens it straight away, and the landing page is linked at the end of the area's second row. A group with one page is a plain link.
  */
 export type ProjectGroup = { key: string; label: string; icon: string; href: string; primary?: string; match: string[]; pages: ProjectTab[] };
 
@@ -335,9 +335,11 @@ function SetMenu({ name, pages, needs, open, onOpenChange, isActive, current, ne
  * The second row: the current area's pages, left aligned with 8px between buttons. An area with small sets, such as
  * Design, shows each set as a compact dropdown button (The Space, The Look, The Products, See It), and only one
  * dropdown is open at a time. An area with one set, or four pages or fewer, shows its pages as buttons of the same
- * height. Nothing scrolls sideways: on a phone the buttons go onto a second line.
+ * height. An area whose tab opens a main page, such as Budget, ends with a button to the area's own page of tiles
+ * ("All Budget Pages"), so that page always has a place in the menu. Nothing scrolls sideways: on a phone the buttons
+ * go onto a second line.
  */
-function PageRow({ group, setNeeds, ...row }: RowProps & { group: ProjectGroup; setNeeds: (pages: ProjectTab[]) => NeedsWords }) {
+function PageRow({ group, onLanding, setNeeds, ...row }: RowProps & { group: ProjectGroup; onLanding: boolean; setNeeds: (pages: ProjectTab[]) => NeedsWords }) {
   const sets = pageSections(group.pages);
   const asMenus = showsSetMenus(group.pages);
   const [openSet, setOpenSet] = useState<string | null>(null);
@@ -373,6 +375,14 @@ function PageRow({ group, setNeeds, ...row }: RowProps & { group: ProjectGroup; 
                 </li>
               );
             })}
+        {group.primary ? (
+          <li className="flex">
+            <Link href={group.href} scroll={false} aria-current={onLanding ? "page" : undefined} data-guide="project.area-pages" className={cn(pill, focusRing, onLanding ? herePill : quietPill)}>
+              <LayoutGrid aria-hidden className={cn("size-4 shrink-0", onLanding ? "opacity-90" : "opacity-80")} strokeWidth={1.7} />
+              All {group.label} Pages
+            </Link>
+          </li>
+        ) : null}
       </ul>
     </div>
   );
@@ -495,7 +505,7 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
 
       {/* The current area's pages in their sets, or the next step on the overview. */}
       <div className="border-t border-border/60">
-        {rowGroup ? <PageRow key={rowGroup.key} group={rowGroup} setNeeds={setNeeds} isActive={isActive} current={current} needsFor={needsFor} /> : (
+        {rowGroup ? <PageRow key={rowGroup.key} group={rowGroup} onLanding={onLanding} setNeeds={setNeeds} isActive={isActive} current={current} needsFor={needsFor} /> : (
           <div data-page-row data-guide="project.page-menu" className={rowHeight}>
             {overviewRow}
           </div>
