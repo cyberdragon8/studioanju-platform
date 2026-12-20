@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq } from "drizzle-orm";
 import { analyseImage, analysisText } from "@/lib/ai/analyse-image";
 import { embedText } from "@/lib/ai/embed";
+import { ensureInspirationVectors } from "@/lib/catalogue/inspiration-match";
 import { db } from "@/lib/db";
 import { inspirationItems } from "@/lib/db/schema";
 import { readPrivateFile } from "@/lib/storage";
@@ -15,6 +16,8 @@ export async function analyseItem(studioId: string, itemId: string) {
     const analysis = await analyseImage(image, item.contentType, item.source === "photo" ? "photo" : "inspiration");
     const embedding = await embedText(analysisText(analysis));
     await db.update(inspirationItems).set({ analysis, embedding, status: "analysed" }).where(where);
+    // Its picture vector, so it can be matched to products picture to picture. Never fails the analysis.
+    await ensureInspirationVectors(studioId, [itemId]);
   } catch (error) {
     console.error("Image analysis failed", itemId, error);
     await db.update(inspirationItems).set({ status: "failed" }).where(where);

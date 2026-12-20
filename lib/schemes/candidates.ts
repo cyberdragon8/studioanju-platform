@@ -1,5 +1,6 @@
 import "server-only";
-import { and, asc, cosineDistance, eq, inArray, isNotNull, isNull, notIlike, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, notIlike } from "drizzle-orm";
+import { matchProducts } from "@/lib/catalogue/match";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { pricingRules, products, productVariants, suppliers } from "@/lib/db/schema";
@@ -46,10 +47,23 @@ export async function loadPricingRules(studioId: string): Promise<Pricing["rules
 
 export async function findSchemeCandidates(
   studioId: string,
-  input: { productType: string; vector: number[]; maxSizeMm: number | null; limit: number; pricing: Pricing; excludeProductIds?: string[] },
+  input: { productType: string; vector: number[]; imageVector?: number[] | null; text?: string | null; maxSizeMm: number | null; limit: number; pricing: Pricing; excludeProductIds?: string[] },
 ): Promise<SchemeCandidate[]> {
-  const distance = cosineDistance(products.lookEmbedding, input.vector);
-  const rows = await db
+  // The closest products to the direction by the one matcher (lib/catalogue/match.ts): by look, and picture to picture
+  // against the room's inspiration images when there are any. Words, when given (Shop This Photo's description of one
+  // piece), are also matched against product pictures and as keywords.
+  const { results } = await matchProducts(studioId, {
+    textEmbedding: input.vector,
+    imageEmbedding: input.imageVector ?? null,
+    text: input.text ?? null,
+    filters: { productTypes: [input.productType], placeableOnly: true, inStock: true, excludeIds: input.excludeProductIds },
+    where: and(isNotNull(products.lookedAt), notIlike(products.name, "%swatch%"), notIlike(products.name, "%sample%")),
+    // Read a few more than needed, since pieces that do not fit the room are dropped below.
+    limit: input.limit * 3,
+  });
+  if (!results.length) return [];
+  const order = new Map(results.map((r, i) => [r.productId, i]));
+  const found = await db
     .select({
       productId: products.id,
       name: products.name,
@@ -72,24 +86,8 @@ export async function findSchemeCandidates(
     })
     .from(products)
     .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
-    .where(
-      and(
-        eq(products.studioId, studioId),
-        eq(suppliers.active, true),
-        eq(products.productType, input.productType),
-        eq(products.placeable, true),
-        isNotNull(products.lookedAt),
-        isNotNull(products.lookEmbedding),
-        isNull(products.discontinuedAt),
-        notIlike(products.name, "%swatch%"),
-        notIlike(products.name, "%sample%"),
-        input.excludeProductIds?.length ? sql`${products.id} not in (${sql.join(input.excludeProductIds.map((id) => sql`${id}`), sql`, `)})` : undefined,
-        sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.retail_cents is not null and v.available)`,
-      ),
-    )
-    .orderBy(sql`${distance} asc`, asc(products.name))
-    // Read a few more than needed, since pieces that do not fit the room are dropped below.
-    .limit(input.limit * 3);
+    .where(and(eq(products.studioId, studioId), inArray(products.id, [...order.keys()]), isNull(products.discontinuedAt)));
+  const rows = found.sort((a, b) => order.get(a.productId)! - order.get(b.productId)!);
 
   const fitting = rows.filter((r) => fitsRoom(r, input.maxSizeMm)).slice(0, input.limit);
   if (!fitting.length) return [];

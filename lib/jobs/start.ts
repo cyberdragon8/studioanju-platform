@@ -5,6 +5,7 @@ import type { PieceNeed } from "@/lib/schemes/propose";
 import { knowledgeSweepWorkflow } from "@/workflows/knowledge";
 import { pictureSweepWorkflow, picturesWorkflow } from "@/workflows/pictures";
 import type { PictureKey } from "@/lib/pictures/indexer";
+import { productKnowledgeWorkflow } from "@/workflows/product-knowledge";
 import { meetingNotesWorkflow, weeklySummariesWorkflow } from "@/workflows/assistants";
 import { analyseImagesWorkflow, photoTourWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
 
@@ -36,5 +37,7 @@ export const jobs = {
   understandProjectPictures: (studioId: string, projectId: string) => launch(picturesWorkflow, [studioId, projectId, null]),
   // Nightly for every studio when studioId is null.
   pictureSweep: (studioId: string | null) => launch(pictureSweepWorkflow, [studioId]),
+  // The nightly product knowledge backfill: profiles and picture vectors, capped by products and budget.
+  productKnowledge: () => launch(productKnowledgeWorkflow, []),
   repickScheme: (studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) => launch(repickSchemeWorkflow, [studioId, schemeId, needs, steer]),
 };

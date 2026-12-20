@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, products } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { readPrivateFile } from "@/lib/storage";
+import { freshSql, knowledgeReady, profileBatch } from "./knowledge";
 import { refreshProductRollups } from "./rollups";
 
 // Part of every import: each new or changed product has its photo looked at by AI and gets a type, colours,
@@ -44,7 +45,14 @@ export async function describeMissingLooks(studioId: string, supplierId: string 
 // One batch of looks for the products `where` picks, in id order so a caller can carry on from the last id tried
 // and never pays for the same product twice in one run. A product that fails is left for a later run.
 // Each look described is stamped with looked_at, which is what the AI Usage report counts.
+// Once the product_knowledge table exists, each product gets its full profile instead (lib/catalogue/knowledge.ts),
+// which fills the same look fields and more, from all of its pictures. Only new and recently changed products are
+// profiled here; older products waiting for a profile are left to the capped nightly backfill (knowledge-backfill.ts).
 export async function describeLookBatch(where: SQL, limit = 40): Promise<{ tried: number; done: number; last: string | null }> {
+  if (await knowledgeReady()) {
+    const { tried, done, last } = await profileBatch(and(where, freshSql)!, limit);
+    return { tried, done, last };
+  }
   const rows = await db
     .select({ id: products.id, name: products.name, category: products.category, description: products.description, imageBlobPathname: products.imageBlobPathname, materials: products.materials, colour: products.colour })
     .from(products)

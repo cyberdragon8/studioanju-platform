@@ -1,0 +1,244 @@
+{
+  "ranAt": "2026-12-20",
+  "pool": 200,
+  "poolCostUsd": 0.157,
+  "summary": [
+    {
+      "method": "before",
+      "hit1": 0.45,
+      "hit5": 0.85,
+      "hit10": 0.9,
+      "mrr": 0.618
+    },
+    {
+      "method": "after",
+      "hit1": 0.75,
+      "hit5": 0.95,
+      "hit10": 0.95,
+      "mrr": 0.852
+    },
+    {
+      "method": "evenAfter",
+      "hit1": 0.75,
+      "hit5": 0.95,
+      "hit10": 0.95,
+      "mrr": 0.834
+    },
+    {
+      "method": "image",
+      "hit1": 1,
+      "hit5": 1,
+      "hit10": 1,
+      "mrr": 1
+    },
+    {
+      "method": "profile",
+      "hit1": 0.55,
+      "hit5": 0.75,
+      "hit10": 0.85,
+      "mrr": 0.662
+    }
+  ],
+  "cases": [
+    {
+      "productId": "5ea39efc-3d60-4817-82ff-f6703f27140e",
+      "productType": "armchair",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same leather and curved lines"
+    },
+    {
+      "productId": "e1591656-90f9-4ec4-a6d6-69526d75128c",
+      "productType": "armchair",
+      "before": 3,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same linen and curved lines"
+    },
+    {
+      "productId": "356a2fd9-61c8-4bdf-aad0-3764d86f740a",
+      "productType": "bedside_table",
+      "before": 2,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same marble and oak"
+    },
+    {
+      "productId": "d7fcdd7d-70f6-4b8f-8b4a-728fa8ae6cc3",
+      "productType": "bedside_table",
+      "before": 12,
+      "after": 2,
+      "evenAfter": 3,
+      "image": 1,
+      "profile": 11,
+      "reason": "Same oak and curved lines"
+    },
+    {
+      "productId": "9e2a2d47-43ba-40ea-aeff-604340dc1990",
+      "productType": "coffee_table",
+      "before": 2,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 2,
+      "reason": "Same walnut and curved lines"
+    },
+    {
+      "productId": "a95e398e-3ee6-41dc-8d6b-fa74b83e4bb2",
+      "productType": "coffee_table",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same oak and tapered legs"
+    },
+    {
+      "productId": "0f606e6e-12ed-435e-9e59-4a121718c1be",
+      "productType": "dining_chair",
+      "before": 4,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same curved lines and brown tones"
+    },
+    {
+      "productId": "6f0794c6-be6c-4d04-95b1-3aa610349586",
+      "productType": "dining_chair",
+      "before": 2,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 2,
+      "reason": "Same teak and curved lines"
+    },
+    {
+      "productId": "c765b908-a42b-47d0-b522-8ef508bb9c35",
+      "productType": "dining_table",
+      "before": 4,
+      "after": 2,
+      "evenAfter": 2,
+      "image": 1,
+      "profile": 9,
+      "reason": "Same oak and curved lines"
+    },
+    {
+      "productId": "6dd82863-89c3-478e-971e-78e3813c963d",
+      "productType": "dining_table",
+      "before": 10,
+      "after": 2,
+      "evenAfter": 3,
+      "image": 1,
+      "profile": 11,
+      "reason": "Same oak and pedestal base"
+    },
+    {
+      "productId": "4db1a507-2bca-47e8-bfaa-4e0cd32c7d25",
+      "productType": "pendant_light",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same glass and white tones"
+    },
+    {
+      "productId": "f7ae41ab-2dac-408f-882b-7957f038f222",
+      "productType": "pendant_light",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same brass and round form"
+    },
+    {
+      "productId": "9ac335ee-a69e-42d5-ac9d-cfd4db2f5a26",
+      "productType": "rug",
+      "before": 52,
+      "after": 28,
+      "evenAfter": 48,
+      "image": 1,
+      "profile": 170,
+      "reason": "Same curved lines and green tones"
+    },
+    {
+      "productId": "181f17b4-7059-4daf-b1db-f61d16ee793d",
+      "productType": "rug",
+      "before": 2,
+      "after": 2,
+      "evenAfter": 2,
+      "image": 1,
+      "profile": 9,
+      "reason": "Same oak and wool"
+    },
+    {
+      "productId": "127bcb8d-ec6c-4793-9c57-f7f24348f20b",
+      "productType": "side_table",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same travertine and oak"
+    },
+    {
+      "productId": "a11012b5-91e0-4d1b-a33a-cc56092f246f",
+      "productType": "side_table",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same teak and ceramic"
+    },
+    {
+      "productId": "4a70dc3b-0174-443c-aadf-bdccdcb8b83a",
+      "productType": "sofa",
+      "before": 3,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 3,
+      "reason": "Same green tones and organic modern style"
+    },
+    {
+      "productId": "e581eae1-0853-48ce-a447-65ad18b5e665",
+      "productType": "sofa",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same curved lines and modular form"
+    },
+    {
+      "productId": "757d7257-4cdc-41e4-8eab-100b8138f0c0",
+      "productType": "table_lamp",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 1,
+      "reason": "Same brass and cream tones"
+    },
+    {
+      "productId": "2a8f4944-3e5a-4b78-a333-572bccb5f2da",
+      "productType": "table_lamp",
+      "before": 1,
+      "after": 1,
+      "evenAfter": 1,
+      "image": 1,
+      "profile": 2,
+      "reason": "Same linen and ceramic"
+    }
+  ]
+}

@@ -60,7 +60,8 @@ flowchart TD
 | `lib/catalogue/csv.ts` | CSV parser and row checks |
 | `lib/catalogue/upsert.ts` | `upsertProducts`, `embedMissingProducts`, `embedProductBatch`, `copyProductImages`, `copyImagesWhere`, `markDiscontinued`, `productImageSrc` |
 | `lib/catalogue/ingest.ts` | `ingestProducts`, `countPending`, `runIngestBatch`, `finishIngest`, `ingestInline` |
-| `lib/catalogue/looks.ts`, `lib/ai/describe-product.ts` | AI description of each product from its photo |
+| `lib/catalogue/looks.ts`, `lib/ai/describe-product.ts` | AI description of each product from its photo (before the product knowledge migration) |
+| `lib/catalogue/knowledge.ts`, `lib/ai/profile-product.ts`, `lib/catalogue/match.ts` | Full product profiles, picture vectors and the one hybrid matcher. See [product-knowledge.md](product-knowledge.md) |
 | `lib/catalogue/product-types.ts` | The fixed list of product types |
 | `workflows/jobs.ts` | `catalogueUpkeepWorkflow` |
 
@@ -137,7 +138,7 @@ flowchart TD
 
 The product page shows each option with its retail price and, for people with `projects.view_costs`, the trade cost and the margin at retail. Trade cost follows the order in [Pricing Engine](../architecture/pricing-engine.md). `saveVariantPrices` sets retail and trade prices by hand, writes a `price_snapshots` row with source `manual`, and records an audit entry. A trade price entered here is kept when the supplier is next imported.
 
-More Like This (`moreLikeThis`) lists the eight products whose look vectors are closest to this one.
+More Like This (`moreLikeThis`) lists the eight closest products from the matcher (`matchProducts`, see [product-knowledge.md](product-knowledge.md)): picture to picture and by look, blended.
 
 The quick view (`getQuickView`) is a slide over panel with the same facts in brief. Cost and margin are left out of its data entirely for anyone without `projects.view_costs`.
 
