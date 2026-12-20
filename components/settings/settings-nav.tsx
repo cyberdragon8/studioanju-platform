@@ -1,12 +1,12 @@
 "use client";
 
-import { AtSign, Building2, Calculator, FilePenLine, LayoutTemplate, MessageSquareText, Palette, Truck, type LucideIcon } from "lucide-react";
+import { AtSign, Building2, Calculator, FilePenLine, LayoutTemplate, MessageSquareText, Palette, TrendingUp, Truck, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { SectionTabs } from "@/components/section/section-tabs";
 import { settingsSections, type SettingsSectionKey } from "@/lib/settings/sections";
 import { currentByPath } from "@/lib/section/tabs";
 
-const icons: Record<SettingsSectionKey, LucideIcon> = { team: Building2, templates: LayoutTemplate, branding: Palette, proposals: FilePenLine, email: AtSign, suppliers: Truck, accounting: Calculator, assistant: MessageSquareText };
+const icons: Record<SettingsSectionKey, LucideIcon> = { team: Building2, templates: LayoutTemplate, branding: Palette, proposals: FilePenLine, email: AtSign, suppliers: Truck, accounting: Calculator, assistant: MessageSquareText, trends: TrendingUp };
 
 /**
  * The sections of the studio's settings as one tab bar above each settings page. Only the sections this person may
