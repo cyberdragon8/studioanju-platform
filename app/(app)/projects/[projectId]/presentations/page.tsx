@@ -1,6 +1,8 @@
+import { MonitorSmartphone } from "lucide-react";
 import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { smallAction } from "@/components/projects/workspace/ui";
 import { PresentationForm } from "@/components/presentations/builder";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
@@ -56,7 +58,8 @@ export default async function PresentationsPage({ params }: { params: Promise<{ 
             description="People with portal access see every published presentation. They never see costs or margin."
             data-guide="presentations.access"
             action={
-              <Link href={`/projects/${project.id}/portal`} className="text-sm font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+              <Link href={`/projects/${project.id}/portal`} className={smallAction}>
+                <MonitorSmartphone aria-hidden />
                 Manage on Portal
               </Link>
             }

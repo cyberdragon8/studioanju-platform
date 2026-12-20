@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import Link from "next/link";
 import { useWatch, type Control } from "react-hook-form";
 import { realestateSearchUrl } from "@/lib/listings/address";
@@ -11,12 +11,23 @@ import type { ProjectInput } from "@/lib/validation/projects";
  * Find on realestate.com.au: opens realestate.com.au's own search for the site address in a new tab, in the
  * designer's own browser. Nothing is fetched by the studio. Shown under the site address at setup and on The Property.
  */
-export function RealestateLink({ address, className }: { address: string | null | undefined; className?: string }) {
+export function RealestateLink({ address, className, button = false }: { address: string | null | undefined; className?: string; button?: boolean }) {
   const href = realestateSearchUrl(address) ?? "https://www.realestate.com.au/";
   return (
-    <a href={href} target="_blank" rel="noreferrer noopener" className={cn("inline-flex items-center gap-1.5 text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground", className)}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer noopener"
+      className={cn(
+        button
+          ? "inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-foreground px-3.5 text-[13px] font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-10"
+          : "inline-flex items-center gap-1.5 text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground",
+        className,
+      )}
+    >
+      {button ? <Search aria-hidden className="size-3.5" strokeWidth={1.9} /> : null}
       Find on realestate.com.au
-      <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+      <ExternalLink aria-hidden className={cn("size-3.5", button ? "opacity-70" : "text-muted-foreground")} strokeWidth={1.8} />
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );

@@ -1,5 +1,7 @@
+import { Mail } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { quietAction } from "@/components/projects/workspace/ui";
 import { CopyValue } from "@/components/mail/copy-button";
 import { MailWorkspace, type MailParams } from "@/components/mail/mail-workspace";
 import { ProjectCode } from "@/components/mail/project-code";
@@ -91,7 +93,8 @@ export default async function ProjectMailPage({ params, searchParams }: { params
                     </span>
                     <span className="flex items-center gap-4">
                       {t.email ? (
-                        <Link href={compose(`${t.name} <${t.email}>`)} className="text-sm underline underline-offset-4 pointer-coarse:min-h-11 pointer-coarse:inline-flex pointer-coarse:items-center">
+                        <Link href={compose(`${t.name} <${t.email}>`)} className={quietAction}>
+                          <Mail aria-hidden />
                           Email {t.name.split(" ")[0]}
                         </Link>
                       ) : null}

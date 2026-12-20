@@ -1,10 +1,10 @@
-import { FileText, Home, ImageUp, Link2, ScanEye } from "lucide-react";
+import { ArrowRight, FileText, Home, ImageUp, Link2 } from "lucide-react";
 import Link from "next/link";
 import { cache } from "react";
 import { ClipNote, RealestateLink } from "@/components/listings/address-lookup";
 import { FindOnDomain, PropertyPhotoStrip } from "@/components/listings/property-parts";
 import { card } from "@/components/projects/overview";
-import { quiet } from "@/components/projects/workspace/ui";
+import { quiet, smallAction } from "@/components/projects/workspace/ui";
 import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { briefMentionsListing } from "@/lib/listings/brief-mention";
@@ -24,7 +24,6 @@ async function dataFor(ctx: StudioContext, project: Project) {
   return load(ctx.studio.id, project.id, project.siteAddress).catch(() => null);
 }
 
-const link = "text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground";
 const smallLink = "text-[13px] font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground";
 
 function Heading({ id, compact, action }: { id: string; compact: boolean; action?: React.ReactNode }) {
@@ -64,57 +63,30 @@ function PlanTile({ projectId, plan, compact }: { projectId: string; plan: NonNu
   );
 }
 
-/** The three ways to bring the listing in, with the address lookup. */
+const wayButton = "inline-flex h-9 w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-card px-3.5 text-[13px] font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-10";
+
+/**
+ * The ways to bring the listing in, as buttons of equal width stacked in the narrow card: Find on Domain first when
+ * the studio has a Domain key (it searches, then imports once the match is confirmed), Find on realestate.com.au
+ * (a search for the address in a new tab, with the note to use Clip This Listing), then Upload Photos and Plans and
+ * Paste a Domain Link.
+ */
 function EmptyWays({ projectId, data, compact }: { projectId: string; data: PropertyCardData; compact: boolean }) {
   const photos = `/projects/${projectId}/photos`;
-  const ways = [
-    {
-      key: "clip",
-      icon: ScanEye,
-      title: "Clip From realestate.com.au",
-      body: (
-        <>
-          <RealestateLink address={data.address} className={compact ? "text-[13px]" : undefined} />
-          {compact ? null : <ClipNote />}
-        </>
-      ),
-    },
-    {
-      key: "upload",
-      icon: ImageUp,
-      title: "Upload Photos and Plans",
-      body: (
-        <Link href={photos} className={compact ? smallLink : link}>
-          Upload the Files
-        </Link>
-      ),
-    },
-    {
-      key: "domain",
-      icon: Link2,
-      title: "Paste a Domain Link",
-      body: (
-        <>
-          <Link href={photos} className={compact ? smallLink : link}>
-            Paste the Link
-          </Link>
-          {data.domain && data.address ? <FindOnDomain projectId={projectId} compact={compact} /> : null}
-        </>
-      ),
-    },
-  ];
   return (
-    <ul className={cn("grid", compact ? "gap-2.5" : "gap-4 sm:grid-cols-3")} data-guide="property.ways">
-      {ways.map((w) => (
-        <li key={w.key} className={cn("flex min-w-0 gap-2.5", !compact && "rounded-xl bg-background/60 p-3 ring-1 ring-foreground/[0.06]")}>
-          <w.icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
-          <div className="grid min-w-0 content-start gap-1">
-            <p className={cn("font-medium leading-snug", compact ? "text-[13px]" : "text-sm")}>{w.title}</p>
-            {w.body}
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div className={cn("grid gap-2", compact ? "" : "max-w-sm")} data-guide="property.ways">
+      {data.domain && data.address ? <FindOnDomain projectId={projectId} compact={compact} /> : null}
+      <RealestateLink address={data.address} button className="w-full" />
+      <ClipNote className="-mt-0.5 mb-1" />
+      <Link href={photos} className={wayButton}>
+        <ImageUp aria-hidden className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+        Upload Photos and Plans
+      </Link>
+      <Link href={photos} className={wayButton}>
+        <Link2 aria-hidden className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+        Paste a Domain Link
+      </Link>
+    </div>
   );
 }
 
@@ -127,8 +99,9 @@ export async function ThePropertyCard({ ctx, project, compact = false }: { ctx: 
   if (!data) return null;
   const headingId = compact ? "property-rail-heading" : "the-property-heading";
   const seeAll = (
-    <Link href={`/projects/${project.id}/photos`} className={cn(compact ? smallLink : link, "whitespace-nowrap")}>
-      See All Site Photos
+    <Link href={`/projects/${project.id}/photos`} className={smallAction}>
+      <ArrowRight aria-hidden />
+      All Site Photos
     </Link>
   );
 
@@ -190,11 +163,13 @@ export async function BriefListingPrompt({ ctx, project }: { ctx: StudioContext;
   return (
     <p role="note" data-guide="brief.listing-prompt" className="rise mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-card px-4 py-2.5 text-sm ring-1 ring-foreground/[0.08]">
       <span className="text-muted-foreground">The brief mentions a listing.</span>
-      <a href="#the-property" className={link}>
+      <a href="#the-property" className={smallAction}>
+        <ImageUp aria-hidden />
         Import the Listing Photos
       </a>
       <RealestateLink address={data.address} />
-      <Link href={`/projects/${project.id}/photos`} className={link}>
+      <Link href={`/projects/${project.id}/photos`} className={smallAction}>
+        <Link2 aria-hidden />
         Upload or Paste a Link
       </Link>
     </p>

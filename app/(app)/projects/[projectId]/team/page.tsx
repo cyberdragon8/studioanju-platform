@@ -1,9 +1,10 @@
+import { ArrowRight } from "lucide-react";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
 import { SectionHeader } from "@/components/shell/page-header";
-import { emptyLine, quiet, textAction } from "@/components/projects/workspace/ui";
+import { emptyLine, quiet, smallAction, textAction } from "@/components/projects/workspace/ui";
 import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { db } from "@/lib/db";
 import { projectTasks, users } from "@/lib/db/schema";
@@ -40,7 +41,8 @@ export default async function TeamPage({ params }: { params: Promise<{ projectId
         <Panel
           title="People With Tasks"
           action={
-            <Link href={`${base}/tasks`} className={textAction}>
+            <Link href={`${base}/tasks`} className={smallAction}>
+              <ArrowRight aria-hidden />
               Open Tasks
             </Link>
           }

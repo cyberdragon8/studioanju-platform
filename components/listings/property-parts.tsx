@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -54,7 +55,7 @@ export function PropertyPhotoStrip({ photos, compact = false }: { photos: { id: 
  * Find on Domain: looks for the site address through Domain's official search, shows the best match to confirm,
  * then sends it to the listing picker on Site Photos. Only shown when the studio has a Domain API key.
  */
-export function FindOnDomain({ projectId, compact = false }: { projectId: string; compact?: boolean }) {
+export function FindOnDomain({ projectId, compact = false, className }: { projectId: string; compact?: boolean; className?: string }) {
   const router = useRouter();
   const [state, setState] = useState<{ kind: "idle" } | { kind: "busy" } | { kind: "none" } | { kind: "error"; message: string } | { kind: "match"; match: DomainMatch } | { kind: "importing"; match: DomainMatch }>({ kind: "idle" });
 
@@ -102,8 +103,9 @@ export function FindOnDomain({ projectId, compact = false }: { projectId: string
   }
 
   return (
-    <div className="grid gap-1">
-      <button type="button" onClick={find} disabled={state.kind === "busy"} className="self-start text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-60">
+    <div className={cn("grid gap-1", className)}>
+      <button type="button" onClick={find} disabled={state.kind === "busy"} className="inline-flex h-9 w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-foreground px-3.5 text-[13px] font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60 pointer-coarse:h-10">
+        <Search aria-hidden className="size-3.5" strokeWidth={1.9} />
         {state.kind === "busy" ? "Searching Domain" : "Find on Domain"}
       </button>
       {state.kind === "none" ? <p className={quiet}>No Domain listing matched this address. Try realestate.com.au, or upload the photos.</p> : null}

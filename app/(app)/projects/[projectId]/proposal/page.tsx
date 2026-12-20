@@ -1,5 +1,7 @@
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { smallAction } from "@/components/projects/workspace/ui";
 import { StartProposal } from "@/components/leads/lead-actions";
 import { DocumentView } from "@/components/signatures/document-view";
 import { SectionHeader } from "@/components/shell/page-header";
@@ -60,7 +62,8 @@ export default async function ProposalPage({ params }: { params: Promise<{ proje
                 <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
                   <Pill tone={row.tone}>{row.label}</Pill>
                   {row.feeExGstCents ? <span className="min-w-28 text-right text-sm tabular-nums">{formatMoney(row.feeExGstCents)} + GST</span> : null}
-                  <Link href={row.href} className="text-sm font-medium underline underline-offset-4">
+                  <Link href={row.href} className={smallAction}>
+                    <ArrowRight aria-hidden />
                     Open
                   </Link>
                 </span>
