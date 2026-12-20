@@ -21,7 +21,19 @@ export const secondAction = "inline-flex h-9 items-center rounded-md px-4 text-s
 /** A row action shown as an icon. Give it a title (the tooltip) and an aria-label. */
 export const iconAction = "flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-11";
 export const iconActionDanger = "flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-11";
-/** A row action shown as words. */
+/**
+ * A small outlined button, 32px high, with an icon before the words. The one look for a card or panel header action
+ * (Open Brief, Show All, See Room Progress) and for a short action inside a tile or card. Keep the label short.
+ */
+export const smallAction =
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-card px-3 text-[13px] font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground pointer-coarse:h-10";
+/** The same size with no outline, for an action on a row that sits among other rows (an activity link, a Set). */
+export const quietAction =
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[13px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground pointer-coarse:h-10";
+/** The same size, filled, for the one main action in a small card. */
+export const smallPrimary =
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-foreground px-3 text-[13px] font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60 [&_svg]:size-3.5 [&_svg]:shrink-0 pointer-coarse:h-10";
+/** Words that go somewhere, only inside a sentence. An action on its own is a smallAction or quietAction button. */
 export const textAction = "text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground";
 /** A small picture at the start of a row. */
 export const rowThumb = "size-12 shrink-0 rounded-lg bg-muted object-cover ring-1 ring-foreground/10";

@@ -1,10 +1,12 @@
-import { Activity, ArrowRight, CalendarClock, Check, ChevronRight, Images, ListChecks, Mail, PlayCircle, Presentation, Receipt, Ruler, ShoppingCart, Sofa, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, CalendarClock, Camera, Check, ChevronRight, Images, ListChecks, Mail, Pencil, PlayCircle, Plus, Presentation, Receipt, Ruler, ShoppingCart, Sofa, Truck, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { type OverviewStep, type Phase, type WaitingRow } from "@/lib/projects/overview";
+import { formatMoney } from "@/lib/pricing/money";
 import type { RoomJourney } from "@/lib/projects/room-journey";
 import { cn } from "@/lib/utils";
 import { StageSteps } from "./stage-steps";
+import { quietAction, smallAction } from "./workspace/ui";
 
 // The parts of a project's front page, read top to bottom: stage and key numbers, what to do next, setup, then the
 // rooms, the brief and the activity, with a slim rail of the weekly summary, team, dates and links beside them.
@@ -32,7 +34,10 @@ export function OverviewBlock({ title, icon: Icon, action, children, className, 
   );
 }
 
-/** The six steps of a project, with the current one filled and earlier ones ticked. Click a step to move the project there. */
+/**
+ * The six steps of a project under the name Project Stage, with the current one filled and earlier ones ticked.
+ * Change at the right end, or a click on a step, moves the project there after a quick check.
+ */
 export function StageBar({ phase, projectId }: { phase: Phase; projectId: string }) {
   return (
     <section aria-label="Project stage" data-guide="project.stage-bar" className="rise">
@@ -156,52 +161,77 @@ export function WaitingPanel({ rows }: { rows: WaitingRow[] }) {
   );
 }
 
-export type RoomGlance = { total: number; steps: { label: string; done: number }[]; next: RoomJourney | null };
+export type RoomCard = { journey: RoomJourney; spend: { selectedCents: number; budgetCents: number } | null };
+export type RoomGlance = { total: number; rooms: RoomCard[] };
+
+// A picture for each room step's button.
+const roomStepIcons: Record<string, LucideIcon> = { inspiration: Images, schemes: Sofa, choose: ListChecks, render: Camera };
 
 /**
- * A compact summary of the rooms: how many have reached each step, and the next room to work on. Each room's steps
- * are on Room Progress and its spend is on Budget, so this only points the way.
+ * One card for each room: its name, its four steps as short bars with their names under them, its spend against its
+ * budget, and one small button for its next step pinned to the bottom, so cards in a row line up.
  */
-export function RoomsGlance({ rooms, roomsHref, progressHref }: { rooms: RoomGlance; roomsHref: string; progressHref: string }) {
+export function RoomsGlance({ rooms, roomsHref }: { rooms: RoomGlance; roomsHref: string }) {
   if (!rooms.total) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No rooms yet.{" "}
-        <Link href={roomsHref} className="font-medium text-foreground underline underline-offset-4">
+      <div className={cn(card, "flex flex-wrap items-center justify-between gap-3 p-4")}>
+        <p className="text-sm text-muted-foreground">No rooms yet.</p>
+        <Link href={roomsHref} className={smallAction}>
+          <Plus aria-hidden />
           Add Rooms
         </Link>
-      </p>
+      </div>
     );
   }
   return (
-    <div className={cn(card, "grid gap-3 p-4")} data-guide="overview.rooms">
-      <dl aria-label="Rooms at a glance" className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
-        {rooms.steps.map((s) => (
-          <div key={s.label} className="min-w-0">
-            <dt className="truncate text-[12.5px] text-muted-foreground">{s.label}</dt>
-            <dd className="text-[15px] font-semibold tabular-nums">
-              {s.done} of {rooms.total}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[13px]">
-        {rooms.next?.next ? (
-          <Link href={rooms.next.next.href} className="inline-flex items-center gap-1 font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
-            {rooms.next.roomName}: {rooms.next.next.action}
-            <ChevronRight aria-hidden className="size-3.5" strokeWidth={1.8} />
-          </Link>
-        ) : (
-          <span className="inline-flex items-center gap-1 font-medium text-sage">
-            <Check aria-hidden className="size-3.5" strokeWidth={2.4} />
-            Every Room Is Up to Date
-          </span>
-        )}
-        <Link href={progressHref} className="font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
-          See Room Progress
-        </Link>
-      </div>
-    </div>
+    <ul aria-label="Rooms at a glance" data-guide="overview.rooms" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))]">
+      {rooms.rooms.map(({ journey, spend }) => {
+        const next = journey.next;
+        const NextIcon = next ? roomStepIcons[next.key] ?? ArrowRight : Check;
+        const over = spend ? spend.selectedCents > spend.budgetCents : false;
+        const share = spend && spend.budgetCents > 0 ? Math.min(100, Math.round((spend.selectedCents / spend.budgetCents) * 100)) : over ? 100 : 0;
+        return (
+          <li key={journey.roomId} className={cn(card, "flex min-w-0 flex-col gap-3 p-4")}>
+            <p className="text-[15px] font-semibold leading-snug">{journey.roomName}</p>
+            <ol aria-label={`Steps for the ${journey.roomName}`} className="grid grid-cols-4 gap-1.5">
+              {journey.steps.map((st) => (
+                <li key={st.key} className="grid min-w-0 gap-1">
+                  <span aria-hidden className={cn("block h-1.5 rounded-full", st.done ? "bg-sage" : next?.key === st.key ? "bg-foreground/35" : "bg-muted")} />
+                  <span className={cn("text-[11px] leading-tight", st.done ? "text-foreground" : "text-muted-foreground")}>
+                    {st.label}
+                    <span className="sr-only">{st.done ? ", done" : ", still to do"}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {spend ? (
+              <div className="grid gap-1">
+                <p className={cn("text-[13px]", over ? "font-medium text-destructive" : "text-muted-foreground")}>
+                  <span className={over ? undefined : "font-medium text-foreground"}>{formatMoney(spend.selectedCents)}</span> of {formatMoney(spend.budgetCents)}
+                </p>
+                <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-muted">
+                  <span className={cn("block h-full rounded-full", over ? "bg-destructive" : "bg-foreground")} style={{ width: `${share}%` }} />
+                </span>
+              </div>
+            ) : null}
+            <div className="mt-auto pt-1">
+              {next ? (
+                <Link href={next.href} className={smallAction}>
+                  <NextIcon aria-hidden />
+                  {next.short}
+                  <span className="sr-only">{` for the ${journey.roomName}`}</span>
+                </Link>
+              ) : (
+                <span className="inline-flex h-8 items-center gap-1.5 text-[13px] font-medium text-sage">
+                  <NextIcon aria-hidden className="size-3.5" strokeWidth={2.4} />
+                  All Done
+                </span>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -221,31 +251,36 @@ export function RailCard({ title, icon: Icon, action, children, id }: { title: s
   );
 }
 
-/** Label and value rows for the rail, such as Key Dates. A value left out shows Not Set with a link to set it. */
-export function RailFacts({ rows }: { rows: { label: string; value: string | null; setHref?: string; note?: string }[] }) {
+/**
+ * Label and value rows for the rail, such as Key Dates. A value left out shows a small outlined button to set it,
+ * such as Set Date; a value that is set has a small pencil button to change it.
+ */
+export function RailFacts({ rows }: { rows: { label: string; value: string | null; setHref?: string; setLabel?: string; note?: string }[] }) {
   return (
-    <dl className="grid gap-2 text-sm">
+    <dl className="grid gap-1.5 text-sm">
       {rows.map((r) => (
-        <div key={r.label} className="flex items-baseline justify-between gap-3">
+        <div key={r.label} className="flex min-h-8 items-center justify-between gap-3">
           <dt className="text-muted-foreground">{r.label}</dt>
-          <dd className="min-w-0 text-right">
+          <dd className="flex min-w-0 items-center justify-end gap-1 text-right">
             {r.value ? (
               <>
-                <span className="font-medium">{r.value}</span>
-                {r.note ? <span className="block text-[12px] text-muted-foreground">{r.note}</span> : null}
-              </>
-            ) : (
-              <span className="text-muted-foreground">
-                Not Set
+                <span className="min-w-0">
+                  <span className="font-medium">{r.value}</span>
+                  {r.note ? <span className="block text-[12px] text-muted-foreground">{r.note}</span> : null}
+                </span>
                 {r.setHref ? (
-                  <>
-                    {" "}
-                    <Link href={r.setHref} className="font-medium text-foreground underline underline-offset-4">
-                      Set
-                    </Link>
-                  </>
+                  <Link href={r.setHref} title={`Change ${r.label}`} aria-label={`Change ${r.label}`} className={cn(quietAction, "-mr-1.5 w-8 px-0")}>
+                    <Pencil aria-hidden />
+                  </Link>
                 ) : null}
-              </span>
+              </>
+            ) : r.setHref ? (
+              <Link href={r.setHref} className={smallAction} aria-label={`${r.setLabel ?? "Set"}: ${r.label}`}>
+                <Plus aria-hidden />
+                {r.setLabel ?? "Set"}
+              </Link>
+            ) : (
+              <span className="text-muted-foreground">Not Set</span>
             )}
           </dd>
         </div>

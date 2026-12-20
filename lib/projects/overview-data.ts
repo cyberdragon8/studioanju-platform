@@ -101,5 +101,15 @@ export async function loadOverview(studioId: string, userId: string, project: Pr
       .filter((e) => e.kind === "install" && e.status !== "cancelled")
       .map((e) => e.eventDate)
       .sort()[0] ?? null;
-  return { facts, waiting, flow, today, deliveries, installDate };
+  // Each room's own budget, for the room cards on the Overview.
+  const roomBudgets: Record<string, number | null> = Object.fromEntries(roomRows.map((r) => [r.id, r.budgetCents]));
+  return { facts, waiting, flow, today, deliveries, installDate, roomBudgets };
 }
+
+/**
+ * loadOverview once per request, by plain values, so the Overview page and the menu's second row (the @menurow slot)
+ * share one read.
+ */
+export const loadOverviewOnce = cache((studioId: string, userId: string, projectId: string, stage: string, budgetCents: number | null, canSeeCosts: boolean, unreadMessages: number) =>
+  loadOverview(studioId, userId, { id: projectId, stage, budgetCents }, { canSeeCosts, unreadMessages }),
+);

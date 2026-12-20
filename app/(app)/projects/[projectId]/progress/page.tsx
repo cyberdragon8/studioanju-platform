@@ -2,7 +2,7 @@ import { ArrowRight, Check, LayoutTemplate } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RoomJourneyStrip } from "@/components/projects/room-journey";
-import { secondAction, textAction } from "@/components/projects/workspace/ui";
+import { secondAction, smallAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import { EmptyState, Panel, Stat, StatGrid } from "@/components/ui/panel";
 import { loadProject } from "@/lib/projects/load";
@@ -71,17 +71,17 @@ export default async function ProgressPage({ params, searchParams }: { params: P
               <ul aria-label="Room progress" className="divide-y divide-border/70">
                 {shown.map(({ room, journey }) => {
                   return (
-                    <li key={room.id} className="grid gap-x-6 gap-y-3 px-6 py-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_9rem] lg:items-center">
+                    <li key={room.id} className="grid gap-x-6 gap-y-3 px-6 py-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_11rem] lg:items-center">
                       <RoomJourneyStrip journey={journey} />
                       <div className="lg:justify-self-end">
                         {journey.next ? (
-                          <Link href={journey.next.href} data-guide="progress.do-next" className={cn(secondAction, "gap-1.5")}>
-                            Do Next
-                            <ArrowRight aria-hidden className="size-3.5" strokeWidth={1.8} />
-                            <span className="sr-only">{`: ${journey.next.action}`}</span>
+                          <Link href={journey.next.href} data-guide="progress.do-next" className={smallAction}>
+                            <ArrowRight aria-hidden />
+                            {journey.next.short}
+                            <span className="sr-only">{` for the ${journey.roomName}`}</span>
                           </Link>
                         ) : (
-                          <span className="inline-flex h-9 items-center gap-1.5 text-sm font-medium text-sage">
+                          <span className="inline-flex h-8 items-center gap-1.5 text-sm font-medium text-sage">
                             <Check aria-hidden className="size-4" strokeWidth={2.4} />
                             All Done
                           </span>
@@ -94,7 +94,7 @@ export default async function ProgressPage({ params, searchParams }: { params: P
             ) : (
               <p className="px-6 py-6 text-sm text-muted-foreground sm:px-8">
                 No rooms here.{" "}
-                <Link href={base} scroll={false} className={textAction}>
+                <Link href={base} scroll={false} className={cn(smallAction, "ml-2")}>
                   Show All Rooms
                 </Link>
               </p>

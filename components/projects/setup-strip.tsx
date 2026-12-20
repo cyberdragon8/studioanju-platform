@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleDashed, FileText, Images, Info, LayoutTemplate, ListChecks, Receipt, Ruler, UserCheck, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, CircleDashed, FileText, Images, Info, LayoutTemplate, ListChecks, Receipt, Ruler, UserCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -48,7 +48,7 @@ export function SetupStrip({ projectId, items, done }: { projectId: string; item
           <Check aria-hidden className="size-4" strokeWidth={2.4} />
           Setup done
         </span>{" "}
-        <button type="button" onClick={() => setOpen(true)} className="cursor-pointer font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+        <button type="button" onClick={() => setOpen(true)} className="ml-2 inline-flex h-8 cursor-pointer items-center rounded-md bg-card px-3 text-[13px] font-medium ring-1 ring-inset ring-foreground/15 hover:bg-muted">
           Show Setup
         </button>
       </p>
@@ -84,12 +84,13 @@ export function SetupStrip({ projectId, items, done }: { projectId: string; item
           {busy ? "Hiding" : "Hide"}
         </button>
       </div>
-      <ul aria-label="Setup checklist" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      {/* Tiles are never under 11rem and never more than three across, so six go 3 by 2, then 2 by 3, and nothing is cut off. */}
+      <ul aria-label="Setup checklist" className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(max(11rem,calc((100%_-_1rem)/3)),1fr))]">
         {items.map((item) => {
           const Icon = icons[item.key] ?? CircleDashed;
           const name = short[item.key] ?? item.label;
           return (
-            <li key={item.key} className={cn("flex min-h-16 min-w-0 items-center gap-3 rounded-xl px-3 py-2.5", item.done ? "bg-sage/10" : "bg-background/60 ring-1 ring-inset ring-border")}>
+            <li key={item.key} className={cn("flex min-h-[4.5rem] min-w-0 items-center gap-3 rounded-xl px-3 py-2.5", item.done ? "bg-sage/10" : "bg-background/60 ring-1 ring-inset ring-border")}>
               <span aria-hidden className={cn("relative flex size-9 shrink-0 items-center justify-center rounded-lg", item.done ? "bg-sage/15 text-sage" : "bg-muted text-muted-foreground")}>
                 <Icon className="size-4" strokeWidth={1.7} />
                 {item.done ? (
@@ -98,9 +99,9 @@ export function SetupStrip({ projectId, items, done }: { projectId: string; item
                   </span>
                 ) : null}
               </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
                 <span className="flex items-center gap-1 text-[13.5px] font-medium leading-tight">
-                  <span aria-hidden className="truncate">{name}</span>
+                  <span aria-hidden className="whitespace-nowrap">{name}</span>
                   <span className="sr-only">
                     {item.label}
                     {item.done ? ", done" : ", not done yet"}
@@ -115,10 +116,11 @@ export function SetupStrip({ projectId, items, done }: { projectId: string; item
                   ) : null}
                 </span>
                 {item.done ? (
-                  <span className="text-[12.5px] font-medium text-sage">Done</span>
+                  <span className="inline-flex h-7 items-center text-[12.5px] font-medium text-sage">Done</span>
                 ) : (
-                  <Link href={item.href} aria-label={item.action} className="truncate text-[12.5px] font-medium text-foreground/80 underline decoration-foreground/25 underline-offset-4 hover:text-foreground hover:decoration-foreground">
+                  <Link href={item.href} aria-label={item.action} className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md bg-card px-2.5 text-[12.5px] font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-9">
                     {verb[item.key] ?? item.action}
+                    <ArrowRight aria-hidden className="size-3 text-muted-foreground" strokeWidth={2} />
                   </Link>
                 )}
               </span>

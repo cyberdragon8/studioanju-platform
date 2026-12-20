@@ -1,4 +1,6 @@
+import { CalendarRange, ShoppingCart } from "lucide-react";
 import Link from "next/link";
+import { smallAction } from "@/components/projects/workspace/ui";
 import { formatDate } from "@/lib/format";
 import { projectPlanning } from "@/lib/planning/server";
 import { accentText } from "@/lib/ui/accents";
@@ -44,12 +46,14 @@ export async function PlanningStatus({ studioId, projectId, className }: { studi
           </ol>
         </div>
       ) : null}
-      <p className="flex flex-wrap gap-x-5 text-sm">
-        <Link href={`${base}/timeline`} className="inline-flex min-h-11 items-center underline underline-offset-4 pointer-fine:min-h-0">
-          Open the Timeline
+      <p className="flex flex-wrap gap-2">
+        <Link href={`${base}/timeline`} className={smallAction}>
+          <CalendarRange aria-hidden />
+          Open Timeline
         </Link>
         {plan.orderBys.length ? (
-          <Link href={`${base}/orders#order-by`} className="inline-flex min-h-11 items-center underline underline-offset-4 pointer-fine:min-h-0">
+          <Link href={`${base}/orders#order-by`} className={smallAction}>
+            <ShoppingCart aria-hidden />
             Order By Dates
           </Link>
         ) : null}
