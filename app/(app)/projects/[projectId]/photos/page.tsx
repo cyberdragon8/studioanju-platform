@@ -4,6 +4,7 @@ import { SitePhotoCard } from "@/components/listings/site-photo-card";
 import { SectionHeader } from "@/components/shell/page-header";
 import { emptyLine, quiet } from "@/components/projects/workspace/ui";
 import { EmptyState, Panel } from "@/components/ui/panel";
+import { domainApiEnabled } from "@/lib/listings/domain-api";
 import { listingsReady } from "@/lib/listings/ready";
 import { listListings, listSitePhotos } from "@/lib/listings/store";
 import { listingFacts } from "@/lib/listings/tags";
@@ -47,7 +48,7 @@ export default async function SitePhotosPage({ params, searchParams }: { params:
     <>
       {header}
       <Panel title={staged ? "Sort the Listing" : "Import a Property Listing"} className="rise" data-guide="photos.import">
-        <ListingImport key={staged?.id ?? "new"} projectId={project.id} rooms={roomList} staged={staged} />
+        <ListingImport key={staged?.id ?? "new"} projectId={project.id} rooms={roomList} staged={staged} domain={domainApiEnabled()} />
       </Panel>
 
       <section aria-label="Site photos" data-guide="photos.grid" className="rise mt-8">

@@ -6,6 +6,7 @@ import { textAction } from "@/components/projects/workspace/ui";
 import { Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listPlans } from "@/lib/plans/queries";
+import { domainApiEnabled } from "@/lib/listings/domain-api";
 import { listingsReady } from "@/lib/listings/ready";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
@@ -72,7 +73,7 @@ export default async function PlansPage({ params }: { params: Promise<{ projectI
         </Panel>
       ) : null}
       <Panel data-guide="plans.new" title="Add a Floor Plan" className={plans.length ? undefined : "rise"}>
-        <NewPlan projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} listings={ready} />
+        <NewPlan projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} listings={ready} domain={domainApiEnabled()} />
       </Panel>
     </>
   );

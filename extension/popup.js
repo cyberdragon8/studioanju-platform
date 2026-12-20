@@ -1,6 +1,7 @@
-import { api, ApiError, clearSettings, loadSettings, saveSettings } from "./lib/api.js";
-import { collectPage } from "./lib/collect.js";
+import { api, ApiError, clearSettings, loadSettings, saveSettings, sendFile } from "./lib/api.js";
+import { collectListing, collectPage } from "./lib/collect.js";
 import { applyNote, buildClipRequest, extractProduct, MAX_IMAGES, normaliseBaseUrl, NOTE_FIELDS, pageKey } from "./lib/extract.js";
+import { buildListingRequest, extractListing, isListingPage, LISTING_SITES, listingFactsLine, MAX_LISTING_FILES } from "./lib/listing.js";
 
 // The Web Clipper's panel. It opens when the designer clicks the toolbar button on a product page, shows
 // what it found on that page, and sends what the designer approves to Studio Anju. Nothing is read from a
@@ -74,16 +75,16 @@ function connectView(message, previous = {}) {
     el("div", { class: "actions" }, button),
   );
 
-  show(el("h1", {}, "Connect to Your Studio"), el("p", { class: "quiet" }, "The Web Clipper signs in with a personal token. The token can only clip products, and you can revoke it at any time."), form);
+  show(el("h1", {}, "Connect to Your Studio"), el("p", { class: "quiet" }, "The Web Clipper signs in with a personal token. The token can only clip products and property listings, and you can revoke it at any time."), form);
 }
 
 // ----- Reading the page -----
 
-async function readPage() {
+async function readPage(func = collectPage) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return null;
   try {
-    const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: collectPage });
+    const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func });
     return result?.result ? { tabId: tab.id, raw: result.result } : null;
   } catch {
     // Browser pages, the extension store and PDF viewers cannot be read.
@@ -112,6 +113,9 @@ const disconnectLink = () =>
 async function start() {
   const settings = await loadSettings();
   if (!settings) return connectView();
+  // A realestate.com.au or domain.com.au listing is clipped as a listing, into a project's Site Photos.
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.url && isListingPage(tab.url)) return startListing(settings);
   messageView("Reading This Page", "Looking for the product on the page you have open.");
 
   const page = await readPage();
@@ -427,6 +431,181 @@ function formView(state) {
     selectionCard,
     form,
     el("div", { class: "foot" }, el("p", { class: "quiet" }, `${session.user.name}, ${session.studio.name}`), el("div", { class: "actions" }, reread, disconnectLink())),
+  );
+}
+
+// ----- A property listing -----
+
+// Sending is capped below the platform's request size. Larger pictures are made smaller here first.
+const MAX_SEND_BYTES = 3.5 * 1024 * 1024;
+
+async function sessionOrConnect(settings, url) {
+  try {
+    return await api(settings, `/api/clipper/session?url=${encodeURIComponent(url)}`);
+  } catch (problem) {
+    if (problem instanceof ApiError && (problem.status === 401 || problem.status === 403)) {
+      await clearSettings();
+      connectView(problem.message, settings);
+      return null;
+    }
+    messageView("Studio Anju Could Not Be Reached", problem instanceof ApiError ? problem.message : "Try again shortly.", el("button", { class: "button outline", type: "button", onclick: start }, "Try Again"), disconnectLink());
+    return null;
+  }
+}
+
+async function startListing(settings) {
+  messageView("Reading This Listing", "Looking for the photos and floor plans on the listing you have open.");
+  const page = await readPage(collectListing);
+  if (!page) return messageView("This Listing Cannot Be Read", "Reload the listing, then click the Web Clipper again.", disconnectLink());
+  const session = await sessionOrConnect(settings, pageKey(page.raw.url));
+  if (!session) return;
+  if (!session.listings) return messageView("Listings Are Not Switched On Yet", "Site Photos is not switched on for your studio yet, or your role cannot add photos to projects. Ask your studio admin.", disconnectLink());
+  if (!session.projects.length) return messageView("Add a Project First", "A listing is clipped into a project. Add the client's project in Studio Anju, then click the Web Clipper again.", disconnectLink());
+  const listing = extractListing(page.raw);
+  if (!listing.photos.length && !listing.floorPlans.length) return messageView("No Photos Found", "Open the listing's photo gallery once so the photos load, then click the Web Clipper again. You can also upload the photos in Studio Anju.", disconnectLink());
+  listingView(settings, session, listing);
+}
+
+// Fetches one picture in this browser, from the listing the designer is viewing, and makes it small enough to send.
+async function fetchPicture(url) {
+  const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
+  if (!response.ok) throw new Error(`Picture answered ${response.status}`);
+  let blob = await response.blob();
+  const type = (blob.type || "").split(";")[0];
+  if (type === "application/pdf") return blob.size <= MAX_SEND_BYTES ? blob : null;
+  if (!/^image\/(jpeg|png|webp)$/.test(type) || blob.size > MAX_SEND_BYTES) {
+    // Saved again as a JPEG no more than 2,400 pixels on the long side. This also turns AVIF into JPEG.
+    const bitmap = await createImageBitmap(blob);
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.86 });
+  }
+  return blob.size <= MAX_SEND_BYTES ? blob : null;
+}
+
+function listingView(settings, session, listing) {
+  const files = [...listing.photos.map((p) => ({ ...p, kind: "photo" })), ...listing.floorPlans.map((p) => ({ ...p, kind: "floor_plan" }))].slice(0, MAX_LISTING_FILES);
+  const chosen = new Set(files.map((f) => f.url));
+  const project = el("select", {}, el("option", { value: "" }, "Choose a Project"), session.projects.map((p) => el("option", { value: p.id }, p.name)));
+  const projectError = el("p", { class: "error", hidden: true, role: "alert" });
+  const count = el("p", { class: "hint" });
+  const list = el("ul", { class: "pictures", "aria-label": "Photos and floor plans found on the listing" });
+  const toggle = el("button", { class: "link", type: "button" });
+  const formError = el("p", { class: "alert", hidden: true, role: "alert" });
+  const send = el("button", { class: "button", type: "submit" });
+
+  const draw = () => {
+    count.textContent = `${chosen.size} of ${files.length} ticked`;
+    toggle.textContent = chosen.size === files.length ? "Select None" : "Select All";
+    send.textContent = chosen.size === 1 ? "Send 1 File to Studio Anju" : `Send ${chosen.size} Files to Studio Anju`;
+    list.replaceChildren(
+      ...files.map((f, i) => {
+        const on = chosen.has(f.url);
+        const box = el("input", {
+          type: "checkbox",
+          checked: on,
+          onchange: () => {
+            if (box.checked) chosen.add(f.url);
+            else chosen.delete(f.url);
+            draw();
+          },
+        });
+        const label = f.kind === "floor_plan" ? "Floor Plan" : on ? "Keep" : "Leave Out";
+        return el("li", {}, el("label", { class: `picture${on ? " on" : ""}` }, el("img", { src: f.url, alt: f.caption || `${f.kind === "floor_plan" ? "Floor plan" : "Photo"} ${i + 1} from the listing`, referrerPolicy: "no-referrer", loading: "lazy" }), el("span", { class: "check" }, box, label)));
+      }),
+    );
+  };
+  toggle.addEventListener("click", () => {
+    if (chosen.size === files.length) chosen.clear();
+    else for (const f of files) chosen.add(f.url);
+    draw();
+  });
+  draw();
+
+  const form = el(
+    "form",
+    {
+      class: "row",
+      noValidate: true,
+      "aria-label": "Listing to clip",
+      onsubmit: async (event) => {
+        event.preventDefault();
+        formError.hidden = true;
+        projectError.hidden = true;
+        if (!project.value) {
+          projectError.textContent = "Choose the project this home belongs to";
+          projectError.hidden = false;
+          return;
+        }
+        if (!chosen.size) {
+          formError.textContent = "Tick at least one photo or floor plan.";
+          formError.hidden = false;
+          return;
+        }
+        // Permission to download from the listing's picture server is asked for now, while the click counts.
+        const granted = await chrome.permissions.request({ origins: LISTING_SITES[listing.site]?.hosts ?? [] }).catch(() => false);
+        if (!granted) {
+          formError.textContent = "The Web Clipper needs permission to download this listing's photos. Try again and choose Allow.";
+          formError.hidden = false;
+          return;
+        }
+        send.disabled = true;
+        const picked = files.filter((f) => chosen.has(f.url));
+        try {
+          const started = await api(settings, "/api/clipper/listing", { method: "POST", body: buildListingRequest(listing, { projectId: project.value, files: picked.length }) });
+          let sent = 0;
+          let skipped = 0;
+          for (const [i, f] of picked.entries()) {
+            send.textContent = `Sending ${i + 1} of ${picked.length}`;
+            try {
+              const blob = await fetchPicture(f.url);
+              if (!blob) {
+                skipped++;
+                continue;
+              }
+              await sendFile(settings, `/api/clipper/listing/${started.listingId}/file?kind=${f.kind}&caption=${encodeURIComponent((f.caption ?? "").slice(0, 200))}`, blob);
+              sent++;
+            } catch (problem) {
+              if (problem instanceof ApiError && problem.status === 401) throw problem;
+              skipped++;
+            }
+          }
+          if (!sent) throw new ApiError(0, "None of the photos could be downloaded from the listing. Upload them in Studio Anju instead.");
+          listingDoneView(settings, started.path, sent, skipped);
+        } catch (problem) {
+          send.disabled = false;
+          draw();
+          if (problem instanceof ApiError && problem.status === 401) {
+            await clearSettings();
+            return connectView(problem.message, settings);
+          }
+          formError.textContent = problem instanceof ApiError ? problem.message : "That did not send. Try again.";
+          formError.hidden = false;
+        }
+      },
+    },
+    el("section", { class: "card" }, field("Project", project), projectError),
+    el("section", { class: "card" }, el("fieldset", {}, el("legend", {}, "Photos and Floor Plans"), el("div", { class: "actions" }, count, toggle), list)),
+    el("p", { class: "quiet" }, "Listing photos are for your design work on this home only. Clients do not see them, and they are not added to presentations."),
+    formError,
+    el("div", { class: "actions" }, send),
+  );
+
+  show(
+    el("h1", {}, "Clip This Listing"),
+    listing.address ? el("p", { class: "notice" }, listing.address, listingFactsLine(listing) ? el("br") : null, listingFactsLine(listing)) : null,
+    el("p", { class: "quiet" }, `Found ${listing.photos.length === 1 ? "1 photo" : `${listing.photos.length} photos`} and ${listing.floorPlans.length === 1 ? "1 floor plan" : `${listing.floorPlans.length} floor plans`} on this listing. They go to the project's Site Photos, where you check each room.`),
+    form,
+    el("div", { class: "foot" }, el("p", { class: "quiet" }, `${session.user.name}, ${session.studio.name}`), el("div", { class: "actions" }, disconnectLink())),
+  );
+}
+
+function listingDoneView(settings, path, sent, skipped) {
+  show(
+    el("h1", {}, "Sent to Studio Anju"),
+    el("p", { class: "quiet" }, `${sent === 1 ? "1 file was" : `${sent} files were`} sent.${skipped ? ` ${skipped === 1 ? "1 could" : `${skipped} could`} not be downloaded.` : ""} Open Studio Anju to check each photo's room, then choose Import.`),
+    el("div", { class: "actions" }, el("a", { class: "button", href: `${settings.baseUrl}${path}`, target: "_blank", rel: "noreferrer" }, "Open in Studio Anju"), el("button", { class: "link", type: "button", onclick: () => window.close() }, "Close")),
   );
 }
 

@@ -21,7 +21,7 @@ import { boardSchema, conceptSchema, linkSchema, type BoardInput, type ConceptIn
 
 type Room = { id: string; name: string };
 type Props = { projectId: string; rooms: Room[]; roomId: string };
-type PanelProps = Props & { listings?: boolean };
+type PanelProps = Props & { listings?: boolean; domain?: boolean };
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string };
 
 const failure = "That did not work. Check your connection and try again.";
@@ -305,7 +305,7 @@ const tabs: MethodTile<Method>[] = [
   { id: "listing", title: "Property Listing", line: "Photos and plans of the client's home for sale.", icon: House },
 ];
 
-export function AddInspiration({ listings, ...props }: PanelProps) {
+export function AddInspiration({ listings, domain, ...props }: PanelProps) {
   const router = useRouter();
   const [tab, setTab] = useState<Method>("link");
   const onDone = () => router.refresh();
@@ -324,6 +324,7 @@ export function AddInspiration({ listings, ...props }: PanelProps) {
           <ListingImport
             projectId={props.projectId}
             rooms={props.rooms}
+            domain={domain}
             start={<p className="text-sm text-muted-foreground">Listing photos are photos of the client&apos;s own home. They go to Site Photos, sorted by room. Tick Use as Inspiration on any the client liked.</p>}
           />
         ) : null}

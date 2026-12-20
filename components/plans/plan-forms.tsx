@@ -32,7 +32,7 @@ const planTiles: MethodTile<PlanMethod>[] = [
   { id: "listing", title: "From a Listing", line: "The floor plan and photos from a property listing.", icon: House },
 ];
 
-export function NewPlan({ projectId, rooms = [], listings = false }: { projectId: string; rooms?: { id: string; name: string }[]; listings?: boolean }) {
+export function NewPlan({ projectId, rooms = [], listings = false, domain = false }: { projectId: string; rooms?: { id: string; name: string }[]; listings?: boolean; domain?: boolean }) {
   const router = useRouter();
   const nameId = useId();
   const fileId = useId();
@@ -100,7 +100,7 @@ export function NewPlan({ projectId, rooms = [], listings = false }: { projectId
       }}
     />
     {mode === "listing" ? (
-      <ListingImport projectId={projectId} rooms={rooms} start={<p className="text-sm text-muted-foreground">Floor plans are read and redrawn here. The photos go to Site Photos, sorted by room.</p>} />
+      <ListingImport projectId={projectId} rooms={rooms} domain={domain} start={<p className="text-sm text-muted-foreground">Floor plans are read and redrawn here. The photos go to Site Photos, sorted by room.</p>} />
     ) : (
     <form
       onSubmit={(e) => {

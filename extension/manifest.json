@@ -2,16 +2,17 @@
   "manifest_version": 3,
   "name": "Studio Anju Web Clipper",
   "short_name": "Studio Anju",
-  "version": "0.1.0",
-  "description": "Save a product from any website into your Studio Anju catalogue, or onto a project item, while you look at it.",
+  "version": "0.2.0",
+  "description": "Clip a product into your Studio Anju catalogue, or a property listing's photos and floor plans into a project, as you browse.",
   "minimum_chrome_version": "116",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "action": {
-    "default_title": "Clip This Product to Studio Anju",
+    "default_title": "Clip to Studio Anju",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" }
   },
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "optional_host_permissions": ["https://*.reastatic.net/*", "https://*.domainstatic.com.au/*", "https://*.domain.com.au/*"],
   "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'" }
 }

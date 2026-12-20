@@ -11,8 +11,9 @@ import { NotAnImageError, removeStoredFile, storeImage } from "@/lib/inspiration
 import { jobs } from "@/lib/jobs/start";
 import { listingsReady } from "@/lib/listings/ready";
 import { roomKindNames, roomKindOf } from "@/lib/listings/rooms";
-import { createListing, getListing, getSitePhoto, listingFileType, listingPrefix, stagedItem } from "@/lib/listings/store";
-import { applySuggestion, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES, planImport } from "@/lib/listings/tags";
+import { DomainApiError, downloadListingFile, domainApiEnabled, fetchDomainListing } from "@/lib/listings/domain-api";
+import { createListing, getListing, getSitePhoto, listingFileType, listingPrefix, NotAListingFileError, stagedItem, storeListingFile } from "@/lib/listings/store";
+import { applySuggestion, domainListingId, listingFacts, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES, planImport } from "@/lib/listings/tags";
 import { startPlanFromFile } from "@/lib/plans/start";
 import { getProject, listRooms } from "@/lib/projects/queries";
 import { readPrivateFile } from "@/lib/storage";
@@ -72,6 +73,48 @@ export async function stageListingUpload(projectId: string, input: unknown) {
   const listingId = await createListing({ studioId: s.ctx.studio.id, projectId, userId: s.ctx.user.id, source: "upload", facts: { address: parsed.data.address }, items });
   await log(s.ctx, "listing.staged", projectId, listingId, { source: "upload", files: items.length });
   return { ok: true as const, listing: { id: listingId, address: parsed.data.address || null, facts: "", items }, skipped };
+}
+
+const linkSchema = z.object({ url: z.string().trim().min(1, "Paste the listing link").max(1000) });
+
+// Fetches a domain.com.au listing through Domain's official listings API and stages its photos and floor plans.
+// Only when the studio has set DOMAIN_API_KEY. realestate.com.au has no such API, so its links are never fetched.
+export async function stageDomainListing(projectId: string, input: unknown) {
+  const parsed = linkSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, fieldErrors: { url: [parsed.error.issues[0]?.message ?? "Paste the listing link"] } };
+  const s = await scope(projectId);
+  if (!s) return (await listingsReady()) ? missing : notReady;
+  if (!domainApiEnabled()) return fail("Domain links are not set up for this studio. Use the Web Clipper while you view the listing, or upload the photos.");
+  const id = domainListingId(parsed.data.url);
+  if (!id) return { ok: false as const, fieldErrors: { url: ["Paste the link of one listing on domain.com.au"] } };
+
+  let found;
+  try {
+    found = await fetchDomainListing(id);
+  } catch (error) {
+    return fail(error instanceof DomainApiError ? error.message : "Domain could not send that listing just now. Try again shortly, or upload the photos.");
+  }
+  if (!found.files.length) return fail("That listing has no photos or floor plans to bring in.");
+
+  const rooms = await roomsOf(s.ctx, projectId);
+  const items: (StagedListingItem | null)[] = new Array(found.files.length).fill(null);
+  const queue = found.files.map((file, i) => ({ file, i }));
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      try {
+        const stored = await storeListingFile(s.ctx.studio.id, projectId, await downloadListingFile(next.file.url));
+        items[next.i] = stagedItem(stored, { caption: next.file.caption, floorPlan: next.file.floorPlan }, rooms);
+      } catch (error) {
+        if (!(error instanceof NotAListingFileError)) console.error("Could not download a Domain listing file", error);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  const kept = items.filter((i): i is StagedListingItem => i !== null);
+  if (!kept.length) return fail("None of that listing's photos could be downloaded. Try again shortly, or upload the photos.");
+  const listingId = await createListing({ studioId: s.ctx.studio.id, projectId, userId: s.ctx.user.id, source: "domain_api", facts: { ...found, url: parsed.data.url }, items: kept });
+  await log(s.ctx, "listing.staged", projectId, listingId, { source: "domain_api", files: kept.length });
+  return { ok: true as const, listing: { id: listingId, address: found.address, facts: listingFacts(found), items: kept }, skipped: found.files.length - kept.length };
 }
 
 // Looks at one staged photo and suggests its tag and room. Each photo is looked at once. The designer confirms.

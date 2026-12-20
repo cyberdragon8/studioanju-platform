@@ -90,6 +90,12 @@ The studio's website posts its enquiry form to `/api/public/enquiry`, and each e
 | `OXYLABS_PASSWORD` | Optional | Proxy account password | `lib/scraping/supplier-fetch.ts` | As above |
 | `OXYLABS_ENDPOINT` | Optional | Proxy address | `lib/scraping/supplier-fetch.ts` | A default set in the code |
 
+## Property Listings
+
+| Variable | Required | What It Does | Used In | Without It |
+|---|---|---|---|---|
+| `DOMAIN_API_KEY` | Optional | API key for Domain's official Developer API (developer.domain.com.au), sent as `X-Api-Key`. A pasted domain.com.au listing link is fetched through `GET /v1/listings/{id}` | `lib/listings/domain-api.ts` | A pasted Domain link points to the Web Clipper or an upload instead. Nothing else changes |
+
 ## Seeding
 
 | Variable | What It Does | Used In |

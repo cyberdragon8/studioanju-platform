@@ -17,10 +17,12 @@ Both listing sites prohibit automated scraping and block bots. The platform neve
 | Path | How |
 |---|---|
 | Upload | The designer drags in the photos and floor plan PDF the agent or client sent |
-| Web Clipper | While the designer views the listing in their own browser, the extension reads the gallery image addresses from the page, fetches the images from the browser and sends them with the address, beds, baths, car spaces and land size (added in the second release) |
-| Domain API | With `DOMAIN_API_KEY` set, a pasted domain.com.au link is fetched through Domain's official listings API (added in the second release) |
+| Web Clipper | While the designer views the listing in their own browser, the extension reads the gallery image addresses from the page, fetches the images from the browser and sends them with the address, beds, baths, car spaces and land size |
+| Domain API | With `DOMAIN_API_KEY` set, a pasted domain.com.au link is fetched through Domain's official listings API (`GET https://api.domain.com.au/v1/listings/{id}` with `X-Api-Key`). Its photos and floor plans are downloaded with `safeFetch`. Without the key the Domain path is hidden |
 
-A pasted realestate.com.au link explains in one line to use the Web Clipper or upload.
+A pasted realestate.com.au link explains in one line to use the Web Clipper or upload. So does a domain.com.au link when there is no API key.
+
+The extension asks for no site access up front. Its `optional_host_permissions` name only the listing picture servers, and the browser asks the designer for them the first time they send a listing. Pictures over 3.5 MB, or in a format other than JPG, PNG or WebP, are saved again as JPEG in the browser before sending. After sending, the extension opens `/projects/[projectId]/photos?listing=` where the picker runs.
 
 ## Entry Points
 
@@ -45,6 +47,11 @@ A pasted realestate.com.au link explains in one line to use the Web Clipper or u
 | `lib/plans/start.ts` | `startPlanFromFile`, shared with the Floor Plans upload |
 | `app/api/listings/[listingId]/file/route.ts` | Serves a staged file to the studio |
 | `app/api/site-photos/[photoId]/image/route.ts` | Serves a site photo to the studio |
+| `extension/lib/listing.js`, `extension/lib/collect.js` (`collectListing`) | The Web Clipper's listing reader: address, facts, gallery photos and floor plans from the page the designer is viewing |
+| `app/api/clipper/listing/route.ts` | Starts a clipped listing (`listing.clip` token action) |
+| `app/api/clipper/listing/[listingId]/file/route.ts` | Takes one photo or floor plan the browser fetched. Up to 4 MB, 60 a listing, open for two hours |
+| `lib/listings/domain.ts`, `lib/listings/domain-api.ts` | Reading Domain's API response, and the call itself |
+| `lib/validation/listings.ts` | The clip request, shared by the API and the tests |
 
 ## Data Touched
 
