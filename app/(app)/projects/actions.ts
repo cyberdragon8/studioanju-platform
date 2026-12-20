@@ -1,7 +1,8 @@
 "use server";
 
 import { reindexSoon } from "@/lib/knowledge/sync";
-import { and, eq, max } from "drizzle-orm";
+import { and, eq, inArray, max } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { z } from "zod";
 import { generateProposal } from "@/lib/ai/generate-proposal";
 import { can } from "@/lib/auth/permissions";
@@ -14,6 +15,7 @@ import { jobs } from "@/lib/jobs/start";
 import { ensureProjectSchedule, syncTargetMilestone } from "@/lib/planning/server";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import { getClient, getDocument, getProject, getProposal, getRoom, listRooms } from "@/lib/projects/queries";
+import { copyName } from "@/lib/projects/rooms-table";
 import { isPhase, stageForPhase } from "@/lib/projects/steps";
 import { signatureLocked } from "@/lib/signatures/queries";
 import { projectPrefix } from "@/lib/storage";
@@ -170,6 +172,7 @@ export async function saveRoom(projectId: string, roomId: string | null, input: 
   }
   await touch(ctx, projectId);
   await log(ctx, roomId ? "room.updated" : "room.created", "project", projectId);
+  refresh();
   return { ok: true as const };
 }
 
@@ -180,7 +183,99 @@ export async function deleteRoom(projectId: string, roomId: string) {
   await db.delete(rooms).where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.projectId, projectId), eq(rooms.id, roomId)));
   await touch(ctx, projectId);
   await log(ctx, "room.deleted", "project", projectId);
+  refresh();
   return { ok: true as const };
+}
+
+const roomIds = z.array(id).min(1, "Choose at least one room").max(200);
+
+/** A copy of a room's details (name, type, size, budget and notes), placed straight after it. */
+export async function duplicateRoom(projectId: string, roomId: string) {
+  reindexSoon({ type: "room", projectId });
+  const ctx = await requirePermission("projects.manage");
+  if (!id.safeParse(projectId).success || !id.safeParse(roomId).success) return gone("room");
+  const list = await listRooms(ctx.studio.id, projectId);
+  const at = list.findIndex((r) => r.id === roomId);
+  if (at < 0) return gone("room");
+  const source = list[at];
+  const name = copyName(source.name);
+  const [copy] = await db
+    .insert(rooms)
+    .values({ studioId: ctx.studio.id, projectId, name, type: source.type, lengthMm: source.lengthMm, widthMm: source.widthMm, heightMm: source.heightMm, budgetCents: source.budgetCents, notes: source.notes, sortOrder: at + 1 })
+    .returning({ id: rooms.id });
+  // Every room gets its place in the list again, with the copy straight after the room it came from.
+  const order = [...list.slice(0, at + 1).map((r) => r.id), copy.id, ...list.slice(at + 1).map((r) => r.id)];
+  await writeRoomOrder(ctx, order);
+  await touch(ctx, projectId);
+  await log(ctx, "room.created", "project", projectId, { duplicateOf: roomId });
+  refresh();
+  return { ok: true as const, roomId: copy.id };
+}
+
+async function writeRoomOrder(ctx: StudioContext, order: string[]) {
+  const updates = order.map((roomId, i) => db.update(rooms).set({ sortOrder: i }).where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.id, roomId))));
+  if (updates.length) await db.batch(updates as [(typeof updates)[number], ...typeof updates]);
+}
+
+/** Moves a room one place up or down the list. The order is used everywhere rooms are listed. */
+export async function moveRoom(projectId: string, roomId: string, direction: unknown) {
+  reindexSoon({ type: "room", projectId });
+  const ctx = await requirePermission("projects.manage");
+  if (!id.safeParse(projectId).success || !id.safeParse(roomId).success) return gone("room");
+  if (direction !== "up" && direction !== "down") return { ok: false as const, formError: "Choose up or down." };
+  const ids = (await listRooms(ctx.studio.id, projectId)).map((r) => r.id);
+  const at = ids.indexOf(roomId);
+  if (at < 0) return gone("room");
+  const to = direction === "up" ? at - 1 : at + 1;
+  if (to < 0 || to >= ids.length) return { ok: true as const };
+  [ids[at], ids[to]] = [ids[to], ids[at]];
+  await writeRoomOrder(ctx, ids);
+  await touch(ctx, projectId);
+  await log(ctx, "room.moved", "project", projectId, { roomId, direction });
+  refresh();
+  return { ok: true as const };
+}
+
+const bulkRoomSchema = z
+  .object({ ids: roomIds, type: z.string().trim().max(60, "Keep the type under 60 characters").optional(), budget: roomSchema.shape.budget.optional() })
+  .refine((v) => v.type !== undefined || v.budget !== undefined, "Choose a type or a budget to set");
+
+/** Sets the same type, budget or both on many rooms at once. An empty value clears it. */
+export async function updateRooms(projectId: string, input: unknown) {
+  reindexSoon({ type: "room", projectId });
+  const ctx = await requirePermission("projects.manage");
+  const parsed = bulkRoomSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, formError: parsed.error.issues[0]?.message ?? "Check the values" };
+  if (!id.safeParse(projectId).success || !(await getProject(ctx.studio.id, projectId))) return gone("project");
+  const { ids, type, budget } = parsed.data;
+  const set: Partial<typeof rooms.$inferInsert> = {};
+  if (type !== undefined) set.type = blank(type);
+  if (budget !== undefined) set.budgetCents = parseMoney(budget);
+  const updated = await db
+    .update(rooms)
+    .set(set)
+    .where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.projectId, projectId), inArray(rooms.id, ids)))
+    .returning({ id: rooms.id });
+  await touch(ctx, projectId);
+  await log(ctx, "room.updated", "project", projectId, { rooms: updated.length, bulk: true });
+  refresh();
+  return { ok: true as const, count: updated.length };
+}
+
+/** Removes many rooms at once. */
+export async function deleteRooms(projectId: string, input: unknown) {
+  reindexSoon({ projectId });
+  const ctx = await requirePermission("projects.manage");
+  const parsed = roomIds.safeParse(input);
+  if (!parsed.success || !id.safeParse(projectId).success) return gone("room");
+  const removed = await db
+    .delete(rooms)
+    .where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.projectId, projectId), inArray(rooms.id, parsed.data)))
+    .returning({ id: rooms.id });
+  await touch(ctx, projectId);
+  await log(ctx, "room.deleted", "project", projectId, { rooms: removed.length, bulk: true });
+  refresh();
+  return { ok: true as const, count: removed.length };
 }
 
 // ----- Importing a proposal or specification -----
