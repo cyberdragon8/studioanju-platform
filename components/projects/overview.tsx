@@ -97,44 +97,68 @@ const stepIcons: Record<string, LucideIcon> = {
  */
 export function NextStepPanel({ step, allClear }: { step: OverviewStep | null; allClear?: boolean }) {
   const Icon = (step && stepIcons[step.key]) ?? Check;
+  const options = step?.more?.length ? step.more : null;
   return (
-    <section aria-label="Next step" data-guide="project.next-step" className={cn(card, "rise flex h-full flex-col gap-4 p-5 sm:p-6")}>
+    <section aria-label="Next step" data-guide="project.next-step" className={cn(card, "rise flex h-full flex-col p-5 sm:p-6")}>
       <div className="flex items-start gap-4">
-        <span aria-hidden className={cn("flex size-12 shrink-0 items-center justify-center rounded-xl", step ? "bg-brand/12 text-brand" : "bg-sage/12 text-sage")}>
-          <Icon className="size-6" strokeWidth={1.6} />
+        <span aria-hidden className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", step ? "bg-brand/12 text-brand" : "bg-sage/12 text-sage")}>
+          <Icon className="size-5" strokeWidth={1.7} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-muted-foreground">Next Step</p>
-          <h2 className="mt-0.5 font-sans text-lg font-semibold leading-tight">{step ? step.title : "You Are Up to Date"}</h2>
-          <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{step ? step.text : "Nothing needs doing at this stage right now."}</p>
+          <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Next Step</p>
+          <h2 className="mt-1 text-[1.4rem] leading-tight sm:text-[1.55rem]">{step ? step.title : "You Are Up to Date"}</h2>
+          <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-muted-foreground">{step ? step.text : "Nothing needs doing at this stage right now."}</p>
         </div>
+        {step ? (
+          <Link href={`/learn/${step.learn}`} className={cn(smallAction, "shrink-0 max-sm:hidden")}>
+            <PlayCircle aria-hidden />
+            Show Me How
+          </Link>
+        ) : null}
       </div>
       {step ? (
-        <div className="grid justify-items-start gap-1.5 pl-16">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={step.href} className="inline-flex h-11 items-center gap-2 rounded-lg bg-foreground px-5 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
-              {step.action}
-              <ArrowRight aria-hidden className="size-4" strokeWidth={1.8} />
+        options ? (
+          <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+            <Link href={step.href} className="group flex min-h-[3.75rem] items-center gap-3 rounded-xl bg-foreground px-4 py-2.5 text-background transition-opacity hover:opacity-90">
+              <Pencil aria-hidden className="size-4 shrink-0 opacity-80" strokeWidth={1.8} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-medium leading-5">{step.action}</span>
+                {step.actionHint ? <span className="block truncate text-[12px] leading-4 opacity-70">{step.actionHint}</span> : null}
+              </span>
+              <ArrowRight aria-hidden className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} />
             </Link>
-            {step.more?.map((m) => {
+            {options.map((m) => {
               const MoreIcon = m.icon === "plan" ? Ruler : House;
               return (
-                <Link key={m.href + m.label} href={m.href} className="inline-flex h-11 items-center gap-2 rounded-lg bg-card px-4 text-[14px] font-medium ring-1 ring-foreground/[0.12] transition-colors hover:bg-muted">
-                  <MoreIcon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.8} />
-                  {m.label}
+                <Link key={m.href + m.label} href={m.href} className="group flex min-h-[3.75rem] items-center gap-3 rounded-xl bg-card px-4 py-2.5 ring-1 ring-foreground/[0.1] transition-colors hover:bg-muted/60 hover:ring-foreground/20">
+                  <MoreIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-medium leading-5">{m.label}</span>
+                    <span className="block truncate text-[12px] leading-4 text-muted-foreground">{m.hint}</span>
+                  </span>
+                  <ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} />
                 </Link>
               );
             })}
           </div>
-          <Link href={`/learn/${step.learn}`} className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-fine:min-h-0">
-            <PlayCircle aria-hidden className="size-3.5" strokeWidth={1.8} />
-            Show Me How
-          </Link>
-        </div>
+        ) : (
+          <div className="mt-4 flex flex-wrap items-center gap-2 pl-15">
+            <Link href={step.href} className="inline-flex h-10 items-center gap-2 rounded-lg bg-foreground px-5 text-[14px] font-medium text-background transition-opacity hover:opacity-90">
+              {step.action}
+              <ArrowRight aria-hidden className="size-4" strokeWidth={1.8} />
+            </Link>
+          </div>
+        )
+      ) : null}
+      {step ? (
+        <Link href={`/learn/${step.learn}`} className={cn(smallAction, "mt-3 self-start sm:hidden")}>
+          <PlayCircle aria-hidden />
+          Show Me How
+        </Link>
       ) : null}
       {allClear ? (
-        <p data-guide="project.waiting" className="mt-auto inline-flex items-center gap-1.5 border-t border-border/70 pt-3 text-sm font-medium text-sage">
-          <Check aria-hidden className="size-4" strokeWidth={2.4} />
+        <p data-guide="project.waiting" className="mt-5 inline-flex items-center gap-1.5 border-t border-border/70 pt-3 text-[13px] text-sage">
+          <Check aria-hidden className="size-4" strokeWidth={2.2} />
           Nothing waiting on you
         </p>
       ) : null}
