@@ -1,18 +1,14 @@
 import { ArrowRight, Check, LayoutTemplate } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { budgetUse } from "@/components/projects/budget-bar";
 import { RoomJourneyStrip } from "@/components/projects/room-journey";
 import { secondAction, textAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import { EmptyState, Panel, Stat, StatGrid } from "@/components/ui/panel";
-import { formatMoney } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { asRoomProgressFilter, matchesRoomProgress, roomProgressFilters, summariseRoomProgress } from "@/lib/projects/room-journey";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
-import { projectSchedule } from "@/lib/projects/workspace";
-import { againstBudget } from "@/lib/selection/figures";
 import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -23,18 +19,17 @@ export const metadata: Metadata = { title: "Room Progress" };
 const chip =
   "inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current=page]:bg-foreground aria-[current=page]:text-background aria-[current=page]:ring-foreground pointer-coarse:h-11";
 
-/** Where each room is up to on its four steps, with filters for what is still to do and each room's spend. */
+/** Where each room is up to on its four steps, with filters for what is still to do. */
 export default async function ProgressPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ show?: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const [rooms, schedule, journeys, query] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchedule(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id), searchParams]);
+  const [rooms, journeys, query] = await Promise.all([listRooms(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id), searchParams]);
   const filter = asRoomProgressFilter(query.show);
   const base = `/projects/${project.id}/progress`;
 
-  // Rooms in the order of the Rooms page, each with its steps and its selected spend on the same GST basis as its budget.
-  const spendByRoom = new Map(schedule.rooms.map((r) => [r.id, againstBudget(r.totals.sellCents, project.gstInclusive)]));
+  // Rooms in the order of the Rooms page, each with its steps. Spend against each room's budget is on Budget.
   const rows = rooms.flatMap((r) => {
     const journey = journeys.get(r.id);
-    return journey ? [{ room: r, journey, spend: spendByRoom.get(r.id) ?? 0 }] : [];
+    return journey ? [{ room: r, journey }] : [];
   });
   const summary = summariseRoomProgress(rows.map((r) => r.journey));
   const shown = rows.filter((r) => matchesRoomProgress(r.journey, filter));
@@ -74,29 +69,10 @@ export default async function ProgressPage({ params, searchParams }: { params: P
           <Panel className="rise" flush bodyClassName="border-t-0" data-guide="progress.rooms">
             {shown.length ? (
               <ul aria-label="Room progress" className="divide-y divide-border/70">
-                {shown.map(({ room, journey, spend }) => {
-                  const use = room.budgetCents != null || spend ? budgetUse(spend, room.budgetCents) : null;
+                {shown.map(({ room, journey }) => {
                   return (
-                    <li key={room.id} className="grid gap-x-6 gap-y-3 px-6 py-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_11rem_9rem] lg:items-center">
+                    <li key={room.id} className="grid gap-x-6 gap-y-3 px-6 py-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_9rem] lg:items-center">
                       <RoomJourneyStrip journey={journey} />
-                      <div className="grid gap-1.5" title={use?.text}>
-                        {use ? (
-                          <>
-                            <p className={cn("text-[13px]", use.over ? "font-medium text-destructive" : "text-muted-foreground")}>
-                              {formatMoney(spend)}
-                              {room.budgetCents != null ? ` of ${formatMoney(room.budgetCents)}` : " selected"}
-                              <span className="sr-only">{`. ${use.text}`}</span>
-                            </p>
-                            {use.share != null ? (
-                              <span aria-hidden className="block h-1 w-full overflow-hidden rounded-full bg-muted">
-                                <span className={cn("block h-full rounded-full", use.over ? "bg-destructive" : "bg-foreground/70")} style={{ width: `${use.share}%` }} />
-                              </span>
-                            ) : null}
-                          </>
-                        ) : (
-                          <p className="text-[13px] text-muted-foreground">No budget</p>
-                        )}
-                      </div>
                       <div className="lg:justify-self-end">
                         {journey.next ? (
                           <Link href={journey.next.href} data-guide="progress.do-next" className={cn(secondAction, "gap-1.5")}>

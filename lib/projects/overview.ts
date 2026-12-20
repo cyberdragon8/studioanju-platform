@@ -96,7 +96,7 @@ export function overviewNextStep(f: OverviewFacts): OverviewStep | null {
     f.installBooked ? null : { key: "install", title: "Book the Installation", text: "Everything has arrived. Book a day to place the pieces, and let the client and trades know.", action: "Book Installation", href: `${base}/calendar`, learn: "orders" };
   const invoice = (): OverviewStep | null =>
     f.canSeeCosts && !f.finalInvoiceSent ? { key: "invoice", title: "Send the Final Invoice", text: "The project is handed over. Send the final invoice for the balance.", action: "Open Invoices", href: `${base}/money`, learn: "finance" } : null;
-  const handover = (): OverviewStep => ({ key: "handover", title: "Hand Over the Project", text: "When the pieces are in place and the client is happy, move the project to Handover.", action: "Open Settings", href: `${base}/settings`, learn: "project-setup" });
+  const handover = (): OverviewStep => ({ key: "handover", title: "Hand Over the Project", text: "When the pieces are in place and the client is happy, move the project to Handover on the stage bar, and check the final details.", action: "Open Details", href: `${base}/edit`, learn: "project-setup" });
 
   const first = (...checks: (() => OverviewStep | null)[]) => {
     for (const check of checks) {

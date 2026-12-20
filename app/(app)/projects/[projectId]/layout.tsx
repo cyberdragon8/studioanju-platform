@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
+import Link from "next/link";
 import { NextStepProvider, OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
 import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
 import { HelpIconLink } from "@/components/shell/page-header";
@@ -94,7 +94,10 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
         <ul aria-label="Key facts" className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm min-[480px]:flex min-[480px]:flex-wrap min-[480px]:items-stretch min-[480px]:gap-x-7">
           <li className="col-span-2 flex flex-col justify-between gap-0.5">
             <span className="text-xs text-muted-foreground">Designer</span>
-            <DesignerPicker projectId={project.id} value={project.assignedTo} designers={designers} />
+            {/* The designer in charge is chosen on Team; the header names them and links there. */}
+            <Link href={`${base}/team`} data-guide="project.designer" className="flex h-6 items-center font-medium text-foreground underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground min-[480px]:pointer-coarse:h-11">
+              {designers.find((d) => d.id === project.assignedTo)?.name ?? "Choose on Team"}
+            </Link>
           </li>
           {facts.map((fact) => (
             <li key={fact.label} className="flex flex-col justify-between gap-0.5 min-[480px]:border-l min-[480px]:border-border/70 min-[480px]:pl-7">
