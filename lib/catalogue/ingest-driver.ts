@@ -32,6 +32,9 @@ export const BATCH_SIZE: Record<IngestStage, number> = { rollups: 500, pictures:
  */
 const CURSOR_STAGES: ReadonlySet<IngestStage> = new Set(["rollups", "embeddings", "looks"]);
 
+/** Stages whose failed batch is skipped at once rather than retried. */
+const NO_RETRY_STAGES: ReadonlySet<IngestStage> = new Set(["variants"]);
+
 /** A run never does more than this many batches, whatever is waiting, so a mistake can never run up AI costs. */
 export const MAX_BATCHES = 400;
 
@@ -39,7 +42,26 @@ export const MAX_BATCHES = 400;
 export const MAX_ROUNDS = 3;
 
 export type PendingCounts = Record<IngestStage, number> & { products: number };
-export type BatchResult = { tried: number; done: number; last: string | null };
+/** `failed` marks a batch that gave up: its stage ends for this pass and the next stage runs. */
+export type BatchResult = { tried: number; done: number; last: string | null; failed?: boolean };
+
+/** What a batch that gave up returns instead of throwing, so one stage can never stop the stages after it. */
+export const FAILED_BATCH: BatchResult = { tried: 0, done: 0, last: null, failed: true };
+
+/**
+ * Runs one batch so a failure stays inside its stage. A stage in `noRetry` (or any stage on its last attempt) logs
+ * the error and returns FAILED_BATCH; otherwise the error is thrown so the durable step tries again. Small picture
+ * copies are never retried: they are an extra, and the next run or the nightly safety net picks them up.
+ */
+export async function settleBatch(stage: IngestStage, run: () => Promise<BatchResult>, opts: { lastAttempt: boolean; log?: (message: string, detail: object) => void }): Promise<BatchResult> {
+  try {
+    return await run();
+  } catch (error) {
+    if (!opts.lastAttempt && !NO_RETRY_STAGES.has(stage)) throw error;
+    (opts.log ?? console.error)(`Ingest ${stage} batch failed; moving on to the next stage`, { error: error instanceof Error ? error.message : String(error) });
+    return FAILED_BATCH;
+  }
+}
 export type IngestTotals = Record<IngestStage, number> & { batches: number; rounds: number };
 
 /**
@@ -66,8 +88,8 @@ export type IngestDeps = {
 
 /**
  * Runs the stages in order, one batch at a time, until nothing is left, a pass makes no progress, or the batch
- * limit is reached. A batch that still fails after its retries ends that stage for this pass; the nightly safety
- * net picks the product up again. Always finishes with deps.finish, which drops cached lists.
+ * limit is reached. A batch that still fails after its retries ends that stage for this pass, and the stages after
+ * it still run; the next run or the nightly safety net picks the products up again. Always finishes with deps.finish, which drops cached lists.
  */
 export async function driveIngest(scope: IngestScope, deps: IngestDeps): Promise<IngestTotals> {
   const totals: IngestTotals = { rollups: 0, pictures: 0, variants: 0, embeddings: 0, looks: 0, batches: 0, rounds: 0 };
@@ -88,6 +110,7 @@ export async function driveIngest(scope: IngestScope, deps: IngestDeps): Promise
         }
         totals[stage] += result.done;
         if (result.done > 0) progressed = true;
+        if (result.failed) break;
         if (result.tried < BATCH_SIZE[stage] || result.last === null) break;
         if (CURSOR_STAGES.has(stage)) after = result.last;
       }

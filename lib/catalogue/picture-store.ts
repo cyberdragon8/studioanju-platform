@@ -1,6 +1,6 @@
 import "server-only";
 import { put } from "@vercel/blob";
-import { and, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { productImages, products } from "@/lib/db/schema";
 import { readPrivateFile } from "@/lib/storage";
@@ -69,32 +69,57 @@ async function eachLimited<T>(items: T[], fn: (item: T) => Promise<void>): Promi
   }));
 }
 
+/** Stop starting new pictures after this long, so a batch always ends well inside its step's time limit. */
+const BATCH_BUDGET_MS = 120_000;
+
 /**
- * One batch of the ingest step that makes small copies for pictures already stored: the main picture and the gallery
- * of up to `limit` products that `where` picks. A main picture shared by several products is read once and every
- * product holding it is brought up to date. Every picture tried is stamped, made or not, so the next batch picks new
- * ones without a cursor and a picture that cannot be read waits a week. Returns how many products were tried.
+ * Groups the main pictures of a batch: each stored picture once, with the ids of the batch's products holding it.
+ * Products whose copies were made or tried in the last week are left out. Pure, so the tests can check it.
+ */
+export function groupMainPictures(rows: { id: string; pathname: string | null; thumb: string | null; checked: Date | null }[], nowMs = Date.now()): { pathname: string; ids: string[] }[] {
+  const due = (checked: Date | null) => !checked || nowMs - checked.getTime() > 7 * 24 * 60 * 60 * 1000;
+  const groups = new Map<string, string[]>();
+  for (const r of rows) if (r.pathname && !r.thumb && due(r.checked)) groups.set(r.pathname, [...(groups.get(r.pathname) ?? []), r.id]);
+  return [...groups].map(([pathname, ids]) => ({ pathname, ids }));
+}
+
+/**
+ * One batch of the ingest step that makes resized copies for pictures already stored: the main picture and the
+ * gallery of up to `limit` products that `where` picks. A main picture shared by several products in the batch is
+ * read once. Every row is updated by its own id (never by picture path, which has no index and meant a full scan
+ * of the products table per picture), all in one round trip at the end. A picture whose copies cannot be made is
+ * stamped as checked and tried again after a week, so it never loops. A picture that throws is caught here: this
+ * step never fails because of one bad picture. Returns how many products were tried.
  */
 export async function makeVariantsWhere(studioId: string, where: SQL, limit: number): Promise<number> {
+  const started = Date.now();
   const rows = await db.select({ id: products.id, pathname: products.imageBlobPathname, thumb: products.imageThumbPathname, checked: products.imageVariantsCheckedAt }).from(products).where(where).limit(limit);
   if (!rows.length) return 0;
-  const ids = rows.map((r) => r.id);
-  const now = Date.now();
-  const due = (checked: Date | null) => !checked || now - checked.getTime() > 7 * 24 * 60 * 60 * 1000;
-  const mains = [...new Set(rows.filter((r) => r.pathname && !r.thumb && due(r.checked)).map((r) => r.pathname!))];
+  const mains = groupMainPictures(rows, started);
   const gallery = await db
     .select({ id: productImages.id, pathname: productImages.blobPathname })
     .from(productImages)
-    .where(and(eq(productImages.studioId, studioId), inArray(productImages.productId, ids), galleryMissingVariants));
+    .where(and(eq(productImages.studioId, studioId), inArray(productImages.productId, rows.map((r) => r.id)), galleryMissingVariants));
 
-  await eachLimited(mains, async (pathname) => {
-    const made = await readPrivateFile(pathname).then((bytes) => tryStoreVariants(studioId, bytes)).catch(() => null);
-    // Every product of the studio holding this picture, not only the ones in the batch.
-    await db.update(products).set(productVariantColumns(made, new Date())).where(and(eq(products.studioId, studioId), eq(products.imageBlobPathname, pathname), isNull(products.imageThumbPathname)));
+  const make = async (pathname: string) => {
+    try {
+      return await storeVariants(studioId, await readPrivateFile(pathname));
+    } catch (error) {
+      console.warn("Making picture copies failed; tried again in a week", { pathname, error: error instanceof Error ? error.message : String(error) });
+      return null;
+    }
+  };
+  const updateProducts = (ids: string[], made: StoredVariants | null) => db.update(products).set(productVariantColumns(made, new Date())).where(and(eq(products.studioId, studioId), inArray(products.id, ids)));
+  const updateGallery = (id: string, made: StoredVariants | null) => db.update(productImages).set(galleryVariantColumns(made, new Date())).where(and(eq(productImages.studioId, studioId), eq(productImages.id, id)));
+  const updates: (ReturnType<typeof updateProducts> | ReturnType<typeof updateGallery>)[] = [];
+  const inBudget = () => Date.now() - started < BATCH_BUDGET_MS;
+  // Pictures not started within the budget are left unstamped, so the next batch picks them up.
+  await eachLimited(mains, async ({ pathname, ids }) => {
+    if (inBudget()) updates.push(updateProducts(ids, await make(pathname)));
   });
   await eachLimited(gallery, async (image) => {
-    const made = await readPrivateFile(image.pathname).then((bytes) => tryStoreVariants(studioId, bytes)).catch(() => null);
-    await db.update(productImages).set(galleryVariantColumns(made, new Date())).where(eq(productImages.id, image.id));
+    if (inBudget()) updates.push(updateGallery(image.id, await make(image.pathname)));
   });
+  if (updates.length) await db.batch(updates as [(typeof updates)[number], ...(typeof updates)[number][]]);
   return rows.length;
 }

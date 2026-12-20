@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { BATCH_SIZE, driveIngest, ingestToken, MAX_BATCHES, preparingText, stagesToRun, stillPreparingText, type BatchResult, type IngestStage, type PendingCounts } from "@/lib/catalogue/ingest-driver";
+import { BATCH_SIZE, driveIngest, FAILED_BATCH, settleBatch, ingestToken, MAX_BATCHES, preparingText, stagesToRun, stillPreparingText, type BatchResult, type IngestStage, type PendingCounts } from "@/lib/catalogue/ingest-driver";
 import { batchWhere, missingOutputWhere, scopeWhere } from "@/lib/catalogue/ingest-plan";
 
 const dialect = new PgDialect();
@@ -160,5 +160,43 @@ describe("every way products enter the catalogue queues the ingest pipeline", ()
   it("supplier imports queue it when they finish, and the nightly safety net is scheduled", () => {
     expect(read("workflows/scrape-supplier.ts")).toMatch(/queueIngest\(studioId, \{ supplierId \}\)/);
     expect(read("vercel.ts")).toContain('path: "/api/cron/ingest"');
+  });
+});
+
+describe("one stage failing never stops the others", () => {
+  it("skips a failed small copies batch at once and still runs vectors and looks", async () => {
+    const c = fakeCatalogue({ variants: 50, embeddings: 120, looks: 10 });
+    const batch = c.deps.batch;
+    const deps = { ...c.deps, batch: (stage: IngestStage, after: string | null) => settleBatch(stage, () => (stage === "variants" ? Promise.reject(new Error("Failed query: update products")) : batch(stage, after)), { lastAttempt: false, log: () => {} }) };
+    const totals = await driveIngest({ supplierId: SUPPLIER }, deps);
+    expect(totals).toMatchObject({ variants: 0, embeddings: 120, looks: 10 });
+    expect(c.left).toMatchObject({ embeddings: 0, looks: 0 });
+    expect(c.finished()).toBe(1);
+  });
+
+  it("lets other stages retry until their last attempt, then skips the batch instead of failing the run", async () => {
+    const boom = () => Promise.reject(new Error("AI busy"));
+    await expect(settleBatch("embeddings", boom, { lastAttempt: false, log: () => {} })).rejects.toThrow("AI busy");
+    await expect(settleBatch("embeddings", boom, { lastAttempt: true, log: () => {} })).resolves.toEqual(FAILED_BATCH);
+    await expect(settleBatch("variants", boom, { lastAttempt: false, log: () => {} })).resolves.toEqual(FAILED_BATCH);
+    const ok = { tried: 3, done: 3, last: "x" };
+    await expect(settleBatch("looks", async () => ok, { lastAttempt: true })).resolves.toBe(ok);
+  });
+
+  it("ends a stage for the pass when a batch comes back failed", async () => {
+    const calls: IngestStage[] = [];
+    const left = { products: 1, rollups: 0, pictures: 0, variants: 999, embeddings: 5, looks: 0 };
+    await driveIngest({ supplierId: SUPPLIER }, {
+      pending: async () => left,
+      batch: async (stage) => {
+        calls.push(stage);
+        if (stage === "variants") return FAILED_BATCH;
+        left.embeddings = 0;
+        return { tried: 5, done: 5, last: "id" };
+      },
+      finish: async () => {},
+    });
+    expect(calls.filter((s) => s === "variants").length).toBeLessThanOrEqual(3);
+    expect(calls).toContain("embeddings");
   });
 });
