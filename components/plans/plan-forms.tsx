@@ -10,6 +10,7 @@ import { createBlankPlan, deletePlan, registerPlanUpload, restorePlanVersion, re
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { ListingImport } from "@/components/listings/listing-import";
+import type { ImportLead } from "@/lib/listings/one-click";
 import { MethodTiles, type MethodTile } from "@/components/projects/workspace/method-tiles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +33,7 @@ const planTiles: MethodTile<PlanMethod>[] = [
   { id: "listing", title: "From a Listing", line: "The floor plan and photos from a property listing.", icon: House },
 ];
 
-export function NewPlan({ projectId, rooms = [], listings = false, domain = false }: { projectId: string; rooms?: { id: string; name: string }[]; listings?: boolean; domain?: boolean }) {
+export function NewPlan({ projectId, rooms = [], listings = false, domain = false, lead }: { projectId: string; rooms?: { id: string; name: string }[]; listings?: boolean; domain?: boolean; lead?: ImportLead }) {
   const router = useRouter();
   const nameId = useId();
   const fileId = useId();
@@ -100,7 +101,7 @@ export function NewPlan({ projectId, rooms = [], listings = false, domain = fals
       }}
     />
     {mode === "listing" ? (
-      <ListingImport projectId={projectId} rooms={rooms} domain={domain} start={<p className="text-sm text-muted-foreground">Floor plans are read and redrawn here. The photos go to Site Photos, sorted by room.</p>} />
+      <ListingImport projectId={projectId} rooms={rooms} domain={domain} lead={lead} start={<p className="text-sm text-muted-foreground">Floor plans are read and redrawn here. The photos go to Site Photos, sorted by room.</p>} />
     ) : (
     <form
       onSubmit={(e) => {

@@ -1,7 +1,7 @@
 Site Photos holds photos of the client's home as it is now. The best source is often the property listing from when the client bought the home: it has photos of every room, the outside and a floor plan. Open the project's **Design** menu, then **Site Photos**.
 
 <Flow label="From a listing to plans and renders" steps={[
-  { title: "Bring In the Listing", text: "Clip it, paste a Domain link, or upload.", icon: "upload" },
+  { title: "Bring In the Listing", text: "One click on The Property, or upload.", icon: "upload" },
   { title: "Check Each Photo", text: "Outside, a room inside, or a floor plan.", icon: "scan-eye" },
   { title: "Import", text: "Photos go to Site Photos, plans to Plans.", icon: "circle-check" },
   { title: "Use Them", text: "Start a render, or save a look to Inspiration.", icon: "camera" },
@@ -11,19 +11,22 @@ Site Photos holds photos of the client's home as it is now. The best source is o
 
 <Steps>
 <Step title="Open Import a Property Listing">
-On **Site Photos**, the import is at the top of the page. You can also start it from the **Property Listing** tile on Inspiration, or **From a Listing** on Floor Plans.
+On **Site Photos**, the import is at the top of the page. You find the same card under **From a Listing** on Floor Plans, and on the **Property Listing** tile on Inspiration.
 </Step>
-<Step title="Paste the Link, Clip It or Upload">
-No link yet? See [Finding the Listing by Address](#finding-the-listing-by-address) below. For a realestate.com.au listing, open it in your browser and use the [Web Clipper](/help/web-clipper)'s **Clip This Listing**. For a domain.com.au listing, paste its link in **Listing Link** and choose **Find Listing** if your studio has the Domain link set up, or use the Web Clipper. Or upload the files, as below.
+<Step title="Check the Address">
+The card starts with the project's site address, such as 12 Sample Street, Exampleton QLD 4000. If it is missing or wrong, choose **Edit Address**, fix it and choose **Save Address**. It is saved to the project.
 </Step>
-<Step title="Add the Files">
-Drag in the photos and the floor plan the agent or client sent you, or click to choose them. JPG, PNG, WebP and PDF are accepted, up to 25 MB each and 60 at a time. Choose **Upload and Sort**.
+<Step title="Choose Import Photos and Floor Plan">
+This is the same one click import as on The Property. See [Import Photos and Floor Plan](#import-photos-and-floor-plan) below. The photos and floor plan come straight in, sorted by room.
+</Step>
+<Step title="Or Paste a Listing Link">
+Open **Or Paste a Listing Link** to paste a domain.com.au link and choose **Find Listing**, if your studio has the Domain link set up. A realestate.com.au link is never opened: use the one click import or the [Web Clipper](/help/web-clipper) instead.
+</Step>
+<Step title="Or Upload Files">
+Under **Or Upload Files**, drag in the photos and the floor plan the agent or client sent you, or click to choose them. JPG, PNG, WebP and PDF are accepted, up to 25 MB each and 60 at a time. Choose **Upload and Sort**.
 </Step>
 <Step title="Check Each Photo">
-Every photo shows in a grid. Each one is looked at and tagged **Exterior**, **Interior** or **Floor Plan**. For an inside photo, the room is picked from the project's rooms. Change any tag or room that is wrong.
-</Step>
-<Step title="Choose What to Keep">
-All files are ticked to start. Untick any you do not need, or use **Select None** and tick just a few. Tick **Use as Inspiration** on any photo the client liked the look of.
+A pasted link or an upload shows every photo in a grid. Each one is tagged **Exterior**, **Interior** or **Floor Plan**, and an inside photo gets a room from the project's rooms. Change any that are wrong, untick any you do not need, and tick **Use as Inspiration** on any the client liked.
 </Step>
 <Step title="Import">
 Choose **Import**. You see a short summary, such as "24 photos added to Site Photos, 1 floor plan sent to Plans". Files you did not keep are deleted.
@@ -34,11 +37,32 @@ Choose **Import**. You see a short summary, such as "24 photos added to Site Pho
 A floor plan is read and redrawn on **Floor Plans**, the same as a plan you upload there. Check it and save it, then see the home in 3D.
 </Callout>
 
-## Finding the Listing by Address
+## Import Photos and Floor Plan
 
-You do not need the listing's link. **Find on realestate.com.au** opens realestate.com.au's own search for the project's site address in a new tab, in your own browser. Open the home's listing, then use **Clip This Listing** in the [Web Clipper](/help/web-clipper). If it has sold, switch the search to **Sold**. You find this link under **Site Address** when you set up a project, and on **The Property** while it is empty.
+The quickest way in is **Import Photos and Floor Plan** on **The Property**. You do not need the listing's link. One click brings in every photo and the floor plan:
 
-If your studio has the Domain link set up, **The Property** also shows **Find on Domain**. It looks up the address with Domain, then shows the best match with a photo, the beds and the baths. Choose **Import This Listing** if it is the right home. The listing opens in the picker on Site Photos, ready to check. Choose **Not This One** if it is not.
+<Steps>
+<Step title="Choose Import Photos and Floor Plan">
+It is the main button on The Home on the Brief page, and on The Property in the Overview. The project needs its full site address, with the street number, suburb, state and postcode.
+</Step>
+<Step title="The Listing Opens in a New Tab">
+If your studio has the Domain link set up, the listing is found and brought in through Domain, with no new tab. Otherwise the [Web Clipper](/help/web-clipper) opens the home's page on realestate.com.au in a new tab, in your own browser. If that page is not the listing itself, open the listing in that tab, for sale or sold.
+</Step>
+<Step title="Sent to Studio Anju">
+Once the listing has loaded, the Web Clipper sends its photos and floor plan. A small **Sent to Studio Anju** note shows, and the tab closes after 3 seconds.
+</Step>
+<Step title="Check What Came In">
+The Property updates by itself, such as "12 photos and 1 floor plan imported", with small pictures. Photos are in Site Photos, sorted by room where possible. The floor plan is in Plans, being read for room sizes. Change any room that is wrong on Site Photos.
+</Step>
+</Steps>
+
+The first time, the Web Clipper opens a page that asks to read realestate.com.au listings you open from Studio Anju. Choose **Allow and Continue**, then **Allow**. You only do this once.
+
+<Callout type="note" title="No Web Clipper Yet?">
+Import Photos and Floor Plan shows how to install it, with a link to the Web Clipper page. You can still choose **Upload Photos and Plans**. An older Web Clipper asks you to update to version 0.4.0.
+</Callout>
+
+Studio Anju never visits realestate.com.au. Your own browser opens the page and downloads the photos, the same as when you look at the listing yourself. Each import has its own one time pass that works once, for 15 minutes, for you and this project only.
 
 ## The Property
 
@@ -51,13 +75,14 @@ The home shows at a glance in two places. On the **Brief** page it is **The Home
   { name: "All Site Photos", text: "Opens Site Photos with every photo, sorted by room.", icon: "camera" },
 ]} />
 
-**The Home** always has three buttons in a row to bring the listing in:
+**The Home** has two buttons in a row to bring the listing in:
 
-- **Import Listing Photos** opens the import on Site Photos. With the Domain link set up, it finds the listing, shows it to check, then brings it in.
-- **Open on realestate.com.au** opens the home's page in a new tab. Use Clip This Listing there.
+- **Import Photos and Floor Plan** brings in the photos and floor plan in one click, as above.
 - **Upload or Paste a Link** opens Site Photos, to upload files or paste a listing link.
 
-With nothing imported yet, The Home is a small card with just those buttons. If the brief mentions realestate.com.au, domain.com.au or a listing, it says so. On the Overview, the empty card shows **Find on realestate.com.au**, **Upload Photos and Plans** and **Paste a Domain Link**, with **Find on Domain** first when the Domain link is set up.
+With nothing imported yet, The Home is a small card with just those buttons. If the brief mentions realestate.com.au, domain.com.au or a listing, it says so. On the Overview, the empty card shows **Import Photos and Floor Plan**, **Upload Photos and Plans** and **Paste a Domain Link**.
+
+When you set up a project, **Find on realestate.com.au** under **Site Address** still opens realestate.com.au's own search for the address in a new tab.
 
 ## Using Site Photos
 

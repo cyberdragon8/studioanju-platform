@@ -1,20 +1,22 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { FileText, ImageUp } from "lucide-react";
+import { ChevronRight, FileText, ImageUp, MapPin, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { getUploadPrefix } from "@/app/(app)/projects/actions";
-import { discardListing, importListing, stageDomainListing, stageListingUpload, suggestListingItem } from "@/app/(app)/projects/listing-actions";
+import { discardListing, importListing, saveSiteAddress, stageDomainListing, stageListingUpload, suggestListingItem } from "@/app/(app)/projects/listing-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
+import { OneClickImport } from "@/components/listings/one-click-import";
 import { quiet, secondAction, textAction } from "@/components/projects/workspace/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { ListingItemTag, StagedListingItem } from "@/lib/db/schema/listings";
+import type { ImportLead } from "@/lib/listings/one-click";
 import { importSummaryText, listingLinkAdvice, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES, tagNames } from "@/lib/listings/tags";
 import { cn } from "@/lib/utils";
 
@@ -93,6 +95,77 @@ function LinkStart({ projectId, domain, onStaged }: { projectId: string; domain:
         {busy ? "Fetching" : "Find Listing"}
       </Button>
     </form>
+  );
+}
+
+/**
+ * The import starts from the project's own address: the address with Edit Address, and the same one click Import
+ * Photos and Floor Plan as on The Property. With no address yet, the address field shows first. A new address is
+ * saved to the project, the same field as in the project details.
+ */
+function AddressStart({ projectId, lead: first }: { projectId: string; lead: ImportLead }) {
+  const router = useRouter();
+  const id = useId();
+  const [lead, setLead] = useState(first);
+  const [editing, setEditing] = useState(!first.siteAddress);
+  const [value, setValue] = useState(first.siteAddress ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!value.trim()) return setError("Enter the site address");
+    setBusy(true);
+    const result = await saveSiteAddress(projectId, { siteAddress: value }).catch(() => null);
+    setBusy(false);
+    if (!result) return setError(failure);
+    if (!result.ok) return setError(result.formError);
+    setLead(result.lead);
+    setEditing(false);
+    router.refresh();
+  }
+
+  return (
+    <section aria-label="The home's address" data-guide="photos.address" className="grid gap-3 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07]">
+      {editing ? (
+        <form onSubmit={save} noValidate aria-label="Edit the site address" className="grid gap-x-2 sm:grid-cols-[minmax(0,34rem)_auto] sm:items-start sm:justify-start">
+          <div className="grid min-w-0 content-start gap-0">
+            <div className="flex min-h-6 items-center">
+              <Label htmlFor={id}>Site Address</Label>
+            </div>
+            <Input id={id} autoComplete="street-address" maxLength={300} placeholder="12 Sample Street, Exampleton QLD 4000" value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={`${id}-msg`} className="h-10 bg-card text-[15px] md:text-[15px] pointer-coarse:h-11" />
+            <p id={`${id}-msg`} role={error ? "alert" : undefined} className={cn("pt-1 text-[13px] leading-4", error ? "font-medium text-destructive" : "text-muted-foreground")}>
+              {error ?? "The street number, street, suburb, state and postcode. Saved to the project."}
+            </p>
+          </div>
+          <div className="mt-2 flex items-center gap-2 sm:mt-6">
+            <Button type="submit" disabled={busy} className="h-10 pointer-coarse:h-11">
+              {busy ? "Saving" : "Save Address"}
+            </Button>
+            {lead.siteAddress ? (
+              <button type="button" className={secondAction} onClick={() => setEditing(false)} disabled={busy}>
+                Cancel
+              </button>
+            ) : null}
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <MapPin aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
+          <p className="text-[15px] font-medium">{lead.siteAddress}</p>
+          <button type="button" className={cn(textAction, "inline-flex items-center gap-1")} onClick={() => setEditing(true)}>
+            <Pencil aria-hidden className="size-3.5" strokeWidth={1.8} />
+            Edit Address
+          </button>
+        </div>
+      )}
+      {lead.siteAddress && !editing ? (
+        <div className="flex flex-wrap items-start gap-2">
+          <OneClickImport key={lead.siteAddress} projectId={projectId} domainSearch={lead.domainSearch} clipperImport={lead.clipperImport} propertyPage={lead.propertyPage} />
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -339,7 +412,7 @@ export function ListingPicker({ projectId, rooms, listing, onDone, onDiscarded }
 }
 
 /** The whole import: start (upload), the picker, then the summary. */
-export function ListingImport({ projectId, rooms, staged, start, domain = false }: { projectId: string; rooms: Room[]; staged?: StagedListing | null; start?: React.ReactNode; domain?: boolean }) {
+export function ListingImport({ projectId, rooms, staged, start, domain = false, lead }: { projectId: string; rooms: Room[]; staged?: StagedListing | null; start?: React.ReactNode; domain?: boolean; lead?: ImportLead }) {
   const router = useRouter();
   const [listing, setListing] = useState<StagedListing | null>(staged ?? null);
   const [summary, setSummary] = useState<{ photos: number; floorPlans: number; inspiration: number } | null>(null);
@@ -389,11 +462,35 @@ export function ListingImport({ projectId, rooms, staged, start, domain = false 
     );
   }
 
+  if (!lead) {
+    return (
+      <div className="grid gap-4">
+        {start}
+        <LinkStart projectId={projectId} domain={domain} onStaged={setListing} />
+        <UploadStart projectId={projectId} onStaged={setListing} />
+        <ListingPhotoNote />
+      </div>
+    );
+  }
+
+  // Led by the project's address and the one click import. A pasted link and an upload are the other ways in.
   return (
     <div className="grid gap-4">
       {start}
-      <LinkStart projectId={projectId} domain={domain} onStaged={setListing} />
-      <UploadStart projectId={projectId} onStaged={setListing} />
+      <AddressStart projectId={projectId} lead={lead} />
+      <details className="group" data-guide="photos.link">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium pointer-fine:min-h-0 [&::-webkit-details-marker]:hidden">
+          <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-90" strokeWidth={2} />
+          Or Paste a Listing Link
+        </summary>
+        <div className="mt-3">
+          <LinkStart projectId={projectId} domain={domain} onStaged={setListing} />
+        </div>
+      </details>
+      <div className="grid gap-2">
+        <h3 className="font-sans text-sm font-semibold">Or Upload Files</h3>
+        <UploadStart projectId={projectId} onStaged={setListing} />
+      </div>
       <ListingPhotoNote />
     </div>
   );

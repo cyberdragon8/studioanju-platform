@@ -2,6 +2,7 @@ import { api, ApiError, clearSettings, loadSettings, saveSettings, sendFile } fr
 import { collectListing, collectPage } from "./lib/collect.js";
 import { applyNote, buildClipRequest, extractProduct, MAX_IMAGES, normaliseBaseUrl, NOTE_FIELDS, pageKey } from "./lib/extract.js";
 import { buildListingRequest, extractListing, isListingPage, LISTING_SITES, listingFactsLine, MAX_LISTING_FILES } from "./lib/listing.js";
+import { fetchPicture } from "./lib/pictures.js";
 
 // The Web Clipper's panel. It opens when the designer clicks the toolbar button on a product page, shows
 // what it found on that page, and sends what the designer approves to Studio Anju. Nothing is read from a
@@ -461,9 +462,6 @@ function formView(state) {
 
 // ----- A property listing -----
 
-// Sending is capped below the platform's request size. Larger pictures are made smaller here first.
-const MAX_SEND_BYTES = 3.5 * 1024 * 1024;
-
 async function sessionOrConnect(settings, url) {
   try {
     return await api(settings, `/api/clipper/session?url=${encodeURIComponent(url)}`);
@@ -489,24 +487,6 @@ async function startListing(settings) {
   const listing = extractListing(page.raw);
   if (!listing.photos.length && !listing.floorPlans.length) return messageView("No Photos Found", "Open the listing's photo gallery once so the photos load, then click the Web Clipper again. You can also upload the photos in Studio Anju.", disconnectLink());
   listingView(settings, session, listing);
-}
-
-// Fetches one picture in this browser, from the listing the designer is viewing, and makes it small enough to send.
-async function fetchPicture(url) {
-  const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
-  if (!response.ok) throw new Error(`Picture answered ${response.status}`);
-  let blob = await response.blob();
-  const type = (blob.type || "").split(";")[0];
-  if (type === "application/pdf") return blob.size <= MAX_SEND_BYTES ? blob : null;
-  if (!/^image\/(jpeg|png|webp)$/.test(type) || blob.size > MAX_SEND_BYTES) {
-    // Saved again as a JPEG no more than 2,400 pixels on the long side. This also turns AVIF into JPEG.
-    const bitmap = await createImageBitmap(blob);
-    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-    const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.86 });
-  }
-  return blob.size <= MAX_SEND_BYTES ? blob : null;
 }
 
 function listingView(settings, session, listing) {

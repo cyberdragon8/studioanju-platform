@@ -3,6 +3,8 @@ import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { floorPlans, projectPhotos, propertyListings } from "@/lib/db/schema";
 import { domainApiEnabled } from "./domain-api";
+import { importTicketsReady } from "./import-tickets";
+import { leadFrom, type ImportLead } from "./one-click";
 import { listingsReady } from "./ready";
 import { listingFacts } from "./tags";
 
@@ -18,11 +20,18 @@ export type PropertyCardData = {
   facts: string;
   address: string | null;
   domain: boolean;
+  /** Import Photos and Floor Plan goes through Domain's official API: the studio has a key and the address is full. */
+  domainSearch: boolean;
+  /** The home's own realestate.com.au page for the one click import, when the site address is full. */
+  propertyPage: string | null;
+  /** The one click import through the Web Clipper is switched on (its table has been made). */
+  clipperImport: boolean;
+  siteAddress: string | null;
 };
 
 export async function loadPropertyCard(studioId: string, projectId: string, siteAddress: string | null): Promise<PropertyCardData | null> {
   if (!(await listingsReady())) return null;
-  const [photos, listings, plans] = await Promise.all([
+  const [photos, listings, plans, clipperImport] = await Promise.all([
     db
       .select({ id: projectPhotos.id, tag: projectPhotos.tag, caption: projectPhotos.caption })
       .from(projectPhotos)
@@ -40,6 +49,7 @@ export async function loadPropertyCard(studioId: string, projectId: string, site
       .where(and(eq(floorPlans.studioId, studioId), eq(floorPlans.projectId, projectId), isNotNull(floorPlans.sourcePathname)))
       .orderBy(desc(floorPlans.createdAt))
       .limit(20),
+    importTicketsReady(),
   ]);
   const listing = listings[0] ?? null;
   // The listing's own floor plan when it brought one, otherwise the latest uploaded plan.
@@ -53,7 +63,13 @@ export async function loadPropertyCard(studioId: string, projectId: string, site
     facts: listing ? listingFacts(listing) : "",
     address: listing?.address ?? siteAddress?.trim() ?? null,
     domain: domainApiEnabled(),
+    ...leadFrom(siteAddress, { domain: domainApiEnabled(), clipperImport }),
   };
+}
+
+/** The project's address and the ways the one click import can go, for the import on Site Photos and Plans. */
+export async function importLeadFor(siteAddress: string | null): Promise<ImportLead> {
+  return leadFrom(siteAddress, { domain: domainApiEnabled(), clipperImport: await importTicketsReady() });
 }
 
 /** Nothing imported yet: no site photos and no listing. The card then shows the ways to bring them in. */

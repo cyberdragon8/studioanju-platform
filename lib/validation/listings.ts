@@ -24,6 +24,17 @@ export const listingClipSchema = z.object({
 
 export type ListingClip = z.infer<typeof listingClipSchema>;
 
+// The one click import: the same facts, with the one time ticket from The Property in place of a chosen project.
+// The ticket says which project the listing goes to. Only realestate.com.au pages are opened this way.
+export const listingTicketSchema = listingClipSchema.omit({ projectId: true }).extend({
+  ticket: z.string().trim().max(100),
+  url: z
+    .string()
+    .trim()
+    .max(1000)
+    .refine((u) => listingSite(u) === "realestate", "Open the home on realestate.com.au"),
+});
+
 export const listingFileQuery = z.object({
   kind: z.enum(["photo", "floor_plan"]).catch("photo"),
   caption: z.string().max(200).catch(""),

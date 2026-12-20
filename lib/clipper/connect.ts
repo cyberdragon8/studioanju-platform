@@ -16,7 +16,7 @@ export const CONNECT_MATCHES = CONNECT_ORIGINS.map((origin) => `${origin}/*`);
  * own id in the Connect link (?extension=), which covers any other copy.
  */
 export const PACKAGED_EXTENSION_ID = "ecjfkdgnknnkljdnhdbaanefdadnlpfh";
-export const CLIPPER_VERSION = "0.3.0";
+export const CLIPPER_VERSION = "0.4.0";
 
 const EXTENSION_ID = /^[a-p]{32}$/;
 export const isExtensionId = (value: unknown): value is string => typeof value === "string" && EXTENSION_ID.test(value);
@@ -26,8 +26,11 @@ export function configuredExtensionId(env: string | undefined = process.env.NEXT
 }
 
 /** Messages the Connect page sends the extension, and what it answers. */
-export const MESSAGE = { ping: "studio-anju/ping", connect: "studio-anju/connect", closeTab: "studio-anju/close-tab" } as const;
-export type PingReply = { ok: true; app: "studio-anju-web-clipper"; version: string; connected: boolean };
+export const MESSAGE = { ping: "studio-anju/ping", connect: "studio-anju/connect", closeTab: "studio-anju/close-tab", import: "studio-anju/import" } as const;
+/** `features` lists what this copy can do, such as "one-click-import" from version 0.4.0. Older copies leave it out. */
+export type PingReply = { ok: true; app: "studio-anju-web-clipper"; version: string; connected: boolean; features?: string[] };
+/** The answer to an import: started (the home's page is open, or the Allow page first), or why not. */
+export type ImportReply = { ok: true; asking?: boolean } | { ok: false; reason: "connect" | "page" | "ticket" | "busy"; error: string };
 export type ConnectReply = { ok: true; name: string } | { ok: false; error: string };
 
 export const isPingReply = (reply: unknown): reply is PingReply => Boolean(reply && typeof reply === "object" && (reply as PingReply).ok === true && (reply as PingReply).app === "studio-anju-web-clipper");

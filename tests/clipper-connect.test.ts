@@ -113,7 +113,7 @@ describe("the extension accepts messages only from Studio Anju", () => {
     const id = [...createHash("sha256").update(der).digest("hex").slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join("");
     expect(id).toBe(PACKAGED_EXTENSION_ID);
     expect(manifest.version).toBe(CLIPPER_VERSION);
-    expect(manifest.version).toBe("0.3.0");
+    expect(manifest.version).toBe("0.4.0");
   });
 
   it("checks extension ids and ping replies", () => {

@@ -6,6 +6,7 @@ import { SectionHeader } from "@/components/shell/page-header";
 import { emptyLine, quiet } from "@/components/projects/workspace/ui";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { domainApiEnabled } from "@/lib/listings/domain-api";
+import { importLeadFor } from "@/lib/listings/property";
 import { listingsReady } from "@/lib/listings/ready";
 import { listListings, listSitePhotos } from "@/lib/listings/store";
 import { listingFacts } from "@/lib/listings/tags";
@@ -75,7 +76,7 @@ export default async function SitePhotosPage({ params, searchParams }: { params:
     );
   }
 
-  const [rooms, photos, listings] = await Promise.all([listRooms(ctx.studio.id, project.id), listSitePhotos(ctx.studio.id, project.id), listListings(ctx.studio.id, project.id)]);
+  const [rooms, photos, listings, lead] = await Promise.all([listRooms(ctx.studio.id, project.id), listSitePhotos(ctx.studio.id, project.id), listListings(ctx.studio.id, project.id), importLeadFor(project.siteAddress)]);
   const requested = (await searchParams).listing;
   // A listing sent from the Web Clipper opens straight in the picker. Otherwise the newest one still waiting does,
   // so files sent earlier are never forgotten.
@@ -94,7 +95,7 @@ export default async function SitePhotosPage({ params, searchParams }: { params:
     <>
       {header}
       <Panel title={staged ? "Sort the Listing" : "Import a Property Listing"} className="rise" data-guide="photos.import">
-        <ListingImport key={staged?.id ?? "new"} projectId={project.id} rooms={roomList} staged={staged} domain={domainApiEnabled()} />
+        <ListingImport key={staged?.id ?? "new"} projectId={project.id} rooms={roomList} staged={staged} domain={domainApiEnabled()} lead={lead} />
       </Panel>
 
       <section aria-label="Site photos" data-guide="photos.grid" className="rise mt-8">

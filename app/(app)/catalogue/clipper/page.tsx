@@ -24,6 +24,7 @@ const privacy = [
   "Pictures and files you tick are copied into your studio's library.",
   "Check your trade agreement before saving a supplier's trade only prices or files.",
   "On a property listing, your own browser downloads the photos. Studio Anju never visits the listing site.",
+  "Import Photos and Floor Plan opens the home's listing in your browser, sends its photos once, then closes the tab.",
 ];
 
 // Part of the catalogue, where clipped products land. Three steps at the top get the Web Clipper going, then
