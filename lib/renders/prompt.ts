@@ -1,9 +1,12 @@
 import type { StyleProfileContent } from "@/lib/db/schema";
+import { countList, countWord, pieceCount } from "./check-rules";
 
 // Builds the instruction sent to the image model for a room render. Pure, so it can be tested and shown to the designer.
 
 export type RenderItem = { slot: string; quantity: number; productName: string; materials: string | null; colour: string | null; sizeText: string | null; hasImage: boolean };
 
+// Under a scheme's small room impression, which always comes second to the scheme's products.
+export const IMPRESSION_CAPTION = "Indicative. The products listed are what you buy.";
 export const RENDER_CAPTION = "Indicative visualisation only. Colours, proportions and products may differ from what is supplied.";
 // Product pictures sent with a render. The image model accepts up to 14 images, and one is kept for the starting picture.
 export const MAX_REFERENCE_IMAGES = 12;
@@ -53,13 +56,14 @@ export function buildRenderPrompt(input: { roomName: string; roomSize: string | 
 
   if (input.items.length) {
     say(
-      "The room contains exactly these pieces. Each is a real product the studio will supply. Show every one of them, and nothing else.",
+      `The room contains exactly these pieces: ${countList(input.items.map((i) => ({ quantity: i.quantity, name: i.slot })))}. No more and no fewer of each.`,
+      "Each is a real product the studio will supply. Show every one of them, and nothing else.",
       "Reproduce each product faithfully from its photo: the same shape, proportions, legs or base, materials, colours and details. Do not restyle, simplify or substitute any of them.",
     );
     const limit = MAX_REFERENCE_IMAGES + (input.baseKind === "none" ? 0 : 1);
     for (const item of input.items) {
       const details = [item.materials, item.colour, item.sizeText].filter(Boolean).join(", ");
-      const line = `- ${item.quantity > 1 ? `${item.quantity} x ` : ""}${item.slot}: ${item.productName}${details ? ` (${details})` : ""}.`;
+      const line = `- ${item.slot}, exactly ${countWord(pieceCount(item.quantity))}: ${item.productName}${details ? ` (${details})` : ""}.`;
       if (item.hasImage && imageOrder.length < limit) {
         say(`${line} Image ${next()} is this exact product:`);
         show(`${item.slot}: ${item.productName}`);
@@ -72,7 +76,7 @@ export function buildRenderPrompt(input: { roomName: string; roomSize: string | 
   const finishes = (input.finishes ?? []).map((f) => f.trim()).filter(Boolean).slice(0, 12);
   if (finishes.length) say(`Finishes: ${finishes.join("; ")}.`);
   say(
-    "Do not add any furniture, lighting, rugs, cushions, throws, bedding, curtains, art, mirrors, plants, flowers, vases, books, bowls or other objects that are not in the list. If something is not listed, leave that space empty. A sparse room is correct.",
+    "Do not add furniture, lamps, art or decor that is not listed. That includes lighting, rugs, cushions, throws, bedding, curtains, mirrors, plants, flowers, vases, books, bowls and every other object. Do not repeat a listed piece to fill space. If something is not listed, leave that space empty. A sparse room is correct.",
     finishes.length
       ? "Apply the finishes listed above to the surfaces they name. Any surface without a listed finish stays as it is now, or plain and neutral."
       : input.baseKind === "photo"
@@ -94,10 +98,26 @@ export function buildEditPrompt(input: { roomName: string; item: RenderItem; not
   const details = [item.materials, item.colour, item.sizeText].filter(Boolean).join(", ");
   return [
     `Image 1 is a finished interior render of a ${input.roomName.toLowerCase()}.`,
-    `Change one thing only: the ${item.slot.toLowerCase()}. Replace it with ${item.quantity > 1 ? `${item.quantity} of ` : ""}this product: ${item.productName}${details ? ` (${details})` : ""}.`,
+    `Change one thing only: the ${item.slot.toLowerCase()}. Replace it with exactly ${countWord(pieceCount(item.quantity))} of this product: ${item.productName}${details ? ` (${details})` : ""}.`,
     item.hasImage ? "Image 2 shows this exact product. Reproduce it faithfully: the same shape, proportions, legs or base, materials, colours and details." : "",
     "Keep everything else exactly as it is in image 1: the room, the camera position, the lighting, every other piece of furniture, the rug, the art and the styling. Put the new piece in the same place and at a true to life size, with matching light and shadow.",
     input.notes?.trim() ? `Designer's notes: ${input.notes.trim()}` : "",
+    "No people, no text, no logos, no watermarks.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+// The instruction for taking things out of a finished render that are not among its products. notes holds what to
+// remove, as the check worded it, such as "Remove 2 extra armchairs, extra floor lamp."
+export function buildRemovePrompt(input: { roomName: string; notes: string | null; items: RenderItem[] }): string {
+  const keep = countList(input.items.map((i) => ({ quantity: i.quantity, name: i.slot })));
+  return [
+    `Image 1 is a finished interior render of a ${input.roomName.toLowerCase()}.`,
+    `Some things in it should not be there. ${input.notes?.trim() || "Remove anything that is not one of the pieces listed below."}`,
+    "Take out only those things. Where they stood, show the floor, wall or window that would be behind them, with matching light and shadow.",
+    keep ? `The room must keep ${keep}, each exactly as it is now.` : "",
+    "Keep everything else exactly as it is in image 1: the room, the camera position, the lighting and every remaining piece. Do not add anything.",
     "No people, no text, no logos, no watermarks.",
   ]
     .filter(Boolean)

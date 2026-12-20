@@ -9,7 +9,8 @@ import { addToRoom, getQuickView, listAddTargets, listProjectRooms, type QuickVi
 import { genericFailure } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { CatalogueCard } from "./product-grid";
+import { UseForPiece } from "@/components/schemes/scheme-forms";
+import type { CatalogueCard, PieceTarget } from "./product-grid";
 
 const selectClass = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 const NEW_ITEM = "__new__";
@@ -20,7 +21,7 @@ type Room = { id: string; name: string; slots: { id: string; name: string }[] };
  * A slide-over from the right with a product's picture, details and prices, and Add to Room.
  * It is a native dialog, so focus stays inside while open and Escape closes it.
  */
-export function QuickViewPanel({ card, canAddToRoom, onClose }: { card: CatalogueCard | null; canAddToRoom: boolean; onClose: () => void }) {
+export function QuickViewPanel({ card, canAddToRoom, forPiece = null, onClose }: { card: CatalogueCard | null; canAddToRoom: boolean; forPiece?: PieceTarget | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<{ id: string; product: QuickView | null; error: string | null } | null>(null);
   const titleId = useId();
@@ -144,7 +145,8 @@ export function QuickViewPanel({ card, canAddToRoom, onClose }: { card: Catalogu
                   ))}
                 </ul>
 
-                {canAddToRoom && !product.discontinued ? <AddToRoom product={product} /> : null}
+                {forPiece && !product.discontinued ? <UseForPiece target={forPiece} variants={product.variants.map((v) => ({ id: v.id, name: v.name, available: v.available }))} /> : null}
+                {canAddToRoom && !product.discontinued && !forPiece ? <AddToRoom product={product} /> : null}
 
                 <Link href={`/catalogue/${product.id}`} className="mt-8 inline-flex min-h-11 items-center gap-1.5 font-medium underline underline-offset-4">
                   Open Product Page

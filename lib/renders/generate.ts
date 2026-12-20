@@ -6,14 +6,14 @@ import { db } from "@/lib/db";
 import { products, productVariants, renders, schemePieces, suppliers, type RenderReference } from "@/lib/db/schema";
 import { finishesForRender } from "@/lib/finishes/queries";
 import { formatDimensions } from "@/lib/format";
-import { sniffImage } from "@/lib/inspiration/image-type";
 import { getStyleProfile } from "@/lib/inspiration/queries";
 import { storeImage } from "@/lib/inspiration/store";
-import { safeFetch } from "@/lib/net/safe-fetch";
 import { getRoom } from "@/lib/projects/queries";
 import { loadSchedule, type ScheduleSlot } from "@/lib/selection/queries";
 import { readPrivateFile } from "@/lib/storage";
-import { buildEditPrompt, buildRenderPrompt, MAX_REFERENCE_IMAGES, textThenImages, type RenderItem } from "./prompt";
+import { startCheck } from "./checks";
+import { productPicture } from "./pictures";
+import { buildEditPrompt, buildRemovePrompt, buildRenderPrompt, MAX_REFERENCE_IMAGES, textThenImages, type RenderItem } from "./prompt";
 
 // Every query takes the studio id and filters on it.
 
@@ -65,21 +65,10 @@ export async function generateRender(studioId: string, renderId: string) {
       : [];
     const detailById = new Map(details.map((d) => [d.id, d]));
 
-    // Product pictures come from the supplier's site. Any that cannot be fetched are simply described in words.
+    // Product pictures come from our stored copy or the supplier's site. Any that cannot be read are described in words.
     const fetched: (RenderImage | null)[] = [];
     for (const [i, { option }] of chosen.entries()) {
-      let image: RenderImage | null = null;
-      if (i < MAX_REFERENCE_IMAGES || chosen[i].slot.id === render.editSlotId) {
-        try {
-          // Our stored copy is used when there is one. Otherwise the picture is fetched from the supplier.
-          const bytes = option.imageBlobPathname ? await readPrivateFile(option.imageBlobPathname) : option.imageUrl ? (await safeFetch(option.imageUrl, { maxBytes: 6 * 1024 * 1024, accept: "image/*", timeoutMs: 12000 })).body : null;
-          const type = bytes ? sniffImage(bytes) : null;
-          if (bytes && type && type.contentType !== "image/gif") image = { data: bytes, contentType: type.contentType };
-        } catch {
-          image = null;
-        }
-      }
-      fetched.push(image);
+      fetched.push(i < MAX_REFERENCE_IMAGES || chosen[i].slot.id === render.editSlotId ? await productPicture(option) : null);
     }
 
     const items: RenderItem[] = chosen.map(({ slot, option }, i) => ({
@@ -92,20 +81,27 @@ export async function generateRender(studioId: string, renderId: string) {
       hasImage: Boolean(fetched[i]),
     }));
 
-    // Changing one item: the finished render and that product's picture go to the model, nothing else.
+    // Every piece the picture should show, with how many of each, so the check that follows knows what to look for.
+    const references: RenderReference[] = chosen.map(({ slot, option }, i) => ({ label: slot.name, productName: option.productName, supplierName: option.supplierName, variantId: option.variantId, used: Boolean(fetched[i]), quantity: slot.quantity }));
+
+    // Changing a finished render: one item redrawn from its product picture, or things that should not be there
+    // taken out. Only the finished render (and that product's picture) go to the model.
     if (render.editOfPathname && render.editOfContentType) {
-      const index = chosen.findIndex((c) => c.slot.id === render.editSlotId);
-      if (index < 0) throw new Error("The item to change no longer has a selected product");
-      const item = items[index];
-      const editPrompt = buildEditPrompt({ roomName: room.name, item, notes: render.notes });
-      const editImages: RenderImage[] = [{ data: await readPrivateFile(render.editOfPathname), contentType: render.editOfContentType }];
-      if (fetched[index]) editImages.push(fetched[index]!);
+      const before: RenderImage = { data: await readPrivateFile(render.editOfPathname), contentType: render.editOfContentType };
+      let editPrompt: string;
+      const editImages: RenderImage[] = [before];
+      if (render.editSlotId) {
+        const index = chosen.findIndex((c) => c.slot.id === render.editSlotId);
+        if (index < 0) throw new Error("The item to change no longer has a selected product");
+        editPrompt = buildEditPrompt({ roomName: room.name, item: items[index], notes: render.notes });
+        if (fetched[index]) editImages.push(fetched[index]!);
+      } else {
+        editPrompt = buildRemovePrompt({ roomName: room.name, notes: render.notes, items });
+      }
       const edited = await renderRoom(textThenImages(editPrompt, editImages.length), editImages);
       const saved = await storeImage(studioId, render.projectId, edited);
-      await db
-        .update(renders)
-        .set({ status: "ready", prompt: editPrompt, model: models.render, references: [{ label: item.slot, productName: item.productName, supplierName: chosen[index].option.supplierName, variantId: chosen[index].option.variantId, used: Boolean(fetched[index]) }], resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null })
-        .where(where);
+      await startCheck(studioId, renderId);
+      await db.update(renders).set({ status: "ready", prompt: editPrompt, model: models.render, references, resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null }).where(where);
       return;
     }
 
@@ -118,9 +114,9 @@ export async function generateRender(studioId: string, renderId: string) {
     }
     for (const image of fetched) if (image) images.push(image);
 
-    const references: RenderReference[] = chosen.map(({ slot, option }, i) => ({ label: slot.name, productName: option.productName, supplierName: option.supplierName, variantId: option.variantId, used: Boolean(fetched[i]) }));
     const picture = await renderRoom(parts, images);
     const stored = await storeImage(studioId, render.projectId, picture);
+    await startCheck(studioId, renderId);
     await db.update(renders).set({ status: "ready", prompt, model: models.render, references, resultPathname: stored.blobPathname, resultContentType: stored.contentType, error: null }).where(where);
   } catch (error) {
     console.error("Render failed", renderId, error);

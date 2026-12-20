@@ -32,8 +32,11 @@ export type CatalogueCard = {
   favourite: boolean;
 };
 
+/** A scheme piece being found a product for, from Find a Product on a scheme. */
+export type PieceTarget = { projectId: string; schemeId: string; pieceId: string; pieceName: string };
+
 /** The catalogue's product cards. Each opens its product page, and a Quick View button opens a slide-over with Add to Room. */
-export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; canAddToRoom: boolean }) {
+export function ProductGrid({ cards, canAddToRoom, forPiece = null }: { cards: CatalogueCard[]; canAddToRoom: boolean; forPiece?: PieceTarget | null }) {
   const [open, setOpen] = useState<CatalogueCard | null>(null);
   return (
     <>
@@ -96,7 +99,7 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
           </li>
         ))}
       </ul>
-      <QuickViewPanel card={open} canAddToRoom={canAddToRoom} onClose={() => setOpen(null)} />
+      <QuickViewPanel card={open} canAddToRoom={canAddToRoom} forPiece={forPiece} onClose={() => setOpen(null)} />
     </>
   );
 }

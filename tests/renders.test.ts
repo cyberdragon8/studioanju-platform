@@ -10,10 +10,10 @@ describe("buildRenderPrompt", () => {
     expect(imageOrder).toEqual(["The room as it is now", "Sofa: Sofa Product", "Lamp: Lamp Product"]);
     expect(prompt).toContain("Image 1 is a photograph of a client's living room as it is today:");
     expect(prompt).toContain("the same walls, windows, doors");
-    expect(prompt).toContain("- Sofa: Sofa Product (linen, oatmeal, 2200 mm wide). Image 2 is this exact product:");
-    expect(prompt).toContain("- Rug: Rug Product.");
+    expect(prompt).toContain("- Sofa, exactly one: Sofa Product (linen, oatmeal, 2200 mm wide). Image 2 is this exact product:");
+    expect(prompt).toContain("- Rug, exactly one: Rug Product.");
     expect(prompt).not.toContain("Rug Product. Image");
-    expect(prompt).toContain("- 2 x Lamp: Lamp Product. Image 3 is this exact product:");
+    expect(prompt).toContain("- Lamp, exactly two: Lamp Product. Image 3 is this exact product:");
     expect(prompt).toContain("Colour palette: Warm Sand.");
     expect(prompt).toContain("Avoid: high gloss.");
     expect(prompt).toContain("Designer's notes: Keep the fireplace.");
@@ -37,9 +37,9 @@ describe("buildRenderPrompt", () => {
     expect(shape).toEqual(["text", 0, "text", 1, "text", 2, "text"]);
     const textBefore = (image: number) => (parts[parts.findIndex((p) => "image" in p && p.image === image) - 1] as { text: string }).text;
     expect(textBefore(0)).toMatch(/as it is today:$/);
-    expect(textBefore(1)).toMatch(/Sofa: Sofa Product\. Image 2 is this exact product:$/);
-    expect(textBefore(2)).toContain("- Rug: Rug Product.");
-    expect(textBefore(2)).toMatch(/Lamp: Lamp Product\. Image 3 is this exact product:$/);
+    expect(textBefore(1)).toMatch(/Sofa, exactly one: Sofa Product\. Image 2 is this exact product:$/);
+    expect(textBefore(2)).toContain("- Rug, exactly one: Rug Product.");
+    expect(textBefore(2)).toMatch(/Lamp, exactly one: Lamp Product\. Image 3 is this exact product:$/);
   });
   it("never refers to more product images than the limit", () => {
     const many = Array.from({ length: MAX_REFERENCE_IMAGES + 3 }, (_, i) => item(`Item ${i + 1}`, true));
@@ -57,7 +57,7 @@ describe("buildEditPrompt", () => {
   it("asks for one change and tells the model to keep everything else", () => {
     const prompt = buildEditPrompt({ roomName: "Living Room", item: item("Sofa", true, { materials: "linen", colour: "oatmeal" }), notes: " Keep the cushions. " });
     expect(prompt).toContain("Image 1 is a finished interior render of a living room.");
-    expect(prompt).toContain("Change one thing only: the sofa. Replace it with this product: Sofa Product (linen, oatmeal).");
+    expect(prompt).toContain("Change one thing only: the sofa. Replace it with exactly one of this product: Sofa Product (linen, oatmeal).");
     expect(prompt).toContain("Image 2 shows this exact product.");
     expect(prompt).toContain("Keep everything else exactly as it is in image 1");
     expect(prompt).toContain("Designer's notes: Keep the cushions.");

@@ -9,11 +9,12 @@ import { SchemeCompare } from "@/components/schemes/scheme-compare";
 import { ProposeHero, SchemeProgressProvider, type SchemeReadiness } from "@/components/schemes/scheme-forms";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
+import { can } from "@/lib/auth/permissions";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
-import { stillWorking } from "@/lib/schemes/compare";
+import { worthWatching } from "@/lib/schemes/compare";
 import { listRoomSchemes, type SchemeView } from "@/lib/schemes/queries";
 import { cn } from "@/lib/utils";
 
@@ -22,11 +23,11 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Room Schemes" };
 
-function CardGrid({ schemes, budgetCents, gstInclusive, label, "data-guide": guide }: { schemes: SchemeView[]; budgetCents: number | null; gstInclusive: boolean; label: string; "data-guide"?: string }) {
+function CardGrid({ schemes, budgetCents, gstInclusive, showCosts, label, "data-guide": guide }: { schemes: SchemeView[]; budgetCents: number | null; gstInclusive: boolean; showCosts: boolean; label: string; "data-guide"?: string }) {
   return (
     <section aria-label={label} data-guide={guide} className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
       {schemes.map((scheme) => (
-        <SchemeCard key={scheme.id} scheme={scheme} budgetCents={budgetCents} gstInclusive={gstInclusive} />
+        <SchemeCard key={scheme.id} scheme={scheme} budgetCents={budgetCents} gstInclusive={gstInclusive} showCosts={showCosts} />
       ))}
     </section>
   );
@@ -38,6 +39,8 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
   const room = z.uuid().safeParse(roomId).success ? await getRoom(ctx.studio.id, project.id, roomId) : null;
   if (!room) notFound();
   const compare = (await searchParams).view === "compare";
+  // Trade cost and margin are shown only to people allowed to see them.
+  const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const [{ latest, chosen, earlier }, journeys] = await Promise.all([listRoomSchemes(ctx.studio.id, project.id, room.id), loadRoomJourneys(ctx.studio.id, project.id)]);
   const journey = journeys.get(room.id);
   // What makes good schemes, each with the step to fix it when it is missing.
@@ -49,7 +52,7 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
 
   // The page keeps an eye on the latest batch, and on any other scheme still being worked on.
   const everything = [...latest, ...(chosen ? [chosen] : []), ...earlier.flatMap((b) => b.schemes)];
-  const watched = [...new Map(everything.filter((s) => s.batchId === latest[0]?.batchId || stillWorking(liveState(s))).map((s) => [s.id, { id: s.id, ...liveState(s) }])).values()];
+  const watched = [...new Map(everything.filter((s) => s.batchId === latest[0]?.batchId || worthWatching(liveState(s))).map((s) => [s.id, { id: s.id, ...liveState(s) }])).values()];
   const base = `/projects/${project.id}/rooms/${room.id}/schemes`;
   const views = [
     { key: "cards", name: "Schemes", icon: LayoutGrid, href: base, active: !compare },
@@ -61,7 +64,7 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
       <SectionHeader
         back={{ href: `/projects/${project.id}/schemes`, label: "All Schemes" }}
         title={`${room.name} Schemes`}
-        intro="Three complete ways to furnish this room, drawn from the project's inspiration and made only of products your suppliers have for sale. Choose one, then fine tune it."
+        intro="Three complete ways to furnish this room, drawn from the project's inspiration and made only of products your suppliers have for sale. Each shows its real products first. Choose one, then fine tune it."
         route="/projects/[projectId]/rooms/[roomId]/schemes"
       />
       {journey ? <RoomJourneyStrip journey={journey} showName={false} className="rise -mt-2 mb-6" /> : null}
@@ -103,9 +106,9 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
             </div>
           </nav>
           {compare ? (
-            <SchemeCompare schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
+            <SchemeCompare schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} showCosts={showCosts} />
           ) : (
-            <CardGrid label="Proposed schemes" data-guide="schemes.options" schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
+            <CardGrid label="Proposed schemes" data-guide="schemes.options" schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} showCosts={showCosts} />
           )}
         </>
       ) : null}
@@ -132,7 +135,7 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
                     </span>
                   </summary>
                   <div className="px-6 pb-8 pt-2 sm:px-8">
-                    <CardGrid label={`Proposed ${formatTimestamp(batch.createdAt)}`} schemes={batch.schemes} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
+                    <CardGrid label={`Proposed ${formatTimestamp(batch.createdAt)}`} schemes={batch.schemes} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} showCosts={showCosts} />
                   </div>
                 </details>
               </li>

@@ -19,6 +19,10 @@ export const models = {
   transcription: "openai/gpt-4o-transcribe",
   // Photoreal room renders from a starting image plus product reference images.
   render: "google/gemini-3-pro-image",
+  // Checking each finished render against its products' own photos: does every piece match, and what else was drawn.
+  // Needs careful side by side comparison of many images at once, so a capable vision model rather than a fast one.
+  // Picked from the live gateway list (December 2026). Costs about the figure in docs/features/renders.md per check.
+  verify: "anthropic/claude-sonnet-5.5",
   // Photo tour: a photoreal 360 degree picture of a room from a plain 360 degree view of the 3D model plus product
   // pictures. Chosen after side by side trials on the live gateway list (December 2026) against Gemini 3.1 Flash Image,
   // GPT Image 2 and Seedream 5.5: it was the only one that kept every wall, doorway and window in place, followed

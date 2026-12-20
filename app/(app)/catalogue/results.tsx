@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Pager, PendingResults, ResultsBar } from "@/components/catalogue/browser";
-import { ProductGrid } from "@/components/catalogue/product-grid";
+import { ProductGrid, type PieceTarget } from "@/components/catalogue/product-grid";
 import type { allRules, ProductCard } from "@/lib/catalogue/queries";
 import { productDates } from "@/lib/catalogue/dates";
 import { productTypeName } from "@/lib/catalogue/product-types";
@@ -27,6 +27,8 @@ export type ResultsView = {
   sizeFiltered: boolean;
   /** Types the catalogue holds that can be placed, offered as quick searches when nothing matches. */
   suggestions: { key: string; name: string }[];
+  /** A scheme piece the designer came from Find a Product to choose a product for. */
+  forPiece: PieceTarget | null;
 };
 
 type Result = { rows: ProductCard[]; total: number; page: number; pages: number; parsed?: SmartSearchResult["parsed"] | null };
@@ -92,6 +94,7 @@ export function CatalogueResults({ result, view, sizeNote, refining = false }: {
         ) : (
           <ProductGrid
             canAddToRoom={view.canAddToRoom}
+            forPiece={view.forPiece}
             cards={result.rows.map((p) => {
               const cost = tradeCost({ retailCents: p.minRetailCents, tradeCents: p.minTradeCents, brand: p.brand, category: p.category, supplierDiscountBps: p.supplierDiscountBps, rules: view.rules.filter((r) => r.supplierId === p.supplierId) });
               const margin = marginAtRetail(p.minRetailCents, cost.costCents);

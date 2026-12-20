@@ -5,7 +5,10 @@ import { formatMoney } from "@/lib/pricing/money";
 import { stillWorking } from "@/lib/schemes/compare";
 import type { SchemeView } from "@/lib/schemes/queries";
 import { cn } from "@/lib/utils";
+import { CheckDetails, CheckStatus } from "@/components/renders/render-check";
+import { IMPRESSION_CAPTION } from "@/lib/renders/prompt";
 import { ChooseScheme, RenderAgain, SchemeProgress } from "./scheme-forms";
+import { PricedTotal, ProductTiles } from "./scheme-products";
 
 /** A status word laid over a picture, on its own light backing so it reads on any image. */
 export function OverPicture({ children }: { children: ReactNode }) {
@@ -14,10 +17,10 @@ export function OverPicture({ children }: { children: ReactNode }) {
 
 export const schemeSettled = (status: SchemeView["status"]) => status === "ready" || status === "chosen" || status === "set_aside";
 
-export const liveState = (scheme: SchemeView) => ({ status: scheme.status, progress: scheme.progress, rendering: scheme.render?.status === "generating" });
+export const liveState = (scheme: SchemeView) => ({ status: scheme.status, progress: scheme.progress, rendering: scheme.render?.status === "generating", checking: Boolean(scheme.render?.checking) });
 
 /** The render of a scheme, or where it is up to, with its status words over the top. */
-export function SchemePicture({ scheme, size = "card" }: { scheme: SchemeView; size?: "card" | "page" }) {
+export function SchemePicture({ scheme, size = "card" }: { scheme: SchemeView; size?: "card" | "page" | "impression" }) {
   const working = stillWorking(liveState(scheme));
   const ready = scheme.render?.status === "ready";
   const stale = ready && scheme.render!.stale && schemeSettled(scheme.status);
@@ -25,25 +28,30 @@ export function SchemePicture({ scheme, size = "card" }: { scheme: SchemeView; s
     scheme.status === "failed" ? "Not made" : scheme.render?.status === "failed" ? "The render could not be made" : scheme.pieces.some((p) => p.product) ? "No render yet" : "Nothing to render yet";
 
   return (
-    <div className={cn("relative w-full overflow-hidden bg-muted", size === "card" ? "aspect-[4/3]" : "aspect-[4/3] rounded-2xl shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]")}>
+    <div
+      className={cn(
+        "relative w-full overflow-hidden bg-muted",
+        size === "card" ? "aspect-[4/3]" : size === "impression" ? "aspect-video rounded-lg ring-1 ring-foreground/[0.06]" : "aspect-[4/3] rounded-2xl shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]",
+      )}
+    >
       {ready ? (
         // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
-        <img src={`/api/renders/${scheme.render!.id}/image`} alt={`Render of the ${scheme.name} scheme`} className={cn("h-full w-full object-cover", stale && "opacity-80")} />
+        <img src={`/api/renders/${scheme.render!.id}/image`} alt={`Room impression of the ${scheme.name} scheme`} className={cn("h-full w-full object-cover", stale && "opacity-80")} />
       ) : working ? null : (
         <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">{placeholder}</div>
       )}
       {working ? (
-        <div className={cn("absolute inset-0 flex p-4", ready ? "items-end justify-start" : "items-center justify-center bg-linear-to-br from-muted to-brand/10")}>
-          <SchemeProgress schemeId={scheme.id} initial={liveState(scheme)} />
+        <div className={cn("absolute inset-0 flex", size === "impression" ? "p-2" : "p-4", ready ? "items-end justify-start" : "items-center justify-center bg-linear-to-br from-muted to-brand/10")}>
+          <SchemeProgress schemeId={scheme.id} initial={liveState(scheme)} className={size === "impression" ? "p-3" : undefined} />
         </div>
       ) : null}
-      <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-        {scheme.status === "chosen" ? (
+      <div className={cn("absolute flex flex-wrap gap-1.5", size === "impression" ? "left-2 top-2" : "left-3 top-3")}>
+        {scheme.status === "chosen" && size !== "impression" ? (
           <OverPicture>
             <Pill tone="ink">Chosen</Pill>
           </OverPicture>
         ) : null}
-        {scheme.status === "set_aside" ? (
+        {scheme.status === "set_aside" && size !== "impression" ? (
           <OverPicture>
             <Pill>Set Aside</Pill>
           </OverPicture>
@@ -60,7 +68,7 @@ export function SchemePicture({ scheme, size = "card" }: { scheme: SchemeView; s
         ) : null}
       </div>
       {stale && !working ? (
-        <div className="absolute bottom-3 right-3">
+        <div className={cn("absolute", size === "impression" ? "bottom-2 right-2" : "bottom-3 right-3")}>
           <RenderAgain projectId={scheme.projectId} schemeId={scheme.id} variant="default" />
         </div>
       ) : null}
@@ -82,20 +90,49 @@ export function PaletteStrip({ palette, className }: { palette: SchemeView["pale
   );
 }
 
-// One scheme in a batch: its render first, then the direction, the pieces' pictures and the money.
-export function SchemeCard({ scheme, budgetCents, gstInclusive }: { scheme: SchemeView; budgetCents: number | null; gstInclusive: boolean }) {
+/**
+ * The AI picture of a scheme, kept small and second to the products: the picture, the caption that the products
+ * are what is bought, and the product check with its Redraw buttons when asked for.
+ */
+export function RoomImpression({ scheme, details = false, className }: { scheme: SchemeView; details?: boolean; className?: string }) {
+  const render = scheme.render;
+  const ready = render?.status === "ready";
+  return (
+    <figure data-guide="schemes.impression" className={cn("grid gap-2", className)}>
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="text-[13px] font-medium">Room Impression</span>
+        <span className="text-[12.5px] text-muted-foreground">{IMPRESSION_CAPTION}</span>
+      </figcaption>
+      <SchemePicture scheme={scheme} size="impression" />
+      {ready ? <CheckStatus check={render!.check} checking={render!.checking} /> : null}
+      {ready && details && !render!.stale ? <CheckDetails projectId={scheme.projectId} renderId={render!.id} check={render!.check} canRedraw={schemeSettled(scheme.status)} /> : null}
+    </figure>
+  );
+}
+
+// One scheme in a batch: its real products first, then the direction and the money, then a small room impression.
+export function SchemeCard({ scheme, budgetCents, gstInclusive, showCosts }: { scheme: SchemeView; budgetCents: number | null; gstInclusive: boolean; showCosts: boolean }) {
   const href = `/projects/${scheme.projectId}/schemes/${scheme.id}`;
-  const over = budgetCents != null && scheme.totals.againstBudgetCents > budgetCents;
-  const filled = scheme.pieces.filter((p) => p.product);
   const settled = schemeSettled(scheme.status);
+  // While a scheme is first being proposed it has no products yet, so its progress takes the top of the card.
+  const productsFirst = scheme.pieces.length > 0 && scheme.status !== "proposing";
 
   return (
     <article
       aria-label={`${scheme.name} scheme`}
       className={cn("flex flex-col overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", scheme.status === "chosen" && "ring-2 ring-brand/50")}
     >
-      <SchemePicture scheme={scheme} />
-      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+      {productsFirst ? (
+        <div className="grid gap-3 p-4 sm:p-5">
+          {scheme.status === "chosen" || scheme.status === "set_aside" ? (
+            <div className="flex flex-wrap gap-1.5">{scheme.status === "chosen" ? <Pill tone="ink">Chosen</Pill> : <Pill>Set Aside</Pill>}</div>
+          ) : null}
+          <ProductTiles scheme={scheme} settled={settled} />
+        </div>
+      ) : (
+        <SchemePicture scheme={scheme} />
+      )}
+      <div className={cn("flex flex-1 flex-col gap-4 p-5 sm:p-6", productsFirst && "pt-1 sm:pt-1")}>
         <div>
           <h3 className="text-[1.65rem] leading-tight">{scheme.name}</h3>
           {scheme.description ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{scheme.description}</p> : null}
@@ -104,41 +141,14 @@ export function SchemeCard({ scheme, budgetCents, gstInclusive }: { scheme: Sche
 
         <PaletteStrip palette={scheme.palette} />
 
-        {filled.length ? (
-          <ul aria-label="Pieces" className="grid grid-cols-4 gap-2">
-            {filled.slice(0, 8).map((p) => (
-              <li key={p.id} className="aspect-square overflow-hidden rounded-lg bg-white ring-1 ring-foreground/[0.06]">
-                {p.product!.imageSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- supplier product picture
-                  <img src={p.product!.imageSrc} alt={`${p.name}: ${p.product!.name}`} className="h-full w-full object-contain p-1" loading="lazy" />
-                ) : (
-                  <span className="flex h-full items-center justify-center p-1 text-center text-xs text-neutral-600">{p.name}</span>
-                )}
-              </li>
-            ))}
-          </ul>
+        {settled ? (
+          <div className="grid gap-2 border-t border-border/70 pt-4">
+            <PricedTotal scheme={scheme} budgetCents={budgetCents} gstInclusive={gstInclusive} />
+            {showCosts ? <p className="text-[13px] text-muted-foreground">Studio margin {formatMoney(scheme.totals.marginExGstCents)} before GST</p> : null}
+          </div>
         ) : null}
 
-        {settled ? (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-border/70 pt-4 text-sm">
-            <dt className="text-muted-foreground">Client Price</dt>
-            <dd className="text-right font-heading text-xl leading-none">{formatMoney(scheme.totals.sellCents)}</dd>
-            <dt className="text-muted-foreground">Studio Margin</dt>
-            <dd className="text-right">{formatMoney(scheme.totals.marginExGstCents)} before GST</dd>
-            {budgetCents != null ? (
-              <>
-                <dt className="text-muted-foreground">Room Budget</dt>
-                <dd className={over ? "text-right font-medium text-destructive" : "text-right"}>
-                  {formatMoney(budgetCents)} {gstInclusive ? "inc" : "ex"} GST{over ? ", over" : ""}
-                </dd>
-              </>
-            ) : null}
-            <dt className="text-muted-foreground">Pieces</dt>
-            <dd className="text-right">
-              {filled.length} of {scheme.pieces.length}
-            </dd>
-          </dl>
-        ) : null}
+        {productsFirst ? <RoomImpression scheme={scheme} /> : null}
 
         {settled ? (
           <div className="mt-auto grid gap-2 pt-2">

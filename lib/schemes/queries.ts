@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { projects, renders, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
 import { againstBudget, type OptionFigures } from "@/lib/selection/figures";
+import { checkPending, loadChecks, type RenderCheckView } from "@/lib/renders/checks";
 import { candidatesByVariant, loadPricingRules, type Pricing, type SchemeCandidate } from "./candidates";
 import { renderIsStale } from "./compare";
 
@@ -40,8 +41,9 @@ export type SchemeView = {
   createdAt: Date;
   pieces: SchemePieceView[];
   totals: SchemeTotals;
-  // The latest render. stale is set when it was made from different pieces than the scheme has now.
-  render: { id: string; status: "generating" | "ready" | "failed"; stale: boolean } | null;
+  // The latest render. stale is set when it was made from different pieces than the scheme has now. check is the
+  // product check made after it, and checking says it is still running.
+  render: { id: string; status: "generating" | "ready" | "failed"; stale: boolean; check: RenderCheckView | null; checking: boolean } | null;
 };
 
 async function pricingFor(studioId: string, projectId: string): Promise<{ pricing: Pricing; gstInclusive: boolean }> {
@@ -72,6 +74,12 @@ async function build(studioId: string, schemes: (typeof roomSchemes.$inferSelect
       .orderBy(desc(renders.createdAt)),
     pricingFor(studioId, schemes[0].projectId),
   ]);
+  // Only each scheme's latest render is shown, so only its check is read.
+  const latestRenders = ids.flatMap((id) => {
+    const r = renderRows.find((x) => x.schemeId === id);
+    return r?.status === "ready" ? [r.id] : [];
+  });
+  const checks = await loadChecks(studioId, latestRenders);
   const options = withAlternatives && pieces.length
     ? await db.select().from(schemePieceOptions).where(and(eq(schemePieceOptions.studioId, studioId), inArray(schemePieceOptions.pieceId, pieces.map((p) => p.id)))).orderBy(desc(schemePieceOptions.fitScore))
     : [];
@@ -110,7 +118,9 @@ async function build(studioId: string, schemes: (typeof roomSchemes.$inferSelect
       createdAt: s.createdAt,
       pieces: mine,
       totals,
-      render: render ? { id: render.id, status: render.status, stale: render.status === "ready" && renderIsStale(render.references, currentPieces) } : null,
+      render: render
+        ? { id: render.id, status: render.status, stale: render.status === "ready" && renderIsStale(render.references, currentPieces), check: checks.get(render.id) ?? null, checking: render.status === "ready" && checkPending(checks.get(render.id)) }
+        : null,
     };
   });
 }
@@ -167,14 +177,14 @@ export async function proposingInRoom(studioId: string, roomId: string) {
 export type RoomSchemeSummary = {
   state: "chosen" | "proposing" | "ready" | "failed";
   /** The schemes to picture, at most three: the chosen one first, otherwise the latest proposal. */
-  schemes: { id: string; name: string; image: string | null; sellCents: number; againstBudgetCents: number }[];
+  schemes: { id: string; name: string; pictures: string[]; sellCents: number; againstBudgetCents: number }[];
   chosen: { id: string; name: string; sellCents: number; againstBudgetCents: number } | null;
   /** How many schemes in the latest proposal are ready to choose between. */
   ready: number;
 };
 
-// A scheme's picture for a small tile: its render when there is one, otherwise its first product's photo.
-const schemeImage = (s: SchemeView) => (s.render?.status === "ready" ? `/api/renders/${s.render.id}/image` : (s.pieces.find((p) => p.product?.imageSrc)?.product?.imageSrc ?? null));
+// A scheme's pictures for a small tile: its first four products' own photos, so the tile shows what would be bought.
+const schemePictures = (s: SchemeView) => s.pieces.flatMap((p) => (p.product?.imageSrc ? [p.product.imageSrc] : [])).slice(0, 4);
 
 // Every room's schemes in brief, for the list on the Rooms tab. Rooms with no schemes are left out.
 export async function projectSchemeSummaries(studioId: string, projectId: string): Promise<Record<string, RoomSchemeSummary>> {
@@ -197,7 +207,18 @@ export async function projectSchemeSummaries(studioId: string, projectId: string
     const state = chosen ? "chosen" : latest.some((v) => v.status === "proposing") ? "proposing" : ready.length ? "ready" : "failed";
     const shown = state === "chosen" ? [chosen!] : state === "ready" ? ready : latest.filter((v) => v.status !== "failed");
     const brief = (v: SchemeView) => ({ id: v.id, name: v.name, sellCents: v.totals.sellCents, againstBudgetCents: v.totals.againstBudgetCents });
-    summaries[roomId] = { state, schemes: shown.slice(0, 3).map((v) => ({ ...brief(v), image: schemeImage(v) })), chosen: chosen ? brief(chosen) : null, ready: ready.length };
+    summaries[roomId] = { state, schemes: shown.slice(0, 3).map((v) => ({ ...brief(v), pictures: schemePictures(v) })), chosen: chosen ? brief(chosen) : null, ready: ready.length };
   }
   return summaries;
+}
+
+/** The scheme piece a designer is finding a product for, named on the catalogue page. Null when it is not theirs. */
+export async function pieceToFind(studioId: string, projectId: string, schemeId: string, pieceId: string): Promise<{ name: string; productType: string; schemeName: string } | null> {
+  const [row] = await db
+    .select({ name: schemePieces.name, productType: schemePieces.productType, schemeName: roomSchemes.name })
+    .from(schemePieces)
+    .innerJoin(roomSchemes, eq(schemePieces.schemeId, roomSchemes.id))
+    .where(and(eq(schemePieces.studioId, studioId), eq(schemePieces.id, pieceId), eq(roomSchemes.id, schemeId), eq(roomSchemes.projectId, projectId)))
+    .limit(1);
+  return row ?? null;
 }

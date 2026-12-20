@@ -15,6 +15,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { cachedMarginSettings, cachedProductTypes, cachedRules, cachedSupplierOptions } from "@/lib/catalogue/cached";
 import { PRODUCT_TYPES } from "@/lib/catalogue/product-types";
 import { countWithoutSizes, listProducts } from "@/lib/catalogue/queries";
+import { pieceToFind } from "@/lib/schemes/queries";
 import { startSearch } from "@/lib/catalogue/search";
 import { COST_SORTS, DEFAULT_PAGE_SIZE, hasSize, isAddedKey, isPageSize, isShape, isSortKey, parseCmField, parseView, VIEW_COOKIE, type SizeLimits, type SortKey } from "@/lib/catalogue/search-query";
 import { parseMoney } from "@/lib/pricing/money";
@@ -48,6 +49,10 @@ type Search = {
   added?: string;
   updated?: string;
   fav?: string;
+  // From Find a Product on a scheme: the piece to choose a product for.
+  piece?: string;
+  scheme?: string;
+  project?: string;
 };
 
 // Size fields are in centimetres in the address and millimetres in the query. A range typed backwards is swapped.
@@ -107,6 +112,13 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     const query = params.toString();
     return query ? `/catalogue?${query}` : "/catalogue";
   })();
+  // Came from Find a Product on a scheme: name the piece, and offer Use for This Piece on each product.
+  const uuid = z.uuid();
+  const pieceTarget =
+    can(actor, "projects.manage") && uuid.safeParse(search.piece).success && uuid.safeParse(search.scheme).success && uuid.safeParse(search.project).success
+      ? await pieceToFind(ctx.studio.id, search.project!, search.scheme!, search.piece!)
+      : null;
+  const forPiece = pieceTarget ? { projectId: search.project!, schemeId: search.scheme!, pieceId: search.piece!, pieceName: pieceTarget.name } : null;
   const results: ResultsView = {
     q,
     pageSize: filter.pageSize,
@@ -119,6 +131,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     shapeChosen: Boolean(filter.shape),
     sizeFiltered: hasSize(filter.size),
     suggestions: PRODUCT_TYPES.filter((t) => categories.includes(t.key) && t.placeable).slice(0, 6).map((t) => ({ key: t.key, name: t.name })),
+    forPiece,
   };
   // Each search gets its own boundary, so a new search shows its text matches at once rather than waiting for the blend.
   const searchKey = JSON.stringify(search);
@@ -145,6 +158,16 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
         </div>
       ) : (
         <CatalogueBrowser>
+          {forPiece && pieceTarget ? (
+            <div role="note" data-guide="catalogue.find-for-piece" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+              <p className="text-[15px] leading-relaxed">
+                Finding a product for <span className="font-medium">{pieceTarget.name}</span> in the {pieceTarget.schemeName} scheme. Open a product with Quick View, then choose Use for This Piece.
+              </p>
+              <Link href={`/projects/${forPiece.projectId}/schemes/${forPiece.schemeId}`} className="inline-flex h-10 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:bg-muted pointer-coarse:h-11">
+                Back to the Scheme
+              </Link>
+            </div>
+          ) : null}
           {/* Where to look: the whole catalogue, or the studio's saved favourites, templates and alerts. Favourites Only
               is a switch on this view, so it sits apart at the end. */}
           <CatalogueTabs current="all">
