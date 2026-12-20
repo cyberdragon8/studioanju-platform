@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/pricing/money";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { againstBudget } from "@/lib/selection/figures";
 import { candidatesByVariant, findSchemeCandidates, loadPricingRules, type Pricing, type SchemeCandidate } from "./candidates";
+import { roomInspirationVector } from "@/lib/catalogue/inspiration-match";
 import { choosingText, RENDERING } from "./compare";
 import { progressWriter } from "./progress";
 import { chooseWithinBudget, cleanPicks, type BudgetPiece } from "./rules";
@@ -122,7 +123,11 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
       materials: scheme.materials,
       lookFor: [scheme.lookFor ?? scheme.description ?? scheme.name, steer ? `The designer asks: ${steer}` : null].filter(Boolean).join("\n"),
     };
-    const vector = await embedText([direction.lookFor, `Materials: ${direction.materials.join(", ")}`, `Colours: ${direction.palette.map((p) => p.name).join(", ")}`].join("\n"));
+    // The direction in words, and the room's inspiration as pictures, so products are matched picture to picture too.
+    const [vector, imageVector] = await Promise.all([
+      embedText([direction.lookFor, `Materials: ${direction.materials.join(", ")}`, `Colours: ${direction.palette.map((p) => p.name).join(", ")}`].join("\n")),
+      roomInspirationVector(studioId, scheme.projectId, scheme.roomId).catch(() => null),
+    ]);
 
     const open = needs.map((n, i) => ({ n, i })).filter(({ n }) => !n.lockedVariantId);
     const lockedIds = needs.flatMap((n) => (n.lockedVariantId ? [n.lockedVariantId] : []));
@@ -130,7 +135,7 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
     let found = 0;
     const candidates = await Promise.all(
       open.map(({ n }) =>
-        findSchemeCandidates(studioId, { productType: n.productType, vector, maxSizeMm: loaded.maxSizeMm, limit: CANDIDATES_PER_PIECE, pricing: loaded.pricing }).then((list) => {
+        findSchemeCandidates(studioId, { productType: n.productType, vector, imageVector, maxSizeMm: loaded.maxSizeMm, limit: CANDIDATES_PER_PIECE, pricing: loaded.pricing }).then((list) => {
           progress.say(choosingText(n.name, ++found, open.length));
           return list;
         }),

@@ -32,7 +32,7 @@ async function shrink(file: Blob): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No image"))), "image/jpeg", 0.85));
 }
 
-type Read = { vector: number[]; source: PhotoSource; summary: string };
+type Read = { vector: number[]; imageVector: number[] | null; source: PhotoSource; summary: string };
 
 /**
  * Find Similar from a photo: choose, take or paste a picture and see the closest products from the studio's suppliers.
@@ -84,7 +84,7 @@ export function PhotoSearch({
       data.set("filter", JSON.stringify(filterValues()));
       const result = await findSimilarToPhoto(data);
       if (!result.ok) return setError(result.formError);
-      setRead({ vector: result.vector, source: result.source, summary: result.summary });
+      setRead({ vector: result.vector, imageVector: result.imageVector, source: result.source, summary: result.summary });
       setResults(result.results);
     } catch {
       setError("That photo could not be read. Try a JPG or PNG.");
@@ -111,7 +111,7 @@ export function PhotoSearch({
     event.preventDefault();
     if (!read) return;
     setBusy(true);
-    const result = await refinePhotoSearch({ vector: read.vector, source: read.source, filter: filterValues() }).catch(() => null);
+    const result = await refinePhotoSearch({ vector: read.vector, imageVector: read.imageVector, source: read.source, filter: filterValues() }).catch(() => null);
     setBusy(false);
     if (!result?.ok) return setError(result?.formError ?? genericFailure);
     setError(null);

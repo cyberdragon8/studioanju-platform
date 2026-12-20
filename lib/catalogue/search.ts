@@ -1,10 +1,12 @@
 import "server-only";
-import { and, asc, cosineDistance, eq, ilike, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, cosineDistance, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { products, suppliers } from "@/lib/db/schema";
 import { productTypeName } from "./product-types";
 import { allRules, CATALOGUE_PAGE_SIZE, catalogueConditions, hasRetail, lastUpdated, loadProductCards, lowestRetail, lowestTrade, marginBpsOf, skuContains, wordContains, type CatalogueFilter, type ProductCard } from "./queries";
-import { embedQuery, knownQueryVector, queryVector } from "./query-vectors";
+import { knowledgeReady } from "./knowledge";
+import { matchProducts, productAsSource } from "./match";
+import { embedQuery, knownPictureQueryVector, knownQueryVector, pictureQueryVector, queryVector } from "./query-vectors";
 import { logTimings, startTimings, timed, type Timings } from "./timing";
 import { forRoom } from "./room-fit";
 import { combinePriceLimits, combineSizeLimits, noSize, parseSearchQuery, rankResults, sortResults, wantsLookMatch, type ParsedQuery, type Shape, type SizeLimits } from "./search-query";
@@ -22,8 +24,6 @@ const like = (term: string) => `%${term.replace(/[%_\\]/g, "\\$&")}%`;
 // How many products each half of the search reads before ranking.
 const TEXT_CANDIDATES = 500;
 const LOOK_CANDIDATES = 120;
-// How many of the nearest looks the vector index hands over before the filters are applied.
-const LOOK_POOL = 400;
 
 export type SmartSearchResult = { rows: ProductCard[]; total: number; page: number; pages: number; parsed: ParsedQuery; minCents: number | null; maxCents: number | null; shape: Shape | null; size: SizeLimits };
 
@@ -44,7 +44,7 @@ export function planSearch(studioId: string, filter: CatalogueFilter & { q: stri
 }
 
 /** Finds, ranks and loads one page of products, by text alone or with the words' vector as well. */
-export async function runSearch(plan: SearchPlan, vector: number[] | null, timings?: Timings | null): Promise<SmartSearchResult> {
+export async function runSearch(plan: SearchPlan, vector: number[] | null, timings?: Timings | null, pictureVector: number[] | null = null): Promise<SmartSearchResult> {
   const { studioId, filter, parsed, minCents, maxCents, size, shape, types, page, pageSize, sort } = plan;
   const base = and(
     catalogueConditions(studioId, { ...filter, minCents, maxCents, shape, size }),
@@ -98,36 +98,18 @@ export async function runSearch(plan: SearchPlan, vector: number[] | null, timin
       .orderBy(...(types.length ? [sql`${fields.typeMatch} desc`] : []), ...(byLook ? [sql`${distance} asc nulls last`] : []), asc(products.name), asc(products.id))
       .limit(limit);
 
-  // The closest looks, by distance alone. The vector index finds the LOOK_POOL nearest products in a few
-  // milliseconds, and the filters are applied to those. The planner would rather read every product than use the
-  // index once filters are added, so the index is asked on its own, with plain table reads switched off for that
-  // one statement. When the filters leave fewer than LOOK_CANDIDATES of the pool, every matching product is
-  // compared instead, so a narrow filter still gets its full list. With a type named, the products of that type
-  // come first and the rest fill up to the same number, as the ranking expects.
+  // The closest looks, through the one product matcher (lib/catalogue/match.ts): by the look made from each product's
+  // profile and, once products have picture vectors, by their pictures against the words in the shared picture space,
+  // blended. The search's own filters apply to both. The ranking below then blends these with the text matches,
+  // using each product's look distance as before.
   const nearest = async () => {
     if (!vector) return [];
-    const look = and(base, isNotNull(products.lookEmbedding));
-    const towards = sql`${products.lookEmbedding} <=> ${JSON.stringify(vector)}::vector`;
-    const near = (where: SQL | undefined) => db.select(fields).from(products).innerJoin(suppliers, eq(products.supplierId, suppliers.id)).where(where).orderBy(towards).limit(LOOK_CANDIDATES);
-    const pool = db.select({ id: products.id }).from(products).orderBy(towards).limit(LOOK_POOL);
-    const viaIndex = async (where: SQL | undefined) => {
-      const [, , , rows] = await db.batch([
-        db.execute(sql`set local hnsw.ef_search = ${sql.raw(String(LOOK_POOL))}`),
-        db.execute(sql`set local hnsw.iterative_scan = relaxed_order`),
-        db.execute(sql`set local enable_seqscan = off`),
-        near(and(where, inArray(products.id, pool))),
-      ]);
-      return rows.length >= LOOK_CANDIDATES ? rows : near(where);
-    };
-    // The index may hand back near neighbours slightly out of order, so they are put in order here.
-    const inOrder = <T extends { distance: number | null; name: string; id: string }>(rows: T[]) =>
-      rows.sort((a, b) => Number(a.distance) - Number(b.distance) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    if (!types.length) return inOrder(await viaIndex(look));
-    const typed = sql`coalesce(${inArray(products.productType, types)}, false)`;
-    // A named type already narrows the search to that type and to products whose name or category says it, a short
-    // list either way, so both halves compare every product directly.
-    const [first, rest] = await Promise.all([near(and(look, typed)), near(and(look, sql`not ${typed}`))]);
-    return [...inOrder(first), ...inOrder(rest)].slice(0, LOOK_CANDIDATES);
+    const { results } = await matchProducts(studioId, { textEmbedding: vector, imageEmbedding: pictureVector, imageFromWords: true, where: base, keyword: false, preferType: types[0] ?? null, limit: LOOK_CANDIDATES });
+    if (!results.length) return [];
+    const order = new Map(results.map((r, i) => [r.productId, i]));
+    const rows = await db.select(fields).from(products).innerJoin(suppliers, eq(products.supplierId, suppliers.id)).where(inArray(products.id, [...order.keys()]));
+    // With a type named, the products of that type come first, as the ranking expects.
+    return rows.sort((a, b) => (types.length ? Number(Boolean(b.typeMatch)) - Number(Boolean(a.typeMatch)) : 0) || order.get(a.id)! - order.get(b.id)!);
   };
 
   const [byText, byLook] = await Promise.all([
@@ -167,18 +149,24 @@ export async function startSearch(studioId: string, filter: CatalogueFilter & { 
   const plan = planSearch(studioId, filter);
   const timings = startTimings(JSON.stringify(plan.parsed.semantic || plan.parsed.raw));
   const known = plan.look ? await timed(timings, "vector lookup", () => knownQueryVector(plan.parsed.semantic), (k) => k?.from ?? "not saved") : null;
+  // The words in the picture space, once products have picture vectors. A saved one is used straight away; otherwise
+  // it is fetched alongside the look vector, or in the background for next time when the look vector is already known.
+  const pictures = plan.look && (await knowledgeReady());
   if (known || !plan.look) {
-    const first = await runSearch(plan, known?.vector ?? null, timings);
+    const savedPicture = pictures ? await knownPictureQueryVector(plan.parsed.semantic) : null;
+    if (pictures && !savedPicture) void pictureQueryVector(plan.parsed.semantic);
+    const first = await runSearch(plan, known?.vector ?? null, timings, savedPicture);
     logTimings(timings, plan.look ? "(one pass)" : "(text only)");
     return { first, blended: null };
   }
   // Fetching the vector starts before the text query, so the two overlap.
   const embedding = timed(timings, "embed", () => embedQuery(plan.parsed.semantic), (v) => (v ? "model" : "failed"));
+  const picture = pictures ? pictureQueryVector(plan.parsed.semantic) : Promise.resolve(null);
   const first = await runSearch(plan, null, timings);
   logTimings(timings, "(text first)");
   const later = startTimings(`${JSON.stringify(plan.parsed.semantic)} blend`);
   const blended = embedding
-    .then((vector) => (vector ? runSearch(plan, vector, later) : null))
+    .then(async (vector) => (vector ? runSearch(plan, vector, later, await picture) : null))
     .then((result) => {
       logTimings(later);
       return result;
@@ -194,38 +182,21 @@ export async function startSearch(studioId: string, filter: CatalogueFilter & { 
 export async function smartSearch(studioId: string, filter: CatalogueFilter & { q: string }, defaultPageSize = CATALOGUE_PAGE_SIZE): Promise<SmartSearchResult> {
   const plan = planSearch(studioId, filter, defaultPageSize);
   const timings = startTimings(JSON.stringify(plan.parsed.semantic || plan.parsed.raw));
-  const vector = plan.look ? await timed(timings, "vector", () => queryVector(plan.parsed.semantic)) : null;
-  const result = await runSearch(plan, vector, timings);
+  const [vector, picture] = plan.look
+    ? await Promise.all([timed(timings, "vector", () => queryVector(plan.parsed.semantic)), knowledgeReady().then((ready) => (ready ? pictureQueryVector(plan.parsed.semantic) : null))])
+    : [null, null];
+  const result = await runSearch(plan, vector, timings, picture);
   logTimings(timings);
   return result;
 }
 
-// The products that look most like this one, by the vector made from their photos.
+// The products that look most like this one, through the one product matcher: picture to picture and by look.
 export async function moreLikeThis(studioId: string, productId: string, limit = 8): Promise<ProductCard[]> {
-  const [self] = await db
-    .select({ vector: products.lookEmbedding })
-    .from(products)
-    .where(and(eq(products.studioId, studioId), eq(products.id, productId)))
-    .limit(1);
-  if (!self?.vector) return [];
-  const distance = cosineDistance(products.lookEmbedding, self.vector);
-  const near = await db
-    .select({ id: products.id })
-    .from(products)
-    .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
-    .where(
-      and(
-        catalogueConditions(studioId, { status: "current" }),
-        eq(suppliers.active, true),
-        ne(products.id, productId),
-        isNotNull(products.lookEmbedding),
-        hasRetail(),
-      ),
-    )
-    .orderBy(sql`${distance} asc`, asc(products.name))
-    .limit(limit);
-  if (!near.length) return [];
-  const ids = near.map((r) => r.id);
+  const self = await productAsSource(studioId, productId);
+  if (!self?.row.look) return [];
+  const { results } = await matchProducts(studioId, { textEmbedding: self.row.look, imageEmbedding: self.imageEmbedding, filters: { excludeIds: [productId] }, source: self.traits, limit });
+  if (!results.length) return [];
+  const ids = results.map((r) => r.productId);
   const cards = await loadProductCards(and(eq(products.studioId, studioId), inArray(products.id, ids)));
   const order = new Map(ids.map((id, i) => [id, i]));
   return cards.sort((a, b) => order.get(a.id)! - order.get(b.id)!);

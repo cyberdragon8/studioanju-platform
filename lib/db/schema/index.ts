@@ -34,3 +34,4 @@ export * from "./knowledge";
 export * from "./tours";
 export * from "./listings";
 export * from "./pictures";
+export * from "./product-knowledge";

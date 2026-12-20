@@ -48,8 +48,10 @@ export async function shopPicture(studioId: string, projectId: string, source: P
   const pricing = await pricingFor(studioId, projectId);
   const found = await Promise.all(
     pieces.map(async (piece): Promise<ShopPiece> => {
-      const vector = await embedText(pieceText(piece));
-      const candidates = await findSchemeCandidates(studioId, { productType: piece.type, vector, maxSizeMm: null, limit: CANDIDATES, pricing });
+      const text = pieceText(piece);
+      const vector = await embedText(text);
+      // Through the one product matcher: by description, by the piece's words against product pictures, and by keywords.
+      const candidates = await findSchemeCandidates(studioId, { productType: piece.type, vector, text, maxSizeMm: null, limit: CANDIDATES, pricing });
       const ranked = rankForPiece(piece, candidates, PER_PIECE);
       return {
         piece,

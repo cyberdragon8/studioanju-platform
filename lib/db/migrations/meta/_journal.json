@@ -316,6 +316,13 @@
       "when": 1797776231159,
       "tag": "0044_picture_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797776652494,
+      "tag": "0045_product_knowledge",
+      "breakpoints": true
     }
   ]
 }

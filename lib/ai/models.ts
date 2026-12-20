@@ -19,6 +19,15 @@ export const models = {
   // retrieval rely on, so a capable vision model. Pictures are shrunk to 1568 pixels first, which keeps each one to about
   // US$0.015 (docs/features/site-photos-and-listings.md).
   pictureUnderstanding: "anthropic/claude-sonnet-5.5",
+  // The full product profile (lib/ai/profile-product.ts): up to six pictures plus the product's words, read into
+  // style, palette, materials, upholstery, base, shape, scale and more. Run on every catalogue product, so a fast low
+  // cost vision model. About a tenth of a cent a product (docs/features/product-knowledge.md).
+  productProfile: "anthropic/claude-haiku-5.5",
+  // Picture vectors for products, inspiration and photos, so a picture is matched to products picture to picture.
+  // Text and pictures share its space, so words can be matched against pictures too. Picked from the live gateway
+  // list (December 2026): the multimodal embedding model with the best quality for the price, about $0.00005 a picture.
+  // Output size must equal IMAGE_EMBEDDING_DIMENSIONS.
+  imageEmbedding: "google/gemini-embedding-2",
   // Concept images from a written description.
   image: "bfl/flux-3-image",
   // Turning style descriptions into vectors for matching. Output size must equal EMBEDDING_DIMENSIONS.

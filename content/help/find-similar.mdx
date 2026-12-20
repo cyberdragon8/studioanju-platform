@@ -11,7 +11,21 @@ Find Similar shows the products from your own suppliers that look most like a pr
 
 Choose **Find Similar** on a product's page, under any card in the catalogue, or beside an option on a project's **Selections** tab. The closest matches are listed first.
 
-Each match has a short line saying why it matches, such as "Matches on colour (oak) and material (linen)". That line is read from what was recorded about each product when it was imported, so the list appears straight away.
+Each match has a short line saying why it matches, such as "Same boucle and curved arms". That line is read from what was recorded about each product when it was imported, so the list appears straight away.
+
+## How Matches Are Found
+
+Every product in the catalogue is studied from all of its pictures and all of its words: what it is, its style, its colours, its materials and fabric, its legs or base, its shape, its size for its kind, and the rooms it suits. Find Similar then looks for matches three ways at once and blends them:
+
+<Flow label="Three ways at once" steps={[
+  { title: "By Picture", text: "Products whose own photos look most like the product or photo.", icon: "images" },
+  { title: "By Description", text: "Products described the same way: style, colour, material, shape.", icon: "file-text" },
+  { title: "By Words", text: "Products whose names and details share the words.", icon: "search" },
+]} />
+
+A product near the top of two or three of these comes first. Your filters apply to all three, so a match is always the right kind, price and size.
+
+The same matching is used by catalogue search, [room schemes](/help/room-schemes), Similar for Less and the pieces suggested for your inspiration.
 
 ## Finding Products Like a Photo
 
@@ -40,14 +54,14 @@ Narrow the matches by **Category**, **Supplier**, **Price**, **Width**, **Depth*
 Open Find Similar from an option on the **Selections** tab and each match has **Add as an Option**. One press adds it to that item, ready to select. Nothing is selected for you.
 
 <UiMock caption="A match opened from the Sofa item on a project.">
-  <MockCard title="Linen Sofa Compact" image lines={["Selection Supplier, Sofa", "$3,300", "Matches on colour (oat) and material (linen)."]} />
+  <MockCard title="Linen Sofa Compact" image lines={["Selection Supplier, Sofa", "$3,300", "Same linen and oat tones."]} />
   <MockRow>
     <MockButton>Add as an Option</MockButton>
   </MockRow>
 </UiMock>
 
 <Callout type="tip">
-A product has to be described from its photo before it can be matched on its look. That happens during every import. A product not yet described is matched on its wording instead.
+A product has to be studied before it can be matched on its look. New and changed products are studied during every import, and the rest of the catalogue a few thousand a night, products already on a project first. A product not yet studied is matched on its wording instead.
 </Callout>
 
 Find Similar also supplies the substitutes on [Price and Stock Alerts](/help/price-alerts) and the suggestions when a [room template](/help/favourites-and-templates) names a product that can no longer be bought.

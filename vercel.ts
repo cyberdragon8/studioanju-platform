@@ -30,5 +30,8 @@ export const config: VercelConfig = {
     { path: "/api/cron/ingest", schedule: "*/15 * * * *" },
     // 2:30am Brisbane time: understand any project picture missed during the day, within a nightly cost limit.
     { path: "/api/cron/pictures", schedule: "30 16 * * *" },
+    // 1:30am Brisbane time: profile products and embed their pictures, products on a project first, within the nightly
+    // product cap and budget. Only products whose picture copy (the ingest runs above) is done or tried are taken.
+    { path: "/api/cron/product-knowledge", schedule: "30 15 * * *" },
   ],
 };

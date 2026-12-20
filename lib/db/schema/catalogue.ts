@@ -195,6 +195,8 @@ export const products = pgTable(
     index("products_look_description_trgm_idx").using("gin", t.lookDescription.op("gin_trgm_ops")),
     index("products_look_embedding_hnsw_idx").using("hnsw", t.lookEmbedding.op("vector_cosine_ops")),
     index("products_studio_min_retail_idx").on(t.studioId, t.minRetailCents),
+    // Size filters and room fit when matching (lib/catalogue/match.ts).
+    index("products_studio_width_idx").on(t.studioId, t.widthMm),
   ],
 );
 
