@@ -56,7 +56,7 @@ export async function getQuickView(productId: string) {
     id: product.id,
     name: product.name,
     detail: [supplier.name, product.brand, product.productType ? productTypeName(product.productType) : product.category].filter(Boolean).join(", "),
-    image: productPicture(product, "thumb")?.src ?? null,
+    image: productPicture(product, "tile")?.src ?? null,
     description: product.description,
     look: product.lookDescription,
     facts: [
@@ -119,7 +119,7 @@ export async function catalogueSuggestions(input: unknown, only?: unknown, room?
         return {
           id: p.id,
           name: p.name,
-          image: productPicture(p, "thumb")?.src ?? null,
+          image: productPicture(p, "tile")?.src ?? null,
           imageUrl: p.imageUrl,
           supplierName: p.supplierName,
           productType: p.productType,

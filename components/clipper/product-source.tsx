@@ -54,7 +54,7 @@ export async function ProductSource({ studioId, productId, productName, url }: {
                 <li key={image.id}>
                   <a href={`/api/products/${productId}/gallery/${image.id}`} target="_blank" rel="noreferrer">
                     {/* The thumbnail here; the link opens the full stored picture. */}
-                    <CataloguePicture picture={galleryPicture(productId, image, "thumb")} alt={`${productName}, picture ${i + 2}`} className="aspect-square w-full rounded-xl bg-white object-contain p-2 ring-1 ring-foreground/[0.06]" />
+                    <CataloguePicture picture={galleryPicture(productId, image, "tile")} alt={`${productName}, picture ${i + 2}`} className="aspect-square w-full rounded-xl bg-white object-contain p-2 ring-1 ring-foreground/[0.06]" />
                   </a>
                 </li>
               ))}

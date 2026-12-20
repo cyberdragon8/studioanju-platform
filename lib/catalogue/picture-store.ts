@@ -11,19 +11,20 @@ import { makeVariants, variantPathname } from "./picture-variants";
 // makes them for pictures stored before they existed. Making them never stops a picture being stored: if they
 // cannot be made the original is shown, and the ingest step tries again after a week.
 
-export type StoredVariants = { thumb: string; medium: string; width: number; height: number; blur: string; colour: string };
+export type StoredVariants = { thumb: string; medium: string; large: string; width: number; height: number; blur: string; colour: string };
 
 // A year: the copies never change, because they are named after their content.
 const IMMUTABLE = 31_536_000;
 
-/** Makes both small copies from a picture's bytes and stores them beside the studio's other files. */
+/** Makes the three resized copies from a picture's bytes and stores them beside the studio's other files. */
 export async function storeVariants(studioId: string, bytes: Buffer): Promise<StoredVariants> {
   const made = await makeVariants(bytes);
   const thumb = variantPathname(studioId, made.key, "thumb");
   const medium = variantPathname(studioId, made.key, "medium");
+  const large = variantPathname(studioId, made.key, "large");
   const options = { access: "private", contentType: "image/webp", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: IMMUTABLE } as const;
-  await Promise.all([put(thumb, made.thumb, options), put(medium, made.medium, options)]);
-  return { thumb, medium, width: made.width, height: made.height, blur: made.blur, colour: made.colour };
+  await Promise.all([put(thumb, made.thumb, options), put(medium, made.medium, options), put(large, made.large, options)]);
+  return { thumb, medium, large, width: made.width, height: made.height, blur: made.blur, colour: made.colour };
 }
 
 /** The same, but null instead of an error, for the copy steps where the original matters more. */
@@ -41,6 +42,7 @@ export function productVariantColumns(v: StoredVariants | null, checkedAt: Date 
   return {
     imageThumbPathname: v?.thumb ?? null,
     imageMediumPathname: v?.medium ?? null,
+    imageLargePathname: v?.large ?? null,
     imageWidth: v?.width ?? null,
     imageHeight: v?.height ?? null,
     imageBlur: v?.blur ?? null,
@@ -54,7 +56,7 @@ export const clearedProductVariants = productVariantColumns(null);
 
 /** The gallery picture columns for its small copies. */
 export function galleryVariantColumns(v: StoredVariants | null, checkedAt: Date | null = v ? new Date() : null) {
-  return { thumbPathname: v?.thumb ?? null, mediumPathname: v?.medium ?? null, width: v?.width ?? null, height: v?.height ?? null, blur: v?.blur ?? null, colour: v?.colour ?? null, variantsCheckedAt: checkedAt };
+  return { thumbPathname: v?.thumb ?? null, mediumPathname: v?.medium ?? null, largePathname: v?.large ?? null, width: v?.width ?? null, height: v?.height ?? null, blur: v?.blur ?? null, colour: v?.colour ?? null, variantsCheckedAt: checkedAt };
 }
 
 /** How many pictures are worked on at once. Each is read, resized twice and written twice. */

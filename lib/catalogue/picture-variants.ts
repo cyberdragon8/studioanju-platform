@@ -1,22 +1,25 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
-// Small copies of every stored catalogue picture, so a grid of 48 products loads a few hundred kilobytes rather than
-// tens of megabytes. Each stored picture gets two WebP copies, a thumbnail for grids, search and the quick view and
-// a medium size for the product page, presentations and PDFs, plus its own size, a tiny blurred preview shown while
-// it loads and its main colour. No database or storage here, so the tests can check the rules and the output.
+// Resized copies of every stored catalogue picture, so pages load fast without giving up quality. Each stored picture
+// gets three high quality WebP copies: a thumbnail for grids, search and the quick view (tiles are 250 to 400 CSS
+// pixels, so 800 is sharp on a retina screen), and medium and large for the product page, presentations and PDFs,
+// picked by the screen's pixel density. It also gets its own size, a tiny blurred preview shown while it loads and
+// its main colour. The original is always kept for full size viewing and download. No database or storage here, so
+// the tests can check the rules and the output.
 
 export const PICTURE_SIZES = {
-  thumb: { width: 400, quality: 72 },
-  medium: { width: 1200, quality: 78 },
+  thumb: { width: 800, quality: 84 },
+  medium: { width: 1600, quality: 88 },
+  large: { width: 2400, quality: 90 },
 } as const;
 export type PictureSize = keyof typeof PICTURE_SIZES;
 
 /** Bumped when the sizes or quality change, so new copies get new names and old links never show a stale copy. */
-export const VARIANT_VERSION = 1;
+export const VARIANT_VERSION = 2;
 
 /** The name part of a small copy: the picture's content fingerprint, its size and the version. */
-const NAME = /^([0-9a-f]{32})-(thumb|medium)-v(\d+)\.webp$/;
+const NAME = /^([0-9a-f]{32})-(thumb|medium|large)-v(\d+)\.webp$/;
 const PATH = /^studios\/([0-9a-f-]{36})\/pictures\/([^/]+)$/;
 
 /** A short fingerprint of a picture's bytes. The same picture always gives the same fingerprint. */
@@ -54,6 +57,7 @@ export type MadeVariants = {
   key: string;
   thumb: Buffer;
   medium: Buffer;
+  large: Buffer;
   /** The original's size, turned upright. */
   width: number;
   height: number;
@@ -74,20 +78,26 @@ export async function makeVariants(bytes: Buffer): Promise<MadeVariants> {
   const width = meta.autoOrient?.width ?? meta.width;
   const height = meta.autoOrient?.height ?? meta.height;
   if (!width || !height) throw new Error("The picture has no size");
-  const copy = (size: PictureSize) =>
-    source()
-      .resize({ width: PICTURE_SIZES[size].width, withoutEnlargement: true })
-      .webp({ quality: PICTURE_SIZES[size].quality, effort: 4, smartSubsample: true })
-      .toBuffer();
+  // Never enlarged: a picture narrower than a size keeps its own size. A light sharpen after shrinking keeps edges
+  // and fabric texture crisp. Colours are converted to sRGB and the sRGB profile is kept, so they look the same in
+  // every browser. smartSubsample keeps fine coloured detail such as text on packaging from bleeding.
+  const copy = (size: PictureSize) => {
+    const { width: target, quality } = PICTURE_SIZES[size];
+    const shrink = width > target;
+    let pipeline = source().resize({ width: target, withoutEnlargement: true, kernel: "lanczos3" });
+    if (shrink) pipeline = pipeline.sharpen({ sigma: 0.5 });
+    return pipeline.withIccProfile("srgb").webp({ quality, effort: 5, smartSubsample: true }).toBuffer();
+  };
   // The preview and the colour are worked out on a white background, the colour of the cards they sit on, so a
   // cut-out product does not show as black.
   const small = await source().resize({ width: 32, height: 32, fit: "inside" }).flatten({ background: "#ffffff" }).toBuffer();
-  const [thumb, medium, blurBytes, stats] = await Promise.all([
+  const [thumb, medium, large, blurBytes, stats] = await Promise.all([
     copy("thumb"),
     copy("medium"),
+    copy("large"),
     sharp(small).resize({ width: 16, height: 16, fit: "inside" }).webp({ quality: 40, effort: 4 }).toBuffer(),
     sharp(small).stats(),
   ]);
   const { r, g, b } = stats.dominant;
-  return { key: contentKey(bytes), thumb, medium, width, height, blur: `data:image/webp;base64,${blurBytes.toString("base64")}`, colour: `#${hex(r)}${hex(g)}${hex(b)}` };
+  return { key: contentKey(bytes), thumb, medium, large, width, height, blur: `data:image/webp;base64,${blurBytes.toString("base64")}`, colour: `#${hex(r)}${hex(g)}${hex(b)}` };
 }

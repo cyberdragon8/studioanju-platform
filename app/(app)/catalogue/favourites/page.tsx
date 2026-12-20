@@ -40,7 +40,7 @@ export default async function FavouritesPage({ searchParams }: { searchParams: P
         cards={cards.map((p) => ({
           id: p.id,
           name: p.name,
-          image: productPicture(p, "thumb"),
+          image: productPicture(p, "tile"),
           detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
           size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),
           price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,

@@ -69,9 +69,10 @@ export const productImages = pgTable(
     sourceUrl: text("source_url").notNull(),
     blobPathname: text("blob_pathname").notNull(),
     contentType: text("content_type").notNull(),
-    // Small WebP copies for fast pages, the same as the main picture's on products (lib/catalogue/picture-variants.ts).
+    // Resized WebP copies for fast pages, the same as the main picture's on products (lib/catalogue/picture-variants.ts).
     thumbPathname: text("thumb_pathname"),
     mediumPathname: text("medium_pathname"),
+    largePathname: text("large_pathname"),
     width: integer("width"),
     height: integer("height"),
     blur: text("blur"),

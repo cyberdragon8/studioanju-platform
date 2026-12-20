@@ -118,7 +118,7 @@ export function CatalogueResults({ result, view, sizeNote, refining = false }: {
               return {
                 id: p.id,
                 name: p.name,
-                image: productPicture(p, "thumb"),
+                image: productPicture(p, "tile"),
                 detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
                 supplier: view.logos && p.supplierName ? { name: p.supplierName, mark: view.logos[p.supplierId] ?? { src: null, background: null } } : null,
                 size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),

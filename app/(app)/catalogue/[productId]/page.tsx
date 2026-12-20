@@ -84,8 +84,8 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   // on an iPad, and as a bar fixed to the bottom on a phone.
   const addProduct = canAdd && !product.discontinuedAt ? { id: product.id, name: product.name, productType: product.productType ?? null, variants: variants.map((v) => ({ id: v.id, name: v.name, retail: v.retailCents == null ? "No price yet" : formatMoney(v.retailCents) })) } : null;
   const variantName = (id: string) => variants.find((v) => v.id === id)?.name ?? "";
-  // The medium copy: sharp on a large screen at a fraction of the original's size, fetched ahead of everything else.
-  const mainPicture = productPicture(product, "medium");
+  // The 1600 and 2400 pixel copies, the browser choosing by screen size and pixel density, fetched ahead of everything else.
+  const mainPicture = productPicture(product, "detail");
 
   return (
     <>
@@ -146,7 +146,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <figure className="rise lg:sticky lg:top-8">
           {mainPicture ? (
-            <CataloguePicture picture={mainPicture} alt={product.name} priority className="aspect-square w-full rounded-2xl bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10" />
+            <CataloguePicture picture={mainPicture} alt={product.name} priority sizes="(min-width: 1024px) 52vw, 100vw" className="aspect-square w-full rounded-2xl bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10" />
           ) : (
             <div className="flex aspect-square items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] text-sm text-muted-foreground">No image</div>
           )}
@@ -228,8 +228,8 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
               {similar.map((p) => (
                 <li key={p.id}>
                   <Link href={`/catalogue/${p.id}`} className="group block">
-                    {productPicture(p, "thumb") ? (
-                      <CataloguePicture picture={productPicture(p, "thumb")!} alt="" className="aspect-square w-full rounded-2xl bg-white object-contain p-3 ring-1 ring-foreground/[0.06] transition-transform duration-500 group-hover:-translate-y-0.5" />
+                    {productPicture(p, "tile") ? (
+                      <CataloguePicture picture={productPicture(p, "tile")!} alt="" className="aspect-square w-full rounded-2xl bg-white object-contain p-3 ring-1 ring-foreground/[0.06] transition-transform duration-500 group-hover:-translate-y-0.5" />
                     ) : (
                       <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-muted text-sm text-muted-foreground">No image</span>
                     )}

@@ -210,6 +210,7 @@ export async function copyImagesWhere(studioId: string, where: SQL, limit = 40):
       // The small copies go with the copy they were made from, so a reused copy is shown fast straight away.
       imageThumbPathname: products.imageThumbPathname,
       imageMediumPathname: products.imageMediumPathname,
+      imageLargePathname: products.imageLargePathname,
       imageWidth: products.imageWidth,
       imageHeight: products.imageHeight,
       imageBlur: products.imageBlur,
@@ -224,7 +225,7 @@ export async function copyImagesWhere(studioId: string, where: SQL, limit = 40):
     held.map((h) => [
       h.imageBlobPathname,
       h.imageThumbPathname
-        ? { imageThumbPathname: h.imageThumbPathname, imageMediumPathname: h.imageMediumPathname, imageWidth: h.imageWidth, imageHeight: h.imageHeight, imageBlur: h.imageBlur, imageColour: h.imageColour, imageVariantsCheckedAt: h.imageVariantsCheckedAt }
+        ? { imageThumbPathname: h.imageThumbPathname, imageMediumPathname: h.imageMediumPathname, imageLargePathname: h.imageLargePathname, imageWidth: h.imageWidth, imageHeight: h.imageHeight, imageBlur: h.imageBlur, imageColour: h.imageColour, imageVariantsCheckedAt: h.imageVariantsCheckedAt }
         : clearedProductVariants,
     ]),
   );

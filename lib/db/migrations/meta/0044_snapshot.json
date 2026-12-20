@@ -1,5 +1,5 @@
 {
-  "id": "1b6f1e75-5ed8-4289-a09b-9f02a7782f70",
+  "id": "b8c9f2ee-7e94-4c28-b83b-5a3737edeada",
   "prevId": "c4dfeafe-a4e8-41f2-98c6-ead27a6b8efb",
   "version": "7",
   "dialect": "postgresql",
@@ -2662,6 +2662,12 @@
         },
         "image_medium_pathname": {
           "name": "image_medium_pathname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_large_pathname": {
+          "name": "image_large_pathname",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -18127,6 +18133,12 @@
         },
         "medium_pathname": {
           "name": "medium_pathname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "large_pathname": {
+          "name": "large_pathname",
           "type": "text",
           "primaryKey": false,
           "notNull": false

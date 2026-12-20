@@ -43,12 +43,12 @@ export async function storedPdfImage(pathname: string | null, contentType: strin
   }
 }
 
-// A product's medium WebP copy (1200 pixels wide), turned into a JPG on white because PDFs cannot hold WebP. Far
-// smaller than the original, sharp in print, and it works for originals that were WebP or GIF too.
+// A product's medium WebP copy (1600 pixels wide), turned into a high quality JPG on white because PDFs cannot hold
+// WebP. Sharp in print, and it works for originals that were WebP or GIF too.
 async function mediumPdfImage(pathname: string | null | undefined): Promise<PdfImage | null> {
   if (!pathname) return null;
   try {
-    const data = await sharp(await readPrivateFile(pathname)).flatten({ background: "#ffffff" }).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+    const data = await sharp(await readPrivateFile(pathname)).flatten({ background: "#ffffff" }).withIccProfile("srgb").jpeg({ quality: 90, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
     return { data, format: "jpg" };
   } catch {
     return null;

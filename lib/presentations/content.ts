@@ -183,9 +183,9 @@ export async function shownItems(studioId: string, projectId: string): Promise<M
   return shown;
 }
 
-// A product picture in a presentation: its medium WebP copy, sharp on a big screen at a fraction of the original's
-// size, or the original until that copy is made.
-const presentedPicture = (pathname: string, contentType: string, medium: string | null | undefined) => (medium ? { pathname: medium, contentType: "image/webp" } : { pathname, contentType });
+// A product picture in a presentation: its large 2400 pixel WebP copy, sharp on a big screen or a TV at a fraction
+// of the original's size, or the original until that copy is made.
+const presentedPicture = (pathname: string, contentType: string, large: string | null | undefined) => (large ? { pathname: large, contentType: "image/webp" } : { pathname, contentType });
 
 // Used by the image route: is this stored image part of what the presentation shows?
 export async function imageBelongs(studioId: string, projectId: string, presentationId: string, kind: "render" | "before" | "inspiration" | "product" | "panorama", id: string): Promise<{ pathname: string; contentType: string } | null> {
@@ -228,8 +228,8 @@ export async function imageBelongs(studioId: string, projectId: string, presenta
       const layouts = await db.select({ roomId: moodboardLayouts.roomId, items: moodboardLayouts.items }).from(moodboardLayouts).where(and(eq(moodboardLayouts.studioId, studioId), eq(moodboardLayouts.projectId, projectId)));
       const onBoard = layouts.some((l) => boardScopes.includes(l.roomId) && l.items.some((i) => i.kind === "product" && i.refId === id));
       if (onBoard) {
-        const [row] = await db.select({ pathname: products.imageBlobPathname, contentType: products.imageContentType, medium: products.imageMediumPathname }).from(products).where(and(eq(products.studioId, studioId), eq(products.id, id))).limit(1);
-        if (row?.pathname && row.contentType) return presentedPicture(row.pathname, row.contentType, row.medium);
+        const [row] = await db.select({ pathname: products.imageBlobPathname, contentType: products.imageContentType, large: products.imageLargePathname }).from(products).where(and(eq(products.studioId, studioId), eq(products.id, id))).limit(1);
+        if (row?.pathname && row.contentType) return presentedPicture(row.pathname, row.contentType, row.large);
       }
     }
     // Only a product that is the selected choice in a room this presentation shows.
@@ -240,7 +240,7 @@ export async function imageBelongs(studioId: string, projectId: string, presenta
       if (!rooms.has(room.id)) continue;
       for (const slot of room.slots) {
         const chosen = slot.options.find((o) => o.selected);
-        if (chosen?.productId === id && chosen.imageBlobPathname && chosen.imageContentType) return presentedPicture(chosen.imageBlobPathname, chosen.imageContentType, chosen.imageMediumPathname);
+        if (chosen?.productId === id && chosen.imageBlobPathname && chosen.imageContentType) return presentedPicture(chosen.imageBlobPathname, chosen.imageContentType, chosen.imageLargePathname);
       }
     }
     return null;
