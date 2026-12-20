@@ -37,7 +37,7 @@ Every supplier on one page, with what needs doing at a glance.
   { name: "Figures", text: "Suppliers in use, products in the catalogue, new products and price changes this week, and how many suppliers need attention. Choose Needs Attention to see just those suppliers.", icon: "layout-grid" },
   { name: "Find and Show", text: "Find a supplier by name or website, then show All, In Use, Paused or Needs Attention.", icon: "search" },
   { name: "Trade Discount and Lead Time", text: "Click either value to change it where it is. Enter saves and Esc cancels.", icon: "badge-percent" },
-  { name: "Last Import", text: "How the last import went and when. A green tick and Imported mean it worked. Partial, Failed, Running or Waiting show in other colours. Manual Only means products come from price lists or are added by hand.", icon: "refresh-cw" },
+  { name: "Last Import", text: "How the last import went and when. A green tick and Imported mean it worked. Partial, Failed, Running or Waiting show in other colours. Manual Only means products come from price lists or are added by hand. After an import, a line shows how many products are still being prepared for search.", icon: "refresh-cw" },
   { name: "Health", text: "Ready in green when all is well. Otherwise it names the problem: Needs Order Email, Import Failed, Needs Login or No Discount. Hover over one to see why it matters.", icon: "list-checks" },
   { name: "Status", text: "In Use in green, or Paused in grey.", icon: "circle-check" },
   { name: "Actions Menu", text: "Import Now, Pause or Resume, Open Supplier and View Products.", icon: "layout-grid" },
@@ -75,7 +75,7 @@ The page opens with the supplier's figures, then their details, product import, 
 The details are in four parts: **Supplier** (name, website and whether you use them), **Terms** (trade discount, usual lead time and freight), **Contact** and **Notes**. **Save Supplier** sits in the bar at the bottom of the details. When nothing has changed it says **No Changes**, or **Saved** just after a save.
 
 <ScreenMap label="Sections on a supplier's page" items={[
-  { name: "Product Import", text: "Import now, see the latest import and its activity log, and open Import Settings or Trade Portal Login. Each says where it stands before you open it.", icon: "globe", href: "/help/importing-products" },
+  { name: "Product Import", text: "Import now, see the latest import and its activity log, and open Import Settings or Trade Portal Login. Each says where it stands before you open it. After an import it shows how many products are still being prepared, with Finish Processing.", icon: "globe", href: "/help/importing-products" },
   { name: "Trade Discount Rules", text: "A different discount for certain brands or categories, each with what a $1,000 product costs you. Change or remove a rule from its row.", icon: "badge-percent", href: "/help/trade-pricing" },
   { name: "Import History", text: "Recent imports with when, how they started, how long they took, what they found and the result. Failed imports show what went wrong.", icon: "history", href: "/help/importing-products" },
   { name: "Trade Portal Login", text: "For suppliers whose trade prices sit behind a sign in.", icon: "key-round", href: "/help/importing-products" },

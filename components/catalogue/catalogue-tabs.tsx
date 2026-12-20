@@ -1,4 +1,4 @@
-import { BellRing, Heart, LayoutGrid, LayoutTemplate } from "lucide-react";
+import { BellRing, Heart, LayoutGrid, LayoutTemplate, Scissors } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -7,6 +7,7 @@ const views = [
   { key: "favourites", href: "/catalogue/favourites", label: "Favourites and Collections", icon: Heart },
   { key: "templates", href: "/catalogue/templates", label: "Room Templates", icon: LayoutTemplate },
   { key: "alerts", href: "/catalogue/alerts", label: "Price and Stock Alerts", icon: BellRing },
+  { key: "clipper", href: "/catalogue/clipper", label: "Web Clipper", icon: Scissors },
 ] as const;
 
 export type CatalogueView = (typeof views)[number]["key"];
@@ -20,6 +21,7 @@ export function CatalogueTabs({ current, children }: { current: CatalogueView; c
           <Link
             key={key}
             href={href}
+            data-guide={key === "clipper" ? "catalogue.clipper" : undefined}
             aria-current={key === current ? "page" : undefined}
             className="inline-flex h-11 items-center gap-2 border-b-2 border-transparent text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-brand aria-[current=page]:font-medium aria-[current=page]:text-foreground"
           >

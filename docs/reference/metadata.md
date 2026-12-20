@@ -123,7 +123,7 @@ All inherit `noindex, nofollow` from `app/(app)/layout.tsx`.
 | `/reports/team-workload` | `Team Workload Report` | Platform default | noindex, nofollow | Platform default |
 | `/settings/accounting` | `Accounting` | Platform default | noindex, nofollow | Platform default |
 | `/settings/branding` | `Studio Branding` | Platform default | noindex, nofollow | Platform default |
-| `/settings/clipper` | `Web Clipper` | Platform default | noindex, nofollow | Platform default |
+| `/catalogue/clipper` | `Web Clipper` | Platform default | noindex, nofollow | Platform default |
 | `/settings/email` | `Email Settings` | Platform default | noindex, nofollow | Platform default |
 | `/settings/notifications` | `Notifications` | Platform default | noindex, nofollow | Platform default |
 | `/settings/proposals` | `Proposal Settings` | Platform default | noindex, nofollow | Platform default |

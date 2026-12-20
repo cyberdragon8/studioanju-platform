@@ -210,15 +210,31 @@ flowchart TD
 
 ## Finishing a Run
 
-`finishRun` runs once the queue is empty or the cap is reached. Each step below is bounded and wrapped so that a failure in one does not stop the others. Leftovers are picked up by the next run.
+`finishRun` runs once the queue is empty or the cap is reached. Each step below is bounded and wrapped so that a failure in one does not stop the others.
 
 | Step | Function | Batch | What It Does |
 |---|---|---|---|
 | Discontinue | `markDiscontinued` | All | Marks products the supplier no longer lists |
-| Text vectors | `embedMissingProducts` | 100, up to 5 rounds | Builds the vector used for style matching from the product's words |
-| Picture copies | `copyProductImages` | 40, up to 10 rounds | Copies product pictures into the studio's private store |
-| Looks | `describeMissingLooks` | 40, up to 25 rounds | AI describes each product from its photo |
 | Sizes | `fillMissingSizes` | 40, up to 3 rounds | Reads the pages of products that still have no size |
+
+The scrape workflow then queues the ingest pipeline for the whole supplier (`queueIngest(studioId, { supplierId })`). See Ingest Pipeline below.
+
+## Ingest Pipeline
+
+Every way a product enters or changes ends in one pipeline: `ingestProducts` in `lib/catalogue/ingest.ts`, run as the durable `ingestProductsWorkflow` (`workflows/ingest.ts`), one batch per step with two retries. The loop and its stopping rules are in `lib/catalogue/ingest-driver.ts`; what counts as missing is in `lib/catalogue/ingest-plan.ts`.
+
+| Stage | Missing When | Batch | Function |
+|---|---|---|---|
+| Stored search figures | `search_text` is null (always redone for products changed by hand) | 500 | `refreshProductRollups` |
+| Stored pictures | an `image_url` with no stored copy, never tried or tried over 7 days ago | 40 | `copyImagesWhere` |
+| Text vectors | `embedding` is null | 100 | `embedProductBatch` |
+| Looks | `looked_at` or `look_embedding` is null, once the picture has been tried | 40 | `describeLookBatch` |
+| Finish | always | | drops the cached Type list, reindexes the supplier's knowledge passage |
+
+- Every stage picks only products missing its output, so a second run does nothing and AI is never paid for twice. Vectors and looks carry a cursor so a product the AI fails on is not retried in the same pass. A run makes at most 3 passes and 400 batches.
+- One run per supplier at a time: the start uses a hook token (`ingest:{studio}:supplier:{supplier}`). A second start for the same supplier is refused and left to the running one, which checks for new products before it stops.
+- Who queues it: scrape runs (scheduled and Import Now), CSV price lists, Add From a Link, the Web Clipper, Add One Product, edits, and Refresh From the Supplier Page. Small changes work out the product's stored figures inline (`ingestInline`) and queue the rest after the response.
+- Safety net: `/api/cron/ingest` runs nightly and queues a run for every supplier with anything missing. The supplier's page and the suppliers list show "Preparing N products for search and look-alikes" while anything is waiting, and the supplier's page has Finish Processing.
 
 ### Discontinue Rule
 

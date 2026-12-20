@@ -1,15 +1,16 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { ChevronDown, FileSpreadsheet, Link2, Plus } from "lucide-react";
+import { ChevronDown, FileSpreadsheet, Link2, Plus, Scissors } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-// The three ways to add to the catalogue, behind one main button, each with a line saying when to use it.
+// The ways to add to the catalogue, behind one main button, each with a line saying when to use it.
 const ways = [
   { href: "/catalogue/new", icon: Plus, title: "Add One Product", text: "Type in a single product by hand." },
   { href: "/catalogue/add-from-link", icon: Link2, title: "Add From a Link", text: "Paste a product page from a supplier's site." },
   { href: "/catalogue/import", icon: FileSpreadsheet, title: "Import a Price List", text: "Upload a supplier's CSV of many products." },
+  { href: "/catalogue/clipper", icon: Scissors, title: "Install the Web Clipper", text: "Save products from any website as you browse." },
 ];
 
 export function AddProductsMenu() {

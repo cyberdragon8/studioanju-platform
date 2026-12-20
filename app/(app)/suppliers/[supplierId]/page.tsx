@@ -8,12 +8,14 @@ import { HelpLink } from "@/components/shell/page-header";
 import { Disclosure } from "@/components/suppliers/disclosure";
 import { ImportHistory, type HistoryRun } from "@/components/suppliers/import-history";
 import { CredentialsForm, ImportSettingsForm, RunControls } from "@/components/suppliers/import-settings";
+import { IngestStatus } from "@/components/suppliers/ingest-status";
 import { isActiveRun, runDuration, runResult } from "@/components/suppliers/run-result";
 import { Panel } from "@/components/ui/panel";
 import { ProblemText, RunStatusText, StatusTag } from "@/components/suppliers/status-text";
 import { RulesManager } from "@/components/suppliers/rules-manager";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
 import { requirePermission } from "@/lib/auth/session";
+import { countPending } from "@/lib/catalogue/ingest";
 import { countSupplierProducts, getCredentialSummary, getScrapeConfig, listRules, listRuns } from "@/lib/catalogue/queries";
 import { findSupplier, recordTitle } from "@/lib/metadata/records";
 import { formatTimestamp } from "@/lib/format";
@@ -42,12 +44,13 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
   const { supplierId } = await params;
   const supplier = z.uuid().safeParse(supplierId).success ? await findSupplier(ctx.studio.id, supplierId) : null;
   if (!supplier) notFound();
-  const [rules, config, credentials, runs, productCount] = await Promise.all([
+  const [rules, config, credentials, runs, productCount, pending] = await Promise.all([
     listRules(ctx.studio.id, supplier.id),
     getScrapeConfig(ctx.studio.id, supplier.id),
     getCredentialSummary(ctx.studio.id, supplier.id),
     listRuns(ctx.studio.id, supplier.id, 12),
     countSupplierProducts(ctx.studio.id, supplier.id),
+    countPending(ctx.studio.id, { supplierId: supplier.id }),
   ]);
   const running = runs.some((r) => isActiveRun(r.status));
   const latest = runs[0];
@@ -182,6 +185,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
           bodyClassName="pt-4"
         >
           <RunControls supplierId={supplier.id} running={running} canRun={canRun} />
+          <IngestStatus supplierId={supplier.id} initialPending={pending.products} />
           {latest ? (
             <section aria-label="Latest import" className="mt-4 rounded-xl bg-background/70 px-4 pt-3.5 ring-1 ring-foreground/[0.06]">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

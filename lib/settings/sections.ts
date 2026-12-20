@@ -1,7 +1,7 @@
 import { can, type Action, type Actor } from "@/lib/auth/permissions";
 
 // The studio's settings, in the order the Settings tab bar lists them, with who may change each. A person's own
-// pages (Security, Notifications, Web Clipper) are not here: they live in the account menu.
+// pages (Security, Notifications) are not here: they live in the account menu. The Web Clipper is in the catalogue.
 
 export type SettingsSectionKey = "team" | "templates" | "branding" | "proposals" | "email" | "accounting" | "assistant";
 

@@ -82,7 +82,7 @@ function LinkStart({ projectId, domain, onStaged }: { projectId: string; domain:
           {advice ? (
             <>
               {" "}
-              <Link href="/settings/clipper" className="font-medium text-foreground underline underline-offset-4">
+              <Link href="/catalogue/clipper" className="font-medium text-foreground underline underline-offset-4">
                 Get the Web Clipper
               </Link>
             </>

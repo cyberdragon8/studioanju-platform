@@ -1,11 +1,11 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getProduct } from "@/lib/catalogue/queries";
-import { refreshProductRollups } from "@/lib/catalogue/rollups";
+import { ingestInline } from "@/lib/catalogue/ingest";
+import { ingestAfterResponse } from "@/lib/catalogue/ingest-queue";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { priceSnapshots, productClips, products, productVariants } from "@/lib/db/schema";
-import { jobs } from "@/lib/jobs/start";
 import type { RefreshInput } from "@/lib/validation/clipper";
 
 // Applies the changes a designer accepted after the supplier's page was read again. Anything left unticked
@@ -51,11 +51,11 @@ export async function applyRefresh(studioId: string, userId: string, productId: 
     changed++;
   }
 
-  if (changed) await refreshProductRollups([productId]);
+  if (changed) await ingestInline(studioId, [productId]);
   await db.update(productClips).set({ refreshedAt: now }).where(and(eq(productClips.studioId, studioId), eq(productClips.productId, productId)));
   if (changed) {
     await audit({ studioId, userId, action: "product.refreshed", targetType: "product", targetId: productId, meta: { changed, pricesChanged } });
-    if (Object.keys(details).length) await jobs.catalogueUpkeep(studioId, found.supplier.id);
+    if (Object.keys(details).length) await ingestAfterResponse(studioId, { productIds: [productId] });
   }
   return { ok: true, changed };
 }

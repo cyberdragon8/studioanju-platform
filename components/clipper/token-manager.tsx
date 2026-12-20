@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { createClipperToken, revokeClipperToken } from "@/app/(app)/settings/clipper/actions";
+import { createClipperToken, revokeClipperToken } from "@/app/(app)/catalogue/clipper/actions";
 import { applyServerErrors, FormError, genericFailure, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";

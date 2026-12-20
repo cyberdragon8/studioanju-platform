@@ -44,6 +44,10 @@ const nextConfig: NextConfig = {
     "/settings/assistant": ["./content/help/*.mdx"],
     "/.well-known/workflow/v1/step": ["./content/help/*.mdx"],
   },
+  // The Web Clipper moved from the account menu to the catalogue, where clipped products land.
+  async redirects() {
+    return [{ source: "/settings/clipper", destination: "/catalogue/clipper", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

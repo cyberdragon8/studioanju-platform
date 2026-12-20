@@ -186,7 +186,7 @@ Not moved onto it yet: the proposal builder (it has its own sticky save bar with
 | 44 | Catalogue | Add From a Link, Review Product | `components/clipper/add-from-link.tsx` | `linkSchema`, `clipSchema` (clipper) | url: `url`. Product fields as above. A supplier chosen or a new name of 2 or more. Project and item chosen together. RHF |
 | 45 | Catalogue | CSV Import | `components/catalogue/csv-import.tsx` | server checks each row with `productSchema` | A supplier and a file. Inline |
 | 46 | Catalogue, Quick View | Add to Room | `components/catalogue/quick-view.tsx` | inline in `search-actions.ts` | Project, room and item chosen. A new item name of 2 to 80. Inline |
-| 47 | Settings, Web Clipper | Create a Token | `components/clipper/token-manager.tsx` | `tokenNameSchema` (clipper) | name: required, length limit. RHF |
+| 47 | Catalogue, Web Clipper | Create a Token | `components/clipper/token-manager.tsx` | `tokenNameSchema` (clipper) | name: required, length limit. RHF |
 | 48 | Favourites | New Collection | `components/sourcing/favourites-board.tsx` | `collectionSchema` (sourcing) | name: 2 to 60. RHF |
 | 49 | Templates | Save as a Template, Template Details | `components/sourcing/save-template.tsx`, `components/sourcing/template-apply.tsx` | `templateSchema` (sourcing) | name: 2 to 80. roomType: up to 40. styleTags: up to 200. description: up to 600. RHF |
 | 50 | Templates | Apply Template | `components/sourcing/template-apply.tsx` | `applyTemplateSchema` (sourcing) | A project and a room. Inline |

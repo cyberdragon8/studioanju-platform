@@ -621,7 +621,7 @@ export const howTos: HowTo[] = [
     slug: "web-clipper",
     purpose: "Save a product from any website while you look at it.",
     steps: [
-      { text: "Open Settings, then Web Clipper, and download it.", picture: "pic.settings-clipper" },
+      { text: "Go to the Web Clipper tab in the catalogue and download it.", picture: "catalogue.clipper" },
       { text: "Connect it with your token, then click it on any product page.", picture: "pic.settings-clipper" },
     ],
     problems: [

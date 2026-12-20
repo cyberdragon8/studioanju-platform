@@ -788,7 +788,7 @@ export const routeHelp: Record<string, string> = {
   "/catalogue/new": "catalogue",
   "/catalogue/import": "price-lists",
   "/catalogue/add-from-link": "add-from-a-link",
-  "/settings/clipper": "web-clipper",
+  "/catalogue/clipper": "web-clipper",
   "/settings/assistant": "search",
   "/catalogue/[productId]": "trade-pricing",
   "/finishes": "finishes",

@@ -1,8 +1,7 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { extractProductsFromPage } from "@/lib/ai/extract-products";
-import { describeMissingLooks } from "@/lib/catalogue/looks";
-import { copyProductImages, embedMissingProducts, markDiscontinued, upsertProducts } from "@/lib/catalogue/upsert";
+import { markDiscontinued, upsertProducts } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secret-box";
 import { raiseAlertsSafely } from "@/lib/sourcing/alerts-server";
@@ -250,42 +249,9 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
   // Tell projects about prices that moved and products that went out of stock or were discontinued. Never stops the import.
   const alerts = await raiseAlertsSafely(plan.studioId, plan.supplierId, new Date(plan.startedAt));
 
-  // Style matching vectors for anything new or reworded. Leftovers are picked up by the next run.
-  let embedded = 0;
-  try {
-    for (let i = 0; i < 5; i++) {
-      const done = await embedMissingProducts(plan.studioId, plan.supplierId, 100);
-      embedded += done;
-      if (done < 100) break;
-    }
-  } catch (error) {
-    console.error("Product embedding failed", error);
-  }
-
-  // Copy product pictures into our own store so they keep showing if the supplier moves or blocks them.
-  let copied = 0;
-  try {
-    for (let i = 0; i < 10; i++) {
-      const done = await copyProductImages(plan.studioId, plan.supplierId, 40);
-      copied += done;
-      if (done < 40) break;
-    }
-  } catch (error) {
-    console.error("Product image copying failed", error);
-  }
-
-  // Every new or changed product has its photo looked at by AI (type, colours, materials, style) before it can be
-  // proposed for a room. Anything left over is done by the next run.
-  let described = 0;
-  try {
-    for (let i = 0; i < 25; i++) {
-      const done = await describeMissingLooks(plan.studioId, plan.supplierId, 40);
-      described += done;
-      if (done < 40) break;
-    }
-  } catch (error) {
-    console.error("Describing products failed", error);
-  }
+  // Stored pictures, style matching vectors and looks are done by the ingest pipeline, which the scrape workflow
+  // queues for the whole supplier once this returns (workflows/scrape-supplier.ts). It works through every product
+  // still missing them, in batches, until none are left.
 
   // Sizes are rarely in a product feed. A slice of the products still without any have their own pages read
   // on each run, so a range fills in over a few runs without one run reading thousands of pages.
@@ -312,5 +278,5 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     .update(scrapeRuns)
     .set({ status, discontinued, finishedAt: new Date(), error: summary || null })
     .where(and(eq(scrapeRuns.id, runId)));
-  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching, ${copied} pictures checked, ${described} described from their photos, ${sized} sizes found${alerts ? `, ${alerts === 1 ? "1 project alert" : `${alerts} project alerts`} raised` : ""}.`);
+  await record(runId, `Finished. ${discontinued} marked discontinued, ${sized} sizes found${alerts ? `, ${alerts === 1 ? "1 project alert" : `${alerts} project alerts`} raised` : ""}. Preparing products for search and look-alikes in the background.`);
 }

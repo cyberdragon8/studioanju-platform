@@ -4,7 +4,7 @@ import { start } from "workflow/api";
 import type { PieceNeed } from "@/lib/schemes/propose";
 import { knowledgeSweepWorkflow } from "@/workflows/knowledge";
 import { meetingNotesWorkflow, weeklySummariesWorkflow } from "@/workflows/assistants";
-import { analyseImagesWorkflow, catalogueUpkeepWorkflow, photoTourWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
+import { analyseImagesWorkflow, photoTourWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
 
 // Starts a durable background job. If the job system cannot be reached, the same work is run straight
 // after the response instead, so the person is never left waiting on something that did not start.
@@ -23,7 +23,6 @@ export const jobs = {
   render: (studioId: string, renderId: string) => launch(renderWorkflow, [studioId, renderId]),
   photoTour: (studioId: string, tourId: string, only: string[] | null) => launch(photoTourWorkflow, [studioId, tourId, only]),
   analyseImages: (studioId: string, projectId: string) => launch(analyseImagesWorkflow, [studioId, projectId]),
-  catalogueUpkeep: (studioId: string, supplierId: string | null) => launch(catalogueUpkeepWorkflow, [studioId, supplierId]),
   proposeSchemes: (studioId: string, batchId: string) => launch(proposeSchemesWorkflow, [studioId, batchId]),
   processSiteVisit: (studioId: string, visitId: string) => launch(siteVisitWorkflow, [studioId, visitId]),
   processMeeting: (studioId: string, meetingId: string) => launch(meetingNotesWorkflow, [studioId, meetingId]),

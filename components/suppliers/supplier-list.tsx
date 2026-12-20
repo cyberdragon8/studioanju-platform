@@ -11,6 +11,7 @@ import { Drawer } from "@/components/selection/drawer";
 import { CredentialsForm } from "@/components/suppliers/import-settings";
 import { RulesManager } from "@/components/suppliers/rules-manager";
 import { FormError, genericFailure } from "@/components/form/field";
+import { IngestLine } from "@/components/suppliers/ingest-status";
 import { isActiveRun, runResult, type RunStatus } from "@/components/suppliers/run-result";
 import { GoodText, ProblemText, RunStatusText, StatusTag } from "@/components/suppliers/status-text";
 import { Autocomplete } from "@/components/ui/autocomplete";
@@ -40,6 +41,8 @@ export type SupplierRowData = {
   canImport: boolean;
   loginNeeded: boolean;
   lastRun: { status: RunStatus; when: string; at: string; byHand: boolean; detail: string } | null;
+  // Products still being prepared for search and look-alikes after an import.
+  preparing: number;
   // How the import signs in and fetches. Only sent to studio admins; null for everyone else.
   access: { loginSaved: boolean; loginSavedOn: string | null; reads: string | null; useProxy: boolean; proxyAvailable: boolean } | null;
 };
@@ -822,6 +825,7 @@ function Row({
               <span className="mt-0.5 block truncate text-xs leading-4 text-muted-foreground">Price lists or by hand</span>
             </span>
           )}
+          {s.preparing ? <IngestLine supplierId={s.id} supplierName={s.name} initialPending={s.preparing} className="mt-1.5" /> : null}
         </td>
 
         <td data-label="Health" className={cn(cell, "order-4 basis-full", issues.length ? "" : "@max-4xl:hidden", open && "@4xl:border-b-transparent")}>

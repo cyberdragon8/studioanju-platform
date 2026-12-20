@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./theme-toggle";
 import { isActive, NavCount, navIcons, SignOutButton, type AccountLink, type NavItem } from "./nav";
 
-const accountIcons: Record<string, NavItem["icon"]> = { "/settings/security": "security", "/settings/notifications": "notifications", "/settings/clipper": "clipper" };
+const accountIcons: Record<string, NavItem["icon"]> = { "/settings/security": "security", "/settings/notifications": "notifications" };
 
 // The menu on phones and upright tablets. A button in the top bar opens a full screen panel with every
 // section, who is signed in and Sign Out. It is a native dialog, so focus stays inside it while it is open
