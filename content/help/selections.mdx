@@ -8,12 +8,31 @@ Most rooms start with a [room scheme](/help/room-schemes). Choosing a scheme fil
 
 <ScreenMap label="Parts of the Selections page" items={[
   { name: "Project Figures", text: "Selected so far, budget left or over, trade cost and margin. They stay at the top while you scroll.", icon: "calculator" },
-  { name: "Rooms", text: "Every room with its total against its budget. The room you are looking at is marked as you scroll.", icon: "list-checks" },
-  { name: "The Schedule", text: "Each room's items as a table: picture, item, options, quantity, price and where it is up to.", icon: "clipboard-list" },
+  { name: "Rooms", text: "Every room with its total against its budget. Click one to open it and go straight to it.", icon: "list-checks" },
+  { name: "The Schedule", text: "Each room's items in neat rows: picture, item, quantity, prices, order by day and status. It never scrolls sideways.", icon: "clipboard-list" },
   { name: "The Item Panel", text: "Opens beside the schedule to choose a product, edit the item, split it across rooms or list its components.", icon: "square-pen" },
 ]} />
 
-On a computer the rooms are listed down the left. Use the button at the top of the list to fold it down to initials when you want more room for the table. On a tablet or phone the rooms run across the top instead: swipe, use the arrows, or choose from **Jump to Room**.
+On a computer the rooms are listed down the left. Use the button at the top of the list to fold it down to initials when you want more room for the schedule. On a tablet or phone the rooms run across the top instead: swipe, use the arrows, or choose from **Jump to Room**.
+
+## Fold Rooms Away
+
+Click a room's name in the schedule to fold it to one line. The line still shows how many items are chosen, the spend against the room's budget and how many items need a look. Click the name again to open it.
+
+**Collapse All** in the bar above the schedule folds every room, and **Expand All** opens them again. Studio Anju remembers which rooms you folded on this computer, for each project. Choosing a room from the list of rooms always opens it.
+
+## Show Only What You Need
+
+The buttons above the schedule narrow it down in one click. Each shows how many items it holds.
+
+<ScreenMap label="Show only" items={[
+  { name: "All", text: "Every item on the schedule.", icon: "list-checks" },
+  { name: "Not Chosen", text: "Items with no product chosen yet.", icon: "clock" },
+  { name: "Chosen", text: "Items with a product chosen, approved or ordered.", icon: "circle-check" },
+  { name: "At Risk", text: "Items that will arrive late, will not fit, have a supplier warning, or must be ordered within a week.", icon: "clock" },
+]} />
+
+When the window is narrow, columns that do not fit move to a small line under each item's name, so nothing is cut off. On a tablet or phone each item becomes a small card.
 
 ## 1. List What Each Room Needs
 
@@ -30,16 +49,18 @@ In an empty room, or from the room's menu, choose **Suggest Items for This Room*
 Each row has one action that changes with where the item is up to.
 
 <ScreenMap label="The action on each row" items={[
-  { name: "Find Products", text: "Nothing is being considered yet. Shortlists products from your catalogue that suit the room.", icon: "search" },
+  { name: "Find", text: "Nothing is being considered yet. Shortlists products from your catalogue that suit the room.", icon: "search" },
   { name: "Choose", text: "There are options but none is chosen. Opens them so you can pick one.", icon: "circle-check" },
   { name: "Change", text: "A product is chosen. Opens the options to swap it or look again.", icon: "arrow-left-right" },
 ]} />
 
-**Find Products** never selects anything for you: you get a shortlist to choose from.
+**Find** never selects anything for you: you get a shortlist to choose from. The menu at the end of each row holds Edit Item, Compare Options, Lock This Choice, Use in Other Rooms and Remove Item.
+
+Each row shows the chosen product's photo. Until one is chosen, a small drawing shows what kind of item it is, such as a sofa, floor lamp, rug or mirror.
 
 To look through the whole catalogue instead, open an item and choose **Browse the Catalogue**. The plus on each product then adds it to that item in one click.
 
-<Flow label="What Find Products does" steps={[
+<Flow label="What Find does" steps={[
   { title: "Search", text: "Current, priced products whose name or category matches the item.", icon: "search" },
   { title: "Rank by Style", text: "Closest to the room's style profile, or the project's.", icon: "palette" },
   { title: "Check Size", text: "Leaves out pieces too big for the room, when sizes are known.", icon: "ruler" },
@@ -50,7 +71,7 @@ Prices play no part in the style fit score.
 
 ## 3. Choose in the Item Panel
 
-The number in the **Options** column, and the action on the row, open the item in a panel beside the schedule. The table stays where it was, so you do not lose your place. Press Escape or the cross to close it.
+The options link under each item's name, such as 3 options, and the action on the row open the item in a panel beside the schedule. An item with nothing to compare yet says No options yet. The table stays where it was, so you do not lose your place. Press Escape or the cross to close it.
 
 Each option is a card with its picture, supplier, lead time, client price, what it costs you, your margin and its style fit.
 
@@ -72,7 +93,9 @@ The other tabs of the panel are **Details** (the item's name, code, schedule and
 
 ## Quantities and Status
 
-Type a new number in the **Qty** column and press Enter. The row, the room and the project figures follow at once.
+Type a new number in the **Qty** column and press Enter, or point at the row and use the small minus and plus. The row, the room and the project figures follow at once.
+
+A price, cost or margin that is not known yet shows as a small faint dot.
 
 The **Status** column says where each item is up to, in words.
 
@@ -86,7 +109,7 @@ The **Status** column says where each item is up to, in words.
 
 ## Room Actions
 
-Each room's heading shows what is selected against the room's budget, and turns red with the amount when it goes over. **Add an Item** sits beside it, and the menu at the end holds the rest.
+Each room's heading shows how many items are chosen, then what is selected against the room's budget with its percentage. The bar is green while there is room, amber from 85 percent and red once it goes over. **Add Item** sits beside it, and the menu at the end holds the rest.
 
 <ScreenMap label="The room menu" items={[
   { name: "Suggest Items for This Room", text: "Proposes what the room may still need.", icon: "wand-sparkles" },
@@ -123,7 +146,9 @@ When a supplier has a lead time and the project has a target completion date, ea
   { title: "Compare", text: "Later than the target date is flagged.", icon: "clock" },
 ]} />
 
-An option that would be late says it arrives after the target date, with its estimated arrival. A selected item that would be late shows the same on its row, and the room heading counts how many items would arrive late.
+An option that would be late says it arrives after the target date, with its estimated arrival. A selected item that would be late shows the same on its row, and the room heading counts the items to check.
+
+The **Order By** column shows the last day to order each chosen item. It turns red when that day is within a week or has passed.
 
 <Callout type="tip" title="Fixing a Late Item">
 Choose another option with a shorter lead time, ask the supplier about stock on the Ordering page, or move the target date under **Project**, then **Details**, if the client agrees. Set lead times on each supplier so the check can run.

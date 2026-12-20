@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildUp, componentNeedMilli, componentTotalCost, componentUnitCost, formatMilli, parseMilli } from "@/lib/pricing/components";
 import { assignMissingCodes, duplicateCodes, formatCode, isDuplicateCode, nextCode, normaliseCode, parseCode } from "@/lib/selection/codes";
-import { availableColumns, fieldColumnKey, financialColumns, MAX_LIST_FIELDS, resolveColumns, scheduleColumns, tableMinWidth } from "@/lib/selection/columns";
+import { availableColumns, fieldColumnKey, financialColumns, MAX_LIST_FIELDS, resolveColumns, scheduleColumns } from "@/lib/selection/columns";
 import { allFields, builtInFields, customFieldSchema, fieldInputValue, fieldKey, fieldsForCategory, formatFieldValue, parseFieldValue, parseFieldValues, splitChoices, visibleTo, visibleValues, type FieldDef } from "@/lib/selection/custom-fields";
 import { buildWorkbook, sheetName } from "@/lib/selection/export";
 import { readWorkbook, writeWorkbook } from "@/lib/selection/export-xlsx";
@@ -403,7 +403,6 @@ describe("view configuration", () => {
     expect(viewColumns({ ...presetConfig(), columns: ["qty"] }, { canSeeCosts: true, fields }).map((c) => c.key)).toEqual(["item", "qty"]);
     expect(availableColumns({ canSeeCosts: false, fields }).some((c) => c.costOnly)).toBe(false);
     expect(resolveColumns(["item", "item"], { canSeeCosts: true, fields })).toHaveLength(1);
-    expect(tableMinWidth(resolveColumns(["item", "qty"], { canSeeCosts: true, fields }))).toBe(9.5 + 4 + 9.25);
   });
   it("reads a saved configuration back and forgives a broken one", () => {
     expect(readConfig(null)).toEqual(presetConfig());

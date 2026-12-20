@@ -4,12 +4,13 @@ import { ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatMoney } from "@/lib/pricing/money";
+import { budgetMeter, type BudgetTone } from "@/lib/selection/grid-columns";
 import { cn } from "@/lib/utils";
 import { IconButton } from "./bits";
+import { OPEN_ROOM_EVENT } from "./use-collapsed";
 
 export type NavRoom = { id: string; name: string; spentCents: number; budgetCents: number | null; items: number; chosen: number };
 
-const share = (room: NavRoom) => (room.budgetCents == null || room.budgetCents <= 0 ? null : Math.min(100, Math.round((room.spentCents / room.budgetCents) * 100)));
 const isOver = (room: NavRoom) => room.budgetCents != null && room.spentCents > room.budgetCents;
 const figures = (room: NavRoom) => (room.budgetCents == null ? `${formatMoney(room.spentCents)} selected` : `${formatMoney(room.spentCents)} of ${formatMoney(room.budgetCents)}`);
 const initials = (name: string) =>
@@ -21,12 +22,16 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-/** Scrolls the page to a room, leaving it clear of the bars that stay at the top. */
+/** Opens a room if it is folded, then scrolls the page to it, leaving it clear of the bars that stay at the top. */
 export function goToRoom(roomId: string) {
-  const el = document.getElementById(`room-${roomId}`);
-  if (!el) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  window.dispatchEvent(new CustomEvent(OPEN_ROOM_EVENT, { detail: roomId }));
+  // Wait a frame so an opened room has its full height before the page moves.
+  requestAnimationFrame(() => {
+    const el = document.getElementById(`room-${roomId}`);
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  });
 }
 
 /** The room whose section is at the top of the screen, followed as the page scrolls. */
@@ -95,11 +100,14 @@ export function useRailCollapsed(): [boolean, (next: boolean) => void] {
   return [collapsed, set];
 }
 
+export const meterFill: Record<BudgetTone, string> = { sage: "bg-sage", ochre: "bg-ochre", clay: "bg-clay" };
+export const meterText: Record<BudgetTone, string> = { sage: "text-sage", ochre: "text-ochre", clay: "text-clay" };
+
 function Meter({ room, className }: { room: NavRoom; className?: string }) {
-  const used = share(room);
+  const meter = budgetMeter(room.spentCents, room.budgetCents);
   return (
     <span aria-hidden className={cn("block h-[3px] overflow-hidden rounded-full bg-foreground/10", className)}>
-      {used != null ? <span className={cn("block h-full rounded-full", isOver(room) ? "bg-destructive" : "bg-foreground/70")} style={{ width: `${used}%` }} /> : null}
+      {meter.share != null && meter.tone ? <span className={cn("block h-full rounded-full transition-[width] duration-300", meterFill[meter.tone])} style={{ width: `${meter.share}%` }} /> : null}
     </span>
   );
 }
@@ -118,8 +126,8 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
   }, [active]);
 
   return (
-    <nav aria-label={label} className={cn("flex min-h-0 flex-col", collapsed ? "w-11" : "w-[12.5rem]")}>
-      <div className={cn("mb-1.5 flex h-8 items-center", collapsed ? "justify-center" : "justify-between pl-3")}>
+    <nav aria-label={label} className={cn("flex min-h-0 flex-col", collapsed ? "w-11" : "w-[11rem]")}>
+      <div className={cn("mb-1.5 flex h-8 items-center", collapsed ? "justify-center" : "justify-between pl-2.5")}>
         {collapsed ? null : <p className="text-xs font-medium text-muted-foreground">{label}</p>}
         <IconButton label={collapsed ? "Show Names" : "Collapse to Icons"} aria-expanded={!collapsed} onClick={() => onCollapsed(!collapsed)}>
           {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
@@ -139,8 +147,8 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
               }}
               className={cn(
                 "relative block rounded-lg outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                collapsed ? "px-1 py-1.5 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:flex-col pointer-coarse:justify-center" : "px-3 py-2",
-                current ? "bg-card text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.07]" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
+                collapsed ? "px-1 py-1.5 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:flex-col pointer-coarse:justify-center" : "px-2.5 py-1.5",
+                current ? "bg-card text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.09] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-foreground" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
               )}
             >
               {collapsed ? (
@@ -159,8 +167,8 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
                       </span>
                     ) : null}
                   </span>
-                  <span className={cn("mt-0.5 block truncate text-xs tabular-nums", isOver(room) ? "text-destructive" : "text-muted-foreground")}>{room.items === 0 && room.budgetCents == null ? "Nothing listed yet" : figures(room)}</span>
-                  <Meter room={room} className="mt-1.5" />
+                  <span className={cn("mt-0.5 block truncate text-xs tabular-nums", isOver(room) ? "font-medium text-clay" : "text-muted-foreground")}>{room.items === 0 && room.budgetCents == null ? "Nothing listed yet" : figures(room)}</span>
+                  <Meter room={room} className="mt-1" />
                 </>
               )}
             </a>
@@ -207,7 +215,7 @@ export function RoomPicker({ rooms, active, jumpLabel = "Jump to Room" }: { room
       </label>
       {room ? (
         <span className="grid w-28 shrink-0 gap-1 text-right">
-          <span className={cn("truncate text-xs tabular-nums", isOver(room) ? "text-destructive" : "text-muted-foreground")}>{figures(room)}</span>
+          <span className={cn("truncate text-xs tabular-nums", isOver(room) ? "font-medium text-clay" : "text-muted-foreground")}>{figures(room)}</span>
           <Meter room={room} />
         </span>
       ) : null}
