@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronRight, CircleAlert, FolderKanban, Plus, Search, X } from "lucide-react";
+import { ArrowUpRight, ChevronRight, CircleAlert, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -11,10 +11,10 @@ import { matchesFilter, sortClients, type ClientFilter, type ClientSort } from "
 import { formatMoney } from "@/lib/pricing/money";
 import { matchScore, rankSuggestions } from "@/lib/search/suggest";
 import { relativeTime } from "@/lib/team/rules";
-import { accentText, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { formatAuPhone } from "@/lib/validation/common";
 import { ClientPanel, ContactLines } from "./client-panel";
+import { StageText } from "./detail-card";
 
 // The studio's clients: filter chips, a search and a sort, then one row per client that opens in place. Only one
 // client is open at a time, and ?open= in the address keeps it open on a refresh or a shared link. On a narrow
@@ -103,10 +103,7 @@ function Row({ c, open, editing, canSeeMoney, onToggle, onEditing }: { c: Client
             <span className="grid">
               <span className="tabular-nums lining-nums">{c.projects.length === 1 ? "1 project" : `${c.projects.length} projects`}</span>
               {c.latest ? (
-                <span className={cn("flex items-center gap-1 text-xs font-medium", accentText[stageAccent[c.latest.stage] ?? "slate"])}>
-                  <FolderKanban aria-hidden className="size-3.5" strokeWidth={1.8} />
-                  {c.latest.stageLabel}
-                </span>
+                <StageText stage={c.latest.stage} className="text-xs" />
               ) : null}
             </span>
           ) : (

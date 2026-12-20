@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Check, Clock, KeyRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Pill, quietButton } from "@/components/ui/panel";
 import { inviteSchema, type InviteInput } from "@/lib/validation/presentations";
 import { cn } from "@/lib/utils";
+import { smallButton } from "./detail-card";
 
 // Client access to the portal. Each project's Portal page is the one place to give, resend and remove access; the
 // client page lists who can see what, read only, with a link to each project's Portal.
@@ -140,49 +142,60 @@ export function ProjectPortalAccess({ projectId, clientId, people, defaults }: {
   );
 }
 
-/** The client page's read only list: who can sign in, and which projects each can see, each linking to its Portal. */
+/** The client page's read only list: who can sign in, whether they have, which projects each can see, and a button
+ * to manage access on each project's Portal page. */
 export function PortalAccessList({ people, projects }: { people: PortalPerson[]; projects: { id: string; name: string }[] }) {
-  if (!projects.length) {
-    return <p className="px-6 pb-6 text-sm leading-relaxed text-muted-foreground sm:px-8">Portal access is given for each project. Start a project for this client first. When a lead signs their agreement online, they are given access by themselves.</p>;
-  }
+  if (!projects.length) return <p className="text-muted-foreground">Start a project first to give portal access.</p>;
   return (
-    <div>
+    <div className="flex flex-1 flex-col gap-3">
       {people.length ? (
-        <ul aria-label="People with portal access" className="divide-y divide-border/70">
+        <ul aria-label="People with portal access" className="grid grid-cols-1 divide-y divide-border/60">
           {people.map((person) => (
-            <li key={person.userId} className="grid gap-1 px-6 py-4 sm:px-8">
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{person.name}</span>
-                <Pill tone={person.signedIn ? "good" : "neutral"}>{person.signedIn ? "Signed In" : "Invited"}</Pill>
-              </p>
-              <p className="break-all text-sm text-muted-foreground">{person.email}</p>
-              <p className="text-sm">
-                <span className="text-muted-foreground">Can see </span>
-                {person.projects.map((p, i) => (
-                  <span key={p.id}>
-                    {i ? ", " : ""}
-                    <Link href={`/projects/${p.id}/portal`} className="underline underline-offset-4">
-                      {p.name}
-                    </Link>
+            <li key={person.userId} className="grid min-w-0 gap-0.5 py-2 first:pt-0">
+              <span className="flex min-w-0 items-center justify-between gap-3">
+                <span className="min-w-0 truncate font-medium" title={person.email}>
+                  {person.name}
+                </span>
+                {person.signedIn ? (
+                  <span className="flex shrink-0 items-center gap-1 text-[13px] text-[var(--success)]">
+                    <Check aria-hidden className="size-3.5" strokeWidth={2} />
+                    Signed In
                   </span>
-                ))}
-              </p>
-              <p className="text-xs text-muted-foreground">{person.status}</p>
+                ) : (
+                  <span className="flex shrink-0 items-center gap-1 text-[13px] text-clay">
+                    <Clock aria-hidden className="size-3.5" strokeWidth={1.8} />
+                    Invited
+                  </span>
+                )}
+              </span>
+              <span className="truncate text-[13px] text-muted-foreground" title={`${person.status}. Can see ${person.projects.map((p) => p.name).join(", ")}`}>
+                {person.status}
+                {projects.length > 1 ? `. Can see ${person.projects.map((p) => p.name).join(", ")}` : ""}
+              </span>
             </li>
           ))}
         </ul>
-      ) : null}
-      <div className={cn("px-6 py-4 text-sm text-muted-foreground sm:px-8", people.length && "border-t border-border/70")}>
-        {people.length ? "Give, resend or remove access on each project's Portal page:" : "Nobody has access yet. Invite the client from a project's Portal page:"}
-        <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-          {projects.map((p) => (
-            <li key={p.id}>
-              <Link href={`/projects/${p.id}/portal`} className="font-medium text-foreground underline underline-offset-4">
-                {p.name} Portal
+      ) : (
+        <p className="flex items-center gap-1.5 text-muted-foreground">
+          <KeyRound aria-hidden className="size-4 shrink-0" strokeWidth={1.7} />
+          No portal access yet
+        </p>
+      )}
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+        {projects.length === 1 ? (
+          <Link href={`/projects/${projects[0].id}/portal`} className={smallButton()}>
+            Manage on the Portal
+          </Link>
+        ) : (
+          <>
+            <span className="text-[13px] text-muted-foreground">Manage on the Portal</span>
+            {projects.map((p) => (
+              <Link key={p.id} href={`/projects/${p.id}/portal`} aria-label={`Manage on the Portal for ${p.name}`} className={smallButton("max-w-full")}>
+                <span className="truncate">{p.name}</span>
               </Link>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </>
+        )}
       </div>
     </div>
   );

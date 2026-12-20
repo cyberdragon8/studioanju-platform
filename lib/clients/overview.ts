@@ -148,3 +148,32 @@ export async function loadClientsOverview(studioId: string, opts: { canSeeMoney:
   };
   return { rows, figures };
 }
+
+/** One client's latest activity, for the client page: the same lines the Clients list shows, newest first. */
+export async function loadClientActivity(studioId: string, clientId: string, projectIds: string[], opts: { canSeeMoney: boolean; limit?: number }): Promise<ClientRowData["activity"]> {
+  const limit = opts.limit ?? 6;
+  const rows = await db
+    .select({ id: auditLog.id, action: auditLog.action, targetType: auditLog.targetType, targetId: auditLog.targetId, meta: auditLog.meta, createdAt: auditLog.createdAt, actor: users.name })
+    .from(auditLog)
+    .leftJoin(users, eq(auditLog.userId, users.id))
+    .where(
+      and(
+        eq(auditLog.studioId, studioId),
+        or(and(eq(auditLog.targetType, "client"), eq(auditLog.targetId, clientId)), projectIds.length ? and(eq(auditLog.targetType, "project"), inArray(auditLog.targetId, projectIds)) : undefined),
+      ),
+    )
+    .orderBy(desc(auditLog.createdAt))
+    .limit(limit * 4);
+  const out: ClientRowData["activity"] = [];
+  for (const a of rows) {
+    if (out.length >= limit) break;
+    if (a.targetType === "client") {
+      const text = clientActions[a.action];
+      if (text) out.push({ id: a.id, text, at: a.createdAt.toISOString(), href: null });
+    } else if (a.targetId) {
+      const item = describeActivity(a, { projectId: a.targetId, rooms: [], labels: {}, canSeeCosts: opts.canSeeMoney });
+      out.push({ id: a.id, text: item.text, at: a.createdAt.toISOString(), href: item.href });
+    }
+  }
+  return out;
+}
