@@ -236,6 +236,14 @@ export const tips = {
     text: "If you know the true length of this wall, enter it and the whole plan is resized to match. Doors and windows keep their own sizes.",
     article: "floor-plans",
   },
+  "plan.check": {
+    text: "Each room read from the plan, with how sure the reading is. Fix a name or size, choose the project room it is, then fill in your room sizes.",
+    article: "floor-plans",
+  },
+  "plan.autoPlace": {
+    text: "Places each room's chosen products at their real size: the sofa facing the focal wall, the bed on the longest solid wall, chairs around the table. Move anything afterwards.",
+    article: "floor-plans",
+  },
   "plan.offset": {
     text: "How far along the wall the opening starts, measured from the wall's first end.",
     article: "floor-plans",

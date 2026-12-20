@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PlanEditor } from "@/components/plans/plan-editor";
-import { DeletePlan, PlanRetry, PlanVersions, PlanWatcher } from "@/components/plans/plan-forms";
+import { DeletePlan, PlanRetry, PlanVersions } from "@/components/plans/plan-forms";
+import { ReadingProgress } from "@/components/plans/reading-progress";
+import { RoomCheck } from "@/components/plans/room-check";
 import { secondAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadPlan } from "@/lib/plans/load";
 import { layoutForPlan } from "@/lib/plans/placements";
-import { listPlanVersions } from "@/lib/plans/queries";
+import { listPlans, listPlanVersions } from "@/lib/plans/queries";
+import { sortLevels } from "@/lib/plans/walk";
+import { cn } from "@/lib/utils";
 import { listRooms } from "@/lib/projects/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -20,7 +24,19 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const { ctx, project, plan } = await loadPlan(params);
   // Restoring an earlier version adds this to the address, so the editor starts afresh from the restored drawing.
   const { restored } = await searchParams;
-  const [rooms, layout, versions] = await Promise.all([listRooms(ctx.studio.id, project.id), layoutForPlan(ctx.studio.id, project.id, plan.id, plan.geometry), listPlanVersions(ctx.studio.id, plan.id, 12)]);
+  const [rooms, layout, versions, allPlans] = await Promise.all([listRooms(ctx.studio.id, project.id), layoutForPlan(ctx.studio.id, project.id, plan.id, plan.geometry), listPlanVersions(ctx.studio.id, plan.id, 12), listPlans(ctx.studio.id, project.id)]);
+  const levels = sortLevels(allPlans);
+  const source = plan.sourcePathname ? `/api/plans/${plan.id}/source` : null;
+  const imageUrl = source && plan.sourceContentType?.startsWith("image/") ? source : null;
+  const pdfUrl = source && plan.sourceContentType === "application/pdf" ? source : null;
+  // Check the Rooms shows for a plan read from an upload until every room has been checked. Just after reading, the
+  // redrawn plan draws itself in.
+  const readRooms = plan.geometry.rooms.filter((r) => r.read);
+  const checking = plan.status !== "extracting" && plan.status !== "failed" && readRooms.length > 0 && readRooms.some((r) => !r.checked);
+  const untouched = readRooms.every((r) => !r.checked);
+  const readSeconds = untouched ? Math.round((plan.updatedAt.getTime() - plan.createdAt.getTime()) / 1000) : null;
+  // eslint-disable-next-line react-hooks/purity -- the page renders per request, so the time it renders is the time to compare with
+  const fresh = untouched && Date.now() - plan.updatedAt.getTime() < 3 * 60_000;
   const time = new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
   const base = `/projects/${project.id}/plans`;
 
@@ -39,16 +55,20 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         ) : null}
       </SectionHeader>
 
-      {plan.status === "extracting" ? (
-        <div role="status" className="rise max-w-xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <PlanWatcher />
-          <h2 className="text-xl">Reading Your Plan</h2>
-          <p className="mt-1.5 text-sm text-muted-foreground">This usually takes under a minute. The page updates by itself, and you can leave and come back.</p>
-          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
-          </div>
-        </div>
+      {levels.length > 1 ? (
+        <nav aria-label="Levels" className="-mt-2 mb-5 flex flex-wrap items-center gap-1.5" data-guide="plans.levels">
+          {levels.map((l) => (
+            <Link key={l.id} href={`${base}/${l.id}`} aria-current={l.id === plan.id ? "page" : undefined} className={cn("inline-flex h-9 items-center rounded-full px-4 text-sm transition-colors pointer-coarse:h-11", l.id === plan.id ? "bg-foreground font-medium text-background" : "bg-muted text-muted-foreground hover:text-foreground")}>
+              {l.name}
+            </Link>
+          ))}
+          <Link href={`${base}#add`} className="ml-1 text-sm underline underline-offset-4">
+            Add a Level
+          </Link>
+        </nav>
       ) : null}
+
+      {plan.status === "extracting" ? <ReadingProgress startedAt={(plan.updatedAt > plan.createdAt ? plan.updatedAt : plan.createdAt).toISOString()} imageUrl={imageUrl} /> : null}
 
       {plan.status === "failed" ? (
         <div role="alert" className="mb-6 max-w-xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
@@ -63,6 +83,20 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
 
       {plan.status !== "extracting" ? (
         <>
+          {checking ? (
+            <RoomCheck
+              key={`${plan.id}-${plan.updatedAt.getTime()}`}
+              projectId={project.id}
+              planId={plan.id}
+              plan={plan.geometry}
+              projectRooms={rooms.map((r) => ({ id: r.id, name: r.name, lengthMm: r.lengthMm, widthMm: r.widthMm }))}
+              imageUrl={imageUrl}
+              pdfUrl={pdfUrl}
+              scaleConfirmed={plan.scaleConfirmed !== "no"}
+              fresh={fresh}
+              readSeconds={readSeconds}
+            />
+          ) : null}
           {plan.status === "draft" && plan.sourcePathname ? (
             <p className="mb-5 max-w-3xl rounded-xl bg-brand/10 px-4 py-2.5 text-sm leading-relaxed">
               <span className="font-semibold">This plan was redrawn from your upload and is a starting point, not a survey.</span> Rooms are drawn as rectangles and positions are approximate. Open the original alongside and correct walls, doors, windows and sizes before relying on it.
@@ -71,16 +105,17 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           {/* The editor only shows once a plan has been read, so a new read mounts it afresh. A save, which can move
               the plan from draft to ready, must not remount it, or the designer's mode and selection would be lost. */}
           <PlanEditor
-            key={`${plan.id}-${typeof restored === "string" ? restored.slice(0, 40) : ""}`}
+            key={`${plan.id}-${typeof restored === "string" ? restored.slice(0, 40) : ""}-${plan.geometry.rooms.filter((r) => r.checked).length}`}
             projectId={project.id}
             planId={plan.id}
             initialName={plan.name}
             initialGeometry={plan.geometry}
             projectRooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
             scaleConfirmed={plan.scaleConfirmed !== "no"}
-            sourceImageUrl={plan.sourcePathname && plan.sourceContentType?.startsWith("image/") ? `/api/plans/${plan.id}/source` : null}
+            sourceImageUrl={imageUrl}
             tray={layout.tray}
             initialPieces={layout.pieces}
+            viewHref={plan.geometry.walls.length ? `${base}/${plan.id}/view` : null}
           />
           {versions.length > 1 ? (
             <Panel className="mt-6 max-w-3xl" title="Earlier Versions" description="Every save is kept. Restoring one makes it the current plan, and the plan as it is now stays in this list." flush>

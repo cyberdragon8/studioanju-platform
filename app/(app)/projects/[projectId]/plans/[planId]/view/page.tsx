@@ -5,6 +5,8 @@ import { CaptureView } from "@/components/renders/capture-view";
 import { SectionHeader } from "@/components/shell/page-header";
 import { loadPlan } from "@/lib/plans/load";
 import { loadWalkLevels, sceneFinishes } from "@/lib/plans/scene-data";
+import { getTour } from "@/lib/tour/queries";
+import { photoTourReady } from "@/lib/tour/ready";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -13,7 +15,8 @@ export const metadata: Metadata = { title: "3D View" };
 
 export default async function PlanViewPage({ params }: { params: Promise<{ projectId: string; planId: string }> }) {
   const { ctx, project, plan } = await loadPlan(params);
-  const [{ levels, details }, finishes] = await Promise.all([loadWalkLevels(ctx.studio.id, project.id), sceneFinishes(ctx.studio.id, project.id)]);
+  const [{ levels, details }, finishes, tourOn] = await Promise.all([loadWalkLevels(ctx.studio.id, project.id), sceneFinishes(ctx.studio.id, project.id), photoTourReady()]);
+  const tour = tourOn ? { projectId: project.id, tourPlanId: (await getTour(ctx.studio.id, project.id))?.planId ?? null } : null;
   // This plan is shown even while it is still a draft with no walls elsewhere in the list.
   const here = levels.find((l) => l.id === plan.id);
   const pieces = here?.pieces ?? [];
@@ -45,7 +48,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
           ) : null}
           {levels.length > 1 ? <p className="mb-4 max-w-3xl text-sm text-muted-foreground">This home has {levels.length} levels, read from the plan names: {levels.map((l) => l.name).join(", ")}. Switch between them with Level.</p> : null}
           <CaptureView projectId={project.id} rooms={rooms}>
-            <PlanViewerLoader levels={levels} initialLevelId={plan.id} finishes={finishes} />
+            <PlanViewerLoader levels={levels} initialLevelId={plan.id} finishes={finishes} tour={tour} />
           </CaptureView>
           <div className="mt-4 grid max-w-3xl gap-1.5 text-[13px] leading-relaxed text-muted-foreground">
             {pieces.length ? (
@@ -56,7 +59,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
             ) : (
               <p>
                 {furniture.length === 0 ? "No furniture is shown yet." : furniture.length === 1 ? "1 selected piece is shown at its true size." : `${furniture.length} selected pieces are shown at their true size.`}{" "}
-                {furniture.length === 0 ? "" : "They are set out in rows until you place them. Open the plan and choose Place Furniture to put each one where it will go."}
+                {furniture.length === 0 ? "" : "They are set out in rows until you place them. Open the plan, choose Furniture, then Place Furniture Automatically, or put each one where it will go."}
               </p>
             )}
             {!pieces.length && unsized.length ? <p>Left out because their size is not recorded in the catalogue: {unsized.join(", ")}.</p> : null}

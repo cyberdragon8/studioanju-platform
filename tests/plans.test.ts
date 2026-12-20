@@ -66,10 +66,14 @@ describe("geometryFromExtraction", () => {
 
   it("works out the scale from printed room dimensions", () => {
     expect(scaleKnown).toBe(true);
-    expect(plan.rooms).toEqual([
+    expect(plan.rooms.map((r) => ({ id: r.id, name: r.name, roomId: r.roomId, x: r.x, y: r.y, width: r.width, depth: r.depth }))).toEqual([
       { id: "r1", name: "Living", roomId: null, x: 0, y: 0, width: 5000, depth: 4000 },
       { id: "r2", name: "Kitchen", roomId: null, x: 5000, y: 0, width: 3000, depth: 4000 },
     ]);
+    expect(plan.scale).toEqual({ source: "printed", samples: 1, spread: 0 });
+    // The printed room matches its drawing. The other has no printed size, so it is flagged as measured from the drawing.
+    expect(plan.rooms[0].read).toMatchObject({ printed: { lengthMm: 5000, widthMm: 4000 }, reasons: [] });
+    expect(plan.rooms[1].read?.reasons[0]).toMatch(/No size is printed/);
     expect(plan.ceilingHeight).toBe(2400);
   });
   it("draws the shared edge once as an internal wall and the outside as external walls", () => {

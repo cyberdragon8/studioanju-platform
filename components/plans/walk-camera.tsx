@@ -12,6 +12,9 @@ import { EYE_HEIGHT, forwardOf, rightOf, step, type Collider } from "@/lib/plans
 
 export type Pose = { x: number; z: number; yaw: number; pitch: number };
 export type Goal = { x: number; z: number; yaw: number; nonce: number };
+// A saved view from above: where the camera is and the point it looks at, in metres.
+export type OrbitView = { position: [number, number, number]; target: [number, number, number]; nonce: number };
+export type CameraMode = "overview" | "walk" | "plan";
 // Held by the page and filled by the keyboard, the drag to look and the touch stick. Read every frame.
 export type WalkInput = {
   press: (key: string) => void;
@@ -84,19 +87,25 @@ const any = (keys: Set<string>, list: string[]) => list.some((k) => keys.has(k))
 
 type Move = { key: string; fromPosition: Vector3; fromQuaternion: Quaternion; fromFov: number; toPosition: Vector3; toQuaternion: Quaternion; toFov: number; t: number; then: Pose | null };
 
-export function WalkCamera({ mode, model, colliders, goal, input, store }: { mode: "overview" | "walk"; model: SceneModel; colliders: Collider[]; goal: Goal | null; input: WalkInput; store: PoseStore }) {
+// Straight down over the plan, with the top of the plan at the top of the screen.
+export function planPose(model: SceneModel) {
+  const { centre, span } = model;
+  return { position: new Vector3(centre[0], span * 1.35 + 2, centre[1] + 0.01), target: new Vector3(centre[0], 0, centre[1]) };
+}
+
+export function WalkCamera({ mode, model, colliders, goal, input, store, view = null }: { mode: CameraMode; model: SceneModel; colliders: Collider[]; goal: Goal | null; input: WalkInput; store: PoseStore; view?: OrbitView | null }) {
   const get = useThree((s) => s.get);
   const move = useRef<Move | null>(null);
   const pose = useRef<Pose | null>(null);
   const velocity = useRef<[number, number]>([0, 0]);
   const lastShared = useRef(0);
-  const overview = overviewPose(model);
+  const overview = mode === "plan" ? planPose(model) : view ? { position: new Vector3(...view.position), target: new Vector3(...view.target) } : overviewPose(model);
   // Start a move whenever the mode changes or a new place to stand is asked for. The orbit controls take over
   // once a move to the overview has finished.
-  const goalKey = mode === "walk" ? (goal?.nonce ?? 0) : -1;
+  const goalKey = mode === "walk" ? (goal?.nonce ?? 0) : mode === "overview" ? -1 - (view?.nonce ?? 0) : -1;
   const moveKey = `${mode}|${goalKey}|${model.centre.join(",")}|${model.span}`;
   const [settled, setSettled] = useState("");
-  const orbiting = mode === "overview" && settled === moveKey;
+  const orbiting = mode !== "walk" && settled === moveKey;
   useEffect(() => {
     const camera = get().camera as PerspectiveCamera;
     const toQuaternion = new Quaternion();
@@ -111,7 +120,7 @@ export function WalkCamera({ mode, model, colliders, goal, input, store }: { mod
       toQuaternion.setFromRotationMatrix(new Matrix4().lookAt(toPosition, overview.target, new Vector3(0, 1, 0)));
     }
     move.current = { key: moveKey, fromPosition: camera.position.clone(), fromQuaternion: camera.quaternion.clone(), fromFov: camera.fov, toPosition, toQuaternion, toFov: mode === "walk" ? WALK_FOV : OVERVIEW_FOV, t: 0, then };
-    if (mode === "overview") {
+    if (mode !== "walk") {
       pose.current = null;
       store.set(null);
     }
@@ -173,5 +182,8 @@ export function WalkCamera({ mode, model, colliders, goal, input, store }: { mod
     }
   });
 
-  return mode === "overview" && orbiting ? <OrbitControls makeDefault target={overview.target} enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI / 2.08} minDistance={2} maxDistance={model.span * 3} /> : null;
+  if (!orbiting) return null;
+  // From above, the plan can be moved and zoomed but not tipped, so it stays a plan.
+  if (mode === "plan") return <OrbitControls key={moveKey} makeDefault target={overview.target} enableRotate={false} screenSpacePanning enableDamping dampingFactor={0.12} minDistance={2} maxDistance={model.span * 3} />;
+  return <OrbitControls key={moveKey} makeDefault target={overview.target} enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI / 2.08} minDistance={2} maxDistance={model.span * 3} />;
 }

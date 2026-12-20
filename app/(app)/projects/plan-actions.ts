@@ -1,14 +1,17 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, max } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { floorPlans, planVersions } from "@/lib/db/schema";
+import { floorPlans, planPlacements, planVersions, rooms } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { removeStoredFile } from "@/lib/inspiration/store";
-import { emptyPlan, planGeometrySchema, tidyPlan } from "@/lib/plans/geometry";
+import { placeFurnitureAutomatically } from "@/lib/plans/auto-place";
+import { emptyPlan, planGeometrySchema, rescalePlan, tidyPlan, type PlanRoom } from "@/lib/plans/geometry";
+import { referenceFactor } from "@/lib/plans/scale";
 import { jobs } from "@/lib/jobs/start";
 import { getPlan } from "@/lib/plans/queries";
 import { startPlanFromFile } from "@/lib/plans/start";
@@ -126,4 +129,109 @@ export async function restorePlanVersion(projectId: string, planId: string, vers
   await db.insert(planVersions).values({ studioId: s.ctx.studio.id, planId, geometry: version.geometry, createdBy: s.ctx.user.id });
   await log(s.ctx, "plan.version_restored", projectId, planId);
   return { ok: true as const };
+}
+
+const checkSchema = z.object({
+  rooms: z
+    .array(
+      z.object({
+        planRoomId: z.string().min(1).max(40),
+        name: z.string().trim().min(1, "Every room needs a name").max(80),
+        widthMm: z.number().int().min(300).max(100_000),
+        depthMm: z.number().int().min(300).max(100_000),
+        // A project room, "new" to create one with this name, or null to leave it unlinked.
+        link: z.union([z.uuid(), z.literal("new"), z.null()]),
+      }),
+    )
+    .max(80),
+  // Fills the project rooms' sizes from the plan, for the Rooms page.
+  useSizes: z.boolean(),
+  // A length on the plan the designer measured, to set the scale before anything else.
+  reference: z.object({ drawnMm: z.number().positive().max(500_000), realMm: z.number().int().min(100).max(100_000) }).nullable(),
+});
+
+// Moves a room's rectangle to a new size from its top left corner, taking its outline along when it has one.
+function resize(room: PlanRoom, width: number, depth: number): PlanRoom {
+  if (width === room.width && depth === room.depth) return room;
+  const sx = width / room.width;
+  const sy = depth / room.depth;
+  return { ...room, width, depth, ...(room.outline ? { outline: room.outline.map(([x, y]) => [Math.round(room.x + (x - room.x) * sx), Math.round(room.y + (y - room.y) * sy)] as [number, number]) } : {}) };
+}
+
+/**
+ * Check the Rooms: saves each redrawn room's name, size and project room, creates rooms that are missing, and can
+ * fill in the project rooms' sizes from the plan. Every room checked here is marked as checked.
+ */
+export async function applyRoomCheck(projectId: string, planId: string, input: unknown) {
+  const parsed = checkSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the rooms and try again.");
+  const s = await planScope(projectId, planId);
+  if (!s) return missing;
+  if (s.plan.status === "extracting") return fail("This plan is still being read. Wait for it to finish.");
+  const studioId = s.ctx.studio.id;
+  const { reference, useSizes } = parsed.data;
+
+  let geometry = s.plan.geometry;
+  let factor = 1;
+  if (reference) {
+    const found = referenceFactor(reference.drawnMm, reference.realMm);
+    if (!found) return fail("That length is too far from the drawing to be right. Check it and try again.");
+    factor = found;
+    geometry = { ...rescalePlan(geometry, factor), scale: { source: "reference", samples: 0, spread: 0, referenceMm: reference.realMm } };
+  }
+
+  const existing = await listRooms(studioId, projectId);
+  const allowed = new Set(existing.map((r) => r.id));
+  const wanted = new Map(parsed.data.rooms.map((r) => [r.planRoomId, r]));
+  const toCreate = parsed.data.rooms.filter((r) => r.link === "new" && geometry.rooms.some((g) => g.id === r.planRoomId));
+  const created = new Map<string, string>();
+  if (toCreate.length) {
+    const [{ last }] = await db.select({ last: max(rooms.sortOrder) }).from(rooms).where(and(eq(rooms.studioId, studioId), eq(rooms.projectId, projectId)));
+    const made = await db
+      .insert(rooms)
+      .values(toCreate.map((r, i) => ({ studioId, projectId, name: r.name, sortOrder: (last ?? -1) + 1 + i })))
+      .returning({ id: rooms.id });
+    toCreate.forEach((r, i) => created.set(r.planRoomId, made[i].id));
+  }
+
+  const taken = new Set<string>();
+  const nextRooms = geometry.rooms.map((room) => {
+    const w = wanted.get(room.id);
+    if (!w) return room;
+    const linked = w.link === "new" ? (created.get(room.id) ?? null) : w.link && allowed.has(w.link) && !taken.has(w.link) ? w.link : null;
+    if (linked) taken.add(linked);
+    // Sizes typed for the room are its true size, so they win over the rescaled drawing.
+    return { ...resize(room, w.widthMm, w.depthMm), name: w.name, roomId: linked, checked: true };
+  });
+  geometry = tidyPlan({ ...geometry, rooms: nextRooms });
+
+  const batch: BatchItem<"pg">[] = [
+    db.update(floorPlans).set({ geometry, ...(reference ? { scaleConfirmed: "yes" } : {}), updatedAt: new Date() }).where(and(eq(floorPlans.studioId, studioId), eq(floorPlans.id, planId))),
+    db.insert(planVersions).values({ studioId, planId, geometry, createdBy: s.ctx.user.id }),
+  ];
+  let sized = 0;
+  if (useSizes) {
+    for (const room of nextRooms) {
+      if (!room.roomId || !wanted.has(room.id)) continue;
+      sized++;
+      batch.push(db.update(rooms).set({ lengthMm: Math.max(room.width, room.depth), widthMm: Math.min(room.width, room.depth), ...(geometry.ceilingHeight ? { heightMm: geometry.ceilingHeight } : {}) }).where(and(eq(rooms.studioId, studioId), eq(rooms.projectId, projectId), eq(rooms.id, room.roomId))));
+    }
+  }
+  // Furniture already on the plan moves with a new scale, keeping its real size.
+  if (factor !== 1) {
+    const placed = await db.select({ id: planPlacements.id, x: planPlacements.x, y: planPlacements.y }).from(planPlacements).where(and(eq(planPlacements.studioId, studioId), eq(planPlacements.planId, planId)));
+    for (const p of placed) batch.push(db.update(planPlacements).set({ x: Math.round(p.x * factor), y: Math.round(p.y * factor) }).where(and(eq(planPlacements.studioId, studioId), eq(planPlacements.id, p.id))));
+  }
+  await db.batch(batch as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
+  await log(s.ctx, "plan.rooms_checked", projectId, planId);
+  return { ok: true as const, created: created.size, sized };
+}
+
+/** Place Furniture Automatically on one plan, from the plan editor. Returns the new layout and the old one, for Undo. */
+export async function autoPlaceFurniture(projectId: string, planId: string, roomId?: string | null) {
+  const result = await placeFurnitureAutomatically(projectId, roomId ?? undefined, { planId });
+  if (!result.ok) return result;
+  const plan = result.plans.find((p) => p.planId === planId);
+  if (!plan) return fail("No linked room on this plan has chosen products to place yet.");
+  return { ok: true as const, pieces: plan.pieces, placed: plan.placed, rooms: plan.rooms };
 }

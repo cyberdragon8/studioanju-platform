@@ -1,24 +1,29 @@
 A floor plan is a drawing of the home you can edit: walls, doors, windows and rooms, all to scale. The 3D view and renders are built from it. Open the project's **Design** area, then **Floor Plans**. To jump straight to the latest plan in 3D, choose **3D View** under **See It**.
 
 <Flow label="From a plan to furniture in place" steps={[
-  { title: "Upload the Plan", text: "AI reads it and redraws it.", icon: "upload" },
-  { title: "Check and Correct", text: "Fix walls, doors and windows.", icon: "pen-line" },
-  { title: "Set the Scale", text: "Match one wall to its real length.", icon: "ruler" },
-  { title: "Link Rooms", text: "Join each space to a project room.", icon: "link" },
-  { title: "Place Furniture", text: "Drag pieces to where they will sit.", icon: "move" },
+  { title: "Add the Plan", text: "From the listing, a file, or drawn.", icon: "upload" },
+  { title: "Check the Rooms", text: "Fix names and sizes, match your rooms.", icon: "list-checks" },
+  { title: "Set the Scale", text: "Click a length you know.", icon: "ruler" },
+  { title: "Place Furniture", text: "One click, then move anything.", icon: "move" },
+  { title: "See It in 3D", text: "Walk through and save views.", icon: "box" },
 ]} />
+
+With no plan yet, the page shows a sample home in 3D, turning slowly. Drag it to look around. Below it are three large tiles: **Import From the Listing**, which shows the project's address, **Upload a Plan** and **Draw It Yourself**.
 
 ## Uploading a Plan
 
 <Steps>
-<Step title="Name the Plan and Choose the File">
-PDF, JPG, PNG and WebP are accepted, up to 25 MB.
+<Step title="Drop the File on the Page">
+Drag a PDF, JPG, PNG or WebP onto the drop area, up to 25 MB, or choose **Choose a File**. You see it before anything is sent.
+</Step>
+<Step title="Choose the Page">
+For a PDF with several pages, choose the page with the plan. Only that page is sent, as a sharp picture.
+</Step>
+<Step title="Check the Name">
+The plan is named from the file, such as Ground Floor. Change it if you like.
 </Step>
 <Step title="Choose Upload and Read Plan">
-AI reads the plan and redraws it, usually in under a minute.
-</Step>
-<Step title="Check the Result">
-Open the plan and compare it with the original before you rely on it.
+A timeline shows each step: Uploading, Reading Walls, Finding Doors and Windows, Naming Rooms and Measuring. It usually takes under a minute.
 </Step>
 </Steps>
 
@@ -28,7 +33,37 @@ Use a clean plan of **one level**, not a sheet with several drawings. Printed ro
 
 Have the property listing? Choose **From a Listing**. It shows the project's address, with **Edit Address**, and **Import Photos and Floor Plan** brings in the floor plan and photos together in one click. The floor plan is read here and the photos go to [Site Photos](/help/site-photos). You can also paste a listing link or upload the files.
 
-Prefer to start fresh? Choose **Draw the Plan Yourself** to begin with your project's rooms laid out, then draw the walls by hand.
+Prefer to start fresh? Choose **Draw It Yourself** to begin with your project's rooms laid out, then draw the walls by hand.
+
+## Check the Rooms
+
+Once the plan is read, it draws itself in and **Check the Rooms** opens above the editor.
+
+<ScreenMap label="Check the Rooms" items={[
+  { name: "Side by Side or Overlay", text: "See the original beside the redrawn plan, or the redrawn plan over it. The slider fades it in and out.", icon: "eye" },
+  { name: "Each Room", text: "Change its name or size. Sizes are in metres.", icon: "layout-grid" },
+  { name: "How Sure", text: "Each room says Sure, Fairly Sure or Check This Room. Rooms to check are outlined, with the reason.", icon: "list-checks" },
+  { name: "Is the Room", text: "Choose the project room it matches. The best matches are listed first. Create Room adds a missing one.", icon: "link" },
+  { name: "Use These Sizes for My Rooms", text: "Saves the matches and fills in each room's length and width on the Rooms page.", icon: "ruler" },
+]} />
+
+**Link Rooms Only** saves the matches without changing the sizes on the Rooms page.
+
+## The Scale
+
+The line under the tools says where the sizes came from, such as Measured from 4 printed sizes, which agree within 3%. A guessed scale is marked **Needs Setting**.
+
+<Steps>
+<Step title="Choose Set the Scale">
+It is in Check the Rooms and under the plan tools.
+</Step>
+<Step title="Click Both Ends of a Length You Know">
+Points snap to wall ends and corners. The drawn length shows on the plan.
+</Step>
+<Step title="Type Its Real Length">
+Type 4.2 m or 4200, then choose **Set Scale**. The whole plan is resized. Doors, windows and furniture keep their real sizes.
+</Step>
+</Steps>
 
 ## Check It Before You Rely on It
 
@@ -42,19 +77,24 @@ If the plan had no printed dimensions, its size is a guess and you will be asked
 
 ## Editing
 
-Click any wall, room, door or window to select it. Its details appear at the side.
+The tools above the plan are **Edit Walls**, **Doors and Windows**, **Measure**, **Furniture** and **3D View**. When a home has more than one plan, each level is a tab above the tools.
+
+Click any wall, room, door or window to select it. Its details appear at the side, with a list of the plan's rooms, their sizes and how many pieces are placed in each.
 
 <ScreenMap label="Editing tools" items={[
   { name: "Reshape a Wall", text: "Drag the round handle at either end. Ends snap to nearby walls and to square.", icon: "move" },
   { name: "Draw a Wall", text: "Choose the button, click where it starts, then click where it ends.", icon: "pen-line" },
-  { name: "Doors and Windows", text: "Select a wall, choose Add a Door or Add a Window, then set its width and position.", icon: "square-pen" },
+  { name: "Doors and Windows", text: "Choose Doors and Windows, then Add a Door or Add a Window, and click the wall where it goes.", icon: "square-pen" },
+  { name: "Measure", text: "Click two points to see the length between them.", icon: "ruler" },
   { name: "Outside Wall", text: "Tick this for the building's outer walls.", icon: "building-2" },
   { name: "Rooms", text: "Drag to move, drag the corner handle to resize, or type a width and depth.", icon: "layout-grid" },
 ]} />
 
 Everything is in millimetres and positions snap to 50 mm.
 
-## Setting the Scale
+## Setting the Scale From a Wall
+
+You can also set the scale from one wall.
 
 <Steps>
 <Step title="Select a Wall You Know">
@@ -74,7 +114,24 @@ Select a room on the plan and choose its **Project Room**. That joins the space 
 
 ## Placing Furniture
 
-Choose **Place Furniture** above the plan. The side panel lists the products selected for each room on the [Selections](/help/selections) page, at their real width and depth.
+Choose **Furniture** above the plan. The side panel lists the products selected for each room on the [Selections](/help/selections) page, at their real width and depth.
+
+### Place Furniture Automatically
+
+Choose **Place Furniture Automatically** to set out every linked room in one go, at real sizes.
+
+<KeyFacts items={[
+  { label: "Living", value: "Sofa Faces the Focal Wall" },
+  { label: "Bedroom", value: "Bed on the Longest Solid Wall" },
+  { label: "Dining", value: "Table Centred, Chairs Around" },
+]} />
+
+- The rug sits under the sofa's front legs, with the coffee table 450 mm in front of the sofa.
+- Bedside tables go each side of the bed. A dresser goes where its drawers can open.
+- Nothing is put in front of a door, and chairs keep 600 mm behind them where they can.
+- Lights, cushions, art and finishes are left off the plan.
+
+Choose **Undo** to put everything back. Choose a room in the Rooms list to place just that room. Every piece can still be moved by hand.
 
 <Steps>
 <Step title="Put a Piece on the Plan">

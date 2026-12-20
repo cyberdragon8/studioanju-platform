@@ -1,20 +1,31 @@
 "use client";
 
+import { Box as BoxIcon, DoorOpen, Ruler, Sofa, Sparkles, Undo2, Waypoints } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { savePlacements } from "@/app/(app)/projects/layout-actions";
-import { savePlan } from "@/app/(app)/projects/plan-actions";
+import { autoPlaceFurniture, savePlan } from "@/app/(app)/projects/plan-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { newId, planBounds, rescalePlan, roomAreaM2, snap, tidyPlan, wallLength, type Opening, type PlanGeometry, type PlanRoom, type Wall } from "@/lib/plans/geometry";
+import { confidenceWord, describeScale, distance, metresText, NEEDS_CHECK_BELOW, parseLength, referenceFactor, scaleTrust, type Point } from "@/lib/plans/scale";
 import { corners, layoutWarnings, normaliseRotation, pieceBox, pieceFromTray, quarterTurn, scalePlacements, toPlacementInput, walkwayBlocked, walkwayBox, type Piece, type TrayItem } from "@/lib/plans/layout";
 import type { TipKey } from "@/lib/help/tips";
 import { cn } from "@/lib/utils";
 
 type Selection = { kind: "wall" | "room" | "opening" | "piece"; id: string } | null;
+type Mode = "walls" | "openings" | "measure" | "furniture";
+const modes: { id: Mode; label: string; icon: typeof Ruler }[] = [
+  { id: "walls", label: "Edit Walls", icon: Waypoints },
+  { id: "openings", label: "Doors and Windows", icon: DoorOpen },
+  { id: "measure", label: "Measure", icon: Ruler },
+  { id: "furniture", label: "Furniture", icon: Sofa },
+];
+const trustText = { good: "Reliable", fair: "Check One Length", guess: "Needs Setting" } as const;
 type Drag =
   | { kind: "wall-end"; id: string; end: 1 | 2 }
   | { kind: "room-move"; id: string; dx: number; dy: number }
@@ -102,6 +113,7 @@ export function PlanEditor({
   sourceImageUrl,
   tray,
   initialPieces,
+  viewHref = null,
 }: {
   projectId: string;
   planId: string;
@@ -114,6 +126,8 @@ export function PlanEditor({
   // The selected products that can be placed, and the pieces already on the plan.
   tray: TrayItem[];
   initialPieces: Piece[];
+  // The 3D view of this plan, once it has walls.
+  viewHref?: string | null;
 }) {
   const router = useRouter();
   const svg = useRef<SVGSVGElement>(null);
@@ -132,7 +146,15 @@ export function PlanEditor({
   // Height over width of the uploaded image, known once the browser has loaded it.
   const [underlayRatio, setUnderlayRatio] = useState<number | null>(null);
   // Editing the drawing, or laying out furniture on it.
-  const [mode, setMode] = useState<"plan" | "furniture">("plan");
+  const [mode, setMode] = useState<Mode>("walls");
+  // Doors and Windows: the kind of opening the next click on a wall adds.
+  const [adding, setAdding] = useState<"door" | "window" | null>(null);
+  // Measure: the two ends of the length being measured.
+  const [measure, setMeasure] = useState<{ a: Point | null; b: Point | null }>({ a: null, b: null });
+  const [realLength, setRealLength] = useState("");
+  // Place Furniture Automatically: the layout before, for Undo.
+  const [undoPieces, setUndoPieces] = useState<Piece[] | null>(null);
+  const [placing, setPlacing] = useState(false);
   const [pieces, setPieces] = useState(initialPieces);
   const [layoutVersion, setLayoutVersion] = useState(0);
   const [layoutSave, setLayoutSave] = useState<LayoutSave>("idle");
@@ -255,6 +277,11 @@ export function PlanEditor({
   };
 
   function onCanvasClick(event: React.MouseEvent) {
+    if (mode === "measure") {
+      const p = magnet(point(event, 10));
+      setMeasure((m) => (!m.a || m.b ? { a: p, b: null } : { a: m.a, b: p }));
+      return;
+    }
     if (drawing === null) return setSelection(null);
     const p = magnet(point(event));
     if (drawing === "armed") return setDrawing(p);
@@ -316,12 +343,81 @@ export function PlanEditor({
     const drawn = wallLength(wall);
     if (!/^\d+$/.test(trueLength.trim()) || real < 300 || real > 100_000 || !drawn) return setFormError("Enter the wall's real length in whole millimetres, between 300 and 100,000.");
     setFormError(null);
-    change(rescalePlan(plan, real / drawn));
+    change({ ...rescalePlan(plan, real / drawn), scale: { source: "reference", samples: 0, spread: 0, referenceMm: real } });
     if (pieces.length) changePieces(scalePlacements(pieces, real / drawn));
     setScaleSet(true);
     setTrueLength("");
     toast.success("Whole plan rescaled");
   }
+
+  const measured = measure.a && measure.b ? distance(measure.a, measure.b) : null;
+  // Sets the scale from a length measured on the plan.
+  function applyMeasured() {
+    const real = parseLength(realLength);
+    const factor = real && measured ? referenceFactor(measured, real) : null;
+    if (!real || !factor) return setFormError("Enter the real length, such as 4.2 m or 4200.");
+    setFormError(null);
+    change({ ...rescalePlan(plan, factor), scale: { source: "reference", samples: 0, spread: 0, referenceMm: real } });
+    if (pieces.length) changePieces(scalePlacements(pieces, factor));
+    setMeasure({ a: measure.a ? { x: Math.round(measure.a.x * factor), y: Math.round(measure.a.y * factor) } : null, b: measure.b ? { x: Math.round(measure.b.x * factor), y: Math.round(measure.b.y * factor) } : null });
+    setScaleSet(true);
+    setRealLength("");
+    toast.success("Whole plan rescaled. Save the plan to keep it.");
+  }
+
+  // Adds a door or window where the wall was clicked.
+  function addOpeningAt(wall: Wall, event: React.MouseEvent, type: "door" | "window") {
+    const p = point(event, 10);
+    const length = wallLength(wall);
+    const width = Math.min(type === "door" ? 820 : 1500, Math.max(200, length - 200));
+    const t = Math.max(0, Math.min(1, ((p.x - wall.x1) * (wall.x2 - wall.x1) + (p.y - wall.y1) * (wall.y2 - wall.y1)) / Math.max(1, length * length)));
+    const offset = Math.max(0, Math.min(length - width, snap(t * length - width / 2, 10)));
+    const opening: Opening = { id: newId("o"), wallId: wall.id, type, offset, width, head: type === "door" ? 2040 : 2100, sill: type === "door" ? 0 : 900 };
+    change({ ...plan, openings: [...plan.openings, opening] });
+    setSelection({ kind: "opening", id: opening.id });
+  }
+
+  // Place Furniture Automatically: anything waiting to save is saved first, so the placing starts from the plan as shown.
+  async function placeAutomatically(roomId?: string) {
+    setFormError(null);
+    if (dirty) {
+      if (problems.length) return setFormError(problems[0]);
+      const saved = await savePlan(projectId, planId, { name: name.trim(), geometry: tidyPlan(plan), scaleConfirmed: scaleSet }).catch(() => null);
+      if (!saved?.ok) return setFormError(saved && !saved.ok ? saved.formError : "Save the plan first, then try again.");
+      setDirty(false);
+    }
+    setPlacing(true);
+    if (pending.current) {
+      const waiting = pending.current;
+      pending.current = null;
+      await savePlacements(projectId, planId, waiting.map(toPlacementInput)).catch(() => null);
+    }
+    const result = await autoPlaceFurniture(projectId, planId, roomId).catch(() => null);
+    setPlacing(false);
+    if (!result) return setFormError("That did not work. Check your connection and try again.");
+    if (!result.ok) return setFormError(result.formError);
+    setUndoPieces(pieces);
+    setPieces(result.pieces);
+    setSelection(null);
+    setLayoutSave("saved");
+    const look = result.rooms.flatMap((r) => r.needsLook);
+    toast.success(result.placed === 1 ? "1 piece placed" : `${result.placed} pieces placed`, { description: look.length ? `Have a look at: ${look.join(", ")}.` : "Drag any piece to move it." });
+  }
+
+  function undoAutoPlace() {
+    if (!undoPieces) return;
+    changePieces(undoPieces);
+    setUndoPieces(null);
+    toast.success("Furniture put back where it was");
+  }
+
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setSelection(null);
+    setDrawing(null);
+    setAdding(null);
+    if (next !== "measure") setMeasure({ a: null, b: null });
+  };
 
   const keySelect = (next: NonNullable<Selection>) => (event: React.KeyboardEvent) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -333,64 +429,110 @@ export function PlanEditor({
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div role="group" aria-label="Editing mode" className="flex flex-wrap gap-1 rounded-md bg-muted/70 p-0.5">
-            <Button type="button" className="pointer-coarse:h-11" variant={mode === "plan" ? "default" : "ghost"} aria-pressed={mode === "plan"}
-              onClick={() => {
-                setMode("plan");
-                setSelection(null);
-              }}
-            >
-              Edit Plan
-            </Button>
-            <Button
-              type="button"
-              className="pointer-coarse:h-11"
-              variant={mode === "furniture" ? "default" : "ghost"}
-              aria-pressed={mode === "furniture"}
-              onClick={() => {
-                setMode("furniture");
-                setDrawing(null);
-                setSelection(null);
-              }}
-            >
-              Place Furniture
-            </Button>
+        <div className="mb-3 grid gap-2.5" data-guide="plans.toolbar">
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Editing mode" className="flex flex-wrap gap-1 rounded-lg bg-muted/70 p-1">
+              {modes.map((m) => {
+                const Icon = m.icon;
+                return (
+                  <Button key={m.id} type="button" className="gap-1.5 pointer-coarse:h-11" variant={mode === m.id ? "default" : "ghost"} aria-pressed={mode === m.id} onClick={() => switchMode(m.id)}>
+                    <Icon aria-hidden className="size-4" strokeWidth={1.8} />
+                    {m.label}
+                  </Button>
+                );
+              })}
+            </div>
+            {viewHref ? (
+              <Link href={viewHref} className="inline-flex h-9 items-center gap-1.5 rounded-md px-3.5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
+                <BoxIcon aria-hidden className="size-4" strokeWidth={1.8} />
+                3D View
+              </Link>
+            ) : null}
           </div>
-          {mode === "plan" ? (
-          <div className="flex flex-wrap gap-1.5">
-          <Button type="button" variant={drawing !== null ? "default" : "outline"} onClick={() => setDrawing(drawing === null ? "armed" : null)}>
-            {drawing !== null ? "Cancel Drawing" : "Draw a Wall"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              const room: PlanRoom = { id: newId("r"), name: "New Room", roomId: null, x: snap(bounds.minX), y: snap(bounds.maxY + 600), width: 4000, depth: 3500 };
-              change({ ...plan, rooms: [...plan.rooms, room] });
-              setSelection({ kind: "room", id: room.id });
-            }}
-          >
-            Add a Room Label
-          </Button>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {mode === "walls" ? (
+              <div className="flex flex-wrap gap-1.5">
+                <Button type="button" variant={drawing !== null ? "default" : "outline"} onClick={() => setDrawing(drawing === null ? "armed" : null)}>
+                  {drawing !== null ? "Cancel Drawing" : "Draw a Wall"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const room: PlanRoom = { id: newId("r"), name: "New Room", roomId: null, x: snap(bounds.minX), y: snap(bounds.maxY + 600), width: 4000, depth: 3500 };
+                    change({ ...plan, rooms: [...plan.rooms, room] });
+                    setSelection({ kind: "room", id: room.id });
+                  }}
+                >
+                  Add a Room Label
+                </Button>
+              </div>
+            ) : null}
+            {mode === "openings" ? (
+              <div role="group" aria-label="Add an opening" className="flex flex-wrap gap-1.5">
+                <Button type="button" variant={adding === "door" ? "default" : "outline"} aria-pressed={adding === "door"} onClick={() => setAdding(adding === "door" ? null : "door")}>
+                  Add a Door
+                </Button>
+                <Button type="button" variant={adding === "window" ? "default" : "outline"} aria-pressed={adding === "window"} onClick={() => setAdding(adding === "window" ? null : "window")}>
+                  Add a Window
+                </Button>
+              </div>
+            ) : null}
+            {mode === "furniture" ? (
+              <div className="flex flex-wrap items-center gap-1.5" data-guide="plans.auto-place">
+                <Button type="button" className="gap-1.5" disabled={placing || !tray.length} onClick={() => placeAutomatically()}>
+                  <Sparkles aria-hidden className="size-4" strokeWidth={1.8} />
+                  {placing ? "Placing" : "Place Furniture Automatically"}
+                </Button>
+                <HelpTip tip="plan.autoPlace" />
+                {undoPieces ? (
+                  <Button type="button" variant="outline" className="gap-1.5" onClick={undoAutoPlace}>
+                    <Undo2 aria-hidden className="size-4" />
+                    Undo
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+            <p role="status" className="text-sm text-muted-foreground">
+              {mode === "furniture"
+                ? "Drag a piece from the list onto the plan, or choose Place. Drag pieces to move them."
+                : mode === "measure"
+                  ? !measure.a
+                    ? "Click where the length starts. Points snap to wall ends and corners."
+                    : !measure.b
+                      ? "Click where the length ends."
+                      : `${metresText(measured ?? 0)}. Click again to measure another length.`
+                  : mode === "openings"
+                    ? adding
+                      ? `Click a wall where the ${adding} goes.`
+                      : "Click a door or window to change it, or choose Add a Door or Add a Window."
+                    : drawing === "armed"
+                      ? "Click where the wall starts."
+                      : drawing
+                        ? "Click where the wall ends."
+                        : "Click a wall, room, door or window to edit it. Drag the round handles to reshape."}
+            </p>
           </div>
-          ) : null}
-          <p role="status" className="text-sm text-muted-foreground">
-            {mode === "furniture"
-              ? "Drag a piece from the list onto the plan, or choose Place. Drag pieces to move them."
-              : drawing === "armed"
-                ? "Click where the wall starts."
-                : drawing
-                  ? "Click where the wall ends."
-                  : "Click a wall, room, door or window to edit it. Drag the round handles to reshape."}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-guide="plans.scale">
+            <Ruler aria-hidden className="size-3.5 text-muted-foreground" />
+            <span>
+              <span className="font-medium">Scale: </span>
+              <span className="text-muted-foreground">{describeScale(plan.scale, scaleSet)}</span>
+            </span>
+            <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-medium", scaleTrust(plan.scale, scaleSet) === "guess" ? "bg-clay/12 text-clay" : "bg-muted text-muted-foreground")}>{trustText[scaleTrust(plan.scale, scaleSet)]}</span>
+            {mode !== "measure" ? (
+              <button type="button" className={link} onClick={() => switchMode("measure")}>
+                Set the Scale
+              </button>
+            ) : null}
+          </div>
         </div>
         <svg
           ref={svg}
           role="group"
           aria-label="Floor plan drawing"
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-          className={cn("aspect-[4/3] w-full touch-none rounded-xl border border-border bg-card", drawing !== null && "cursor-crosshair")}
+          className={cn("aspect-[4/3] w-full touch-none rounded-xl border border-border bg-card", (drawing !== null || mode === "measure") && "cursor-crosshair")}
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
@@ -417,8 +559,8 @@ export function PlanEditor({
                 <polygon
                   points={shape.map(([x, y]) => `${x},${y}`).join(" ")}
                   role="button"
-                  tabIndex={mode === "plan" ? 0 : -1}
-                  pointerEvents={mode === "plan" ? undefined : "none"}
+                  tabIndex={mode === "walls" ? 0 : -1}
+                  pointerEvents={mode === "walls" ? undefined : "none"}
                   aria-label={`Room ${room.name}, ${metres(room.width)} by ${metres(room.depth)}`}
                   aria-pressed={on}
                   fill={on ? "#e6dfd3" : "#f1ebe2"}
@@ -458,15 +600,16 @@ export function PlanEditor({
                 key={wall.id}
                 points={band(wall.x1, wall.y1, wall.x2, wall.y2, Math.max(wall.thickness, unit * 5))}
                 role="button"
-                tabIndex={mode === "plan" ? 0 : -1}
-                  pointerEvents={mode === "plan" ? undefined : "none"}
+                tabIndex={mode === "walls" || mode === "openings" ? 0 : -1}
+                pointerEvents={mode === "walls" || mode === "openings" ? undefined : "none"}
                 aria-label={`${wall.external ? "Outside" : "Inside"} wall, ${metres(wallLength(wall))} long`}
                 aria-pressed={on}
                 fill={on ? "#c4453f" : "#1a1714"}
-                className="cursor-pointer outline-none focus-visible:fill-[#c4453f]"
+                className={cn("cursor-pointer outline-none focus-visible:fill-[#c4453f]", adding && "cursor-copy")}
                 onClick={(e) => {
                   if (drawing !== null) return;
                   e.stopPropagation();
+                  if (mode === "openings" && adding) return addOpeningAt(wall, e, adding);
                   setSelection({ kind: "wall", id: wall.id });
                 }}
                 onKeyDown={keySelect({ kind: "wall", id: wall.id })}
@@ -486,8 +629,8 @@ export function PlanEditor({
                 key={o.id}
                 points={band(wall.x1 + ux * o.offset, wall.y1 + uy * o.offset, wall.x1 + ux * (o.offset + o.width), wall.y1 + uy * (o.offset + o.width), Math.max(wall.thickness, unit * 5) * (o.type === "door" ? 1.2 : 0.6))}
                 role="button"
-                tabIndex={mode === "plan" ? 0 : -1}
-                  pointerEvents={mode === "plan" ? undefined : "none"}
+                tabIndex={mode === "walls" || mode === "openings" ? 0 : -1}
+                pointerEvents={mode === "walls" || mode === "openings" ? undefined : "none"}
                 aria-label={`${o.type === "door" ? "Door" : "Window"}, ${metres(o.width)} wide`}
                 aria-pressed={on}
                 fill={on ? "#c4453f" : o.type === "door" ? "#fffdf9" : "#9fb8c4"}
@@ -583,6 +726,20 @@ export function PlanEditor({
               ))
             : null}
           {drawing && drawing !== "armed" ? <circle cx={drawing.x} cy={drawing.y} r={unit * 7} fill="#c4453f" aria-hidden /> : null}
+          {mode === "measure" && measure.a ? (
+            <g aria-hidden pointerEvents="none">
+              <circle cx={measure.a.x} cy={measure.a.y} r={unit * 6} fill="#b0482b" />
+              {measure.b ? (
+                <>
+                  <line x1={measure.a.x} y1={measure.a.y} x2={measure.b.x} y2={measure.b.y} stroke="#b0482b" strokeWidth={unit * 3} />
+                  <circle cx={measure.b.x} cy={measure.b.y} r={unit * 6} fill="#b0482b" />
+                  <text x={(measure.a.x + measure.b.x) / 2} y={(measure.a.y + measure.b.y) / 2 - unit * 10} textAnchor="middle" fontSize={unit * 16} fontWeight={700} fill="#b0482b" stroke="#fffdf9" strokeWidth={unit * 4} paintOrder="stroke">
+                    {metresText(measured ?? 0)}
+                  </text>
+                </>
+              ) : null}
+            </g>
+          ) : null}
         </svg>
         <p className="mt-3 text-sm text-muted-foreground">
           {plan.walls.length === 1 ? "1 wall" : `${plan.walls.length} walls`}, {plan.openings.length === 1 ? "1 door or window" : `${plan.openings.length} doors and windows`}, {plan.rooms.length === 1 ? "1 room" : `${plan.rooms.length} rooms`}
@@ -664,7 +821,33 @@ export function PlanEditor({
           </section>
         ) : null}
 
-        {!selection && mode === "plan" ? (
+        {!selection && mode === "measure" ? (
+          <section aria-label="Measure" className="grid gap-3">
+            <div>
+              <h2 className="text-xl leading-tight">Measure</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Click two points on the plan. To set the scale, measure a length you know, such as a wall with a printed size.</p>
+            </div>
+            {measured ? (
+              <>
+                <p className="font-heading text-3xl leading-none">{metresText(measured)}</p>
+                <div className="grid gap-1">
+                  <label htmlFor={`${nameId}-real`} className="text-sm font-medium">
+                    This Length Is Really
+                  </label>
+                  <div className="flex gap-2">
+                    <Input id={`${nameId}-real`} value={realLength} placeholder="4.2 m" className="bg-card" onChange={(e) => setRealLength(e.target.value)} onKeyDown={(e) => e.key === "Enter" && applyMeasured()} />
+                    <Button type="button" variant="outline" onClick={applyMeasured}>
+                      Set Scale
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">The whole plan is resized to match. Doors, windows and furniture keep their real sizes.</p>
+                </div>
+              </>
+            ) : null}
+          </section>
+        ) : null}
+
+        {!selection && (mode === "walls" || mode === "openings") ? (
           <section className="grid gap-2">
             <h2 className="text-xl leading-tight">Plan</h2>
             <div className="grid gap-1">
@@ -685,6 +868,46 @@ export function PlanEditor({
             <div className="mt-2">
               <MmField label="Ceiling Height (mm)" tip="plan.ceiling" value={plan.ceilingHeight} min={1800} max={8000} onCommit={(v) => change({ ...plan, ceilingHeight: v })} />
             </div>
+          </section>
+        ) : null}
+
+        {!selection && mode !== "measure" && plan.rooms.length ? (
+          <section aria-label="Rooms on this plan" className="grid gap-2" data-guide="plans.rooms">
+            <h2 className="text-xl leading-tight">Rooms</h2>
+            <ul className="grid gap-1.5">
+              {plan.rooms.map((room) => {
+                const placed = room.roomId ? pieces.filter((p) => p.roomId === room.roomId).length : 0;
+                const flagged = room.read && !room.checked && room.read.confidence < NEEDS_CHECK_BELOW;
+                const linkedName = projectRooms.find((r) => r.id === room.roomId)?.name;
+                return (
+                  <li key={room.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (mode !== "walls" && mode !== "furniture") switchMode("walls");
+                        if (mode === "furniture") placeAutomatically(room.roomId ?? undefined);
+                        else setSelection({ kind: "room", id: room.id });
+                      }}
+                      disabled={mode === "furniture" && (!room.roomId || placing)}
+                      aria-label={mode === "furniture" ? `Place furniture in ${room.name} automatically` : `Edit room ${room.name}`}
+                      className={cn("grid w-full gap-0.5 rounded-lg px-3 py-2 text-left ring-1 transition-colors disabled:opacity-60", flagged ? "bg-clay/[0.05] ring-clay/30" : "bg-background/70 ring-foreground/[0.06] hover:ring-foreground/25")}
+                    >
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-sm font-medium">{room.name}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{roomAreaM2(room)} m²</span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {metres(room.width)} by {metres(room.depth)}
+                        {linkedName ? `, ${linkedName}` : ", not linked"}
+                        {room.roomId ? `, ${placed === 1 ? "1 piece" : `${placed} pieces`} placed` : ""}
+                      </span>
+                      {flagged ? <span className="text-xs font-medium text-clay">{confidenceWord(room.read!.confidence)}</span> : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {mode === "furniture" ? <p className="text-xs text-muted-foreground">Choose a room to place just its furniture.</p> : null}
           </section>
         ) : null}
 
@@ -848,7 +1071,7 @@ export function PlanEditor({
         {selection ? (
           <div>
             <button type="button" className={link} onClick={() => setSelection(null)}>
-              {mode === "furniture" ? "Back to Furniture List" : "Back to Plan Settings"}
+              {mode === "furniture" ? "Back to Furniture List" : mode === "openings" ? "Back to Doors and Windows" : "Back to Plan Settings"}
             </button>
           </div>
         ) : null}
