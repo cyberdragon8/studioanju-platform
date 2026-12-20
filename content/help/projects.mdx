@@ -173,8 +173,16 @@ At the top of the page are four figures, in the same style as Selections: how ma
   { name: "Size", text: "One small pill, such as 4.2 × 3.6 m · 15.1 m². A room with no size shows a dashed Add Size.", icon: "ruler" },
   { name: "Selected", text: "What is chosen against the budget, such as $21,325 of $29,800 72%, with a bar. Green under 90%, amber up to 100% and clay when over.", icon: "wallet" },
   { name: "Budget", text: "The room's budget, on the right. Click it to change it.", icon: "wallet" },
-  { name: "Progress", text: "Up to two small chips on one line, such as Render Done and 3 Items. A narrow window shows +1 for the rest.", icon: "list-checks" },
-  { name: "Actions", text: "Click anywhere else on a row, or Open, to open the room's schemes. The three dots hold Edit All Details, Duplicate, Move Up, Move Down and Delete.", icon: "pen-line" },
+  { name: "Progress", text: "Five short bars for Size, Inspiration, Scheme, Products and Render, green when done, and the next step, such as Next: Add Size.", icon: "list-checks" },
+]} />
+
+Click anywhere else on a row, or press Enter or Space on it, to open it in place. The arrow at its start turns, and only one room is open at a time. Click the row again to close it.
+
+<ScreenMap label="An open room" items={[
+  { name: "Facts", text: "The size and floor area, the budget, what is selected with a bar, and the notes. Click the notes to change them.", icon: "ruler" },
+  { name: "In This Room", text: "Up to six chosen products with a picture, name and price, how many items are chosen, and Open Selections.", icon: "sofa" },
+  { name: "Pictures", text: "The latest renders, or inspiration if there are no renders yet, with Open Renders and Open Inspiration.", icon: "images" },
+  { name: "Actions", text: "Open Room Page, Propose Schemes and Find Products, then Edit All Details, Duplicate, Move Up, Move Down and Delete.", icon: "pen-line" },
 ]} />
 
 A small pencil shows when you rest on a value you can change. To change a name, size or budget, click it, type, and press Enter. Escape leaves it as it was, and Tab saves and moves to the next one. The change shows straight away with a small **Saved** tick. If it cannot be saved, it goes back and a message says why. A size can be typed in one go, such as 4.2 x 3.6.

@@ -11,7 +11,8 @@ import { moneyInputValue } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { summariseRoomProgress } from "@/lib/projects/room-journey";
-import { progressChips } from "@/lib/projects/rooms-table";
+import { roomSteps } from "@/lib/projects/rooms-table";
+import { loadRoomPanels } from "@/lib/projects/room-panel-data";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { projectSchedule } from "@/lib/projects/workspace";
 import { againstBudget } from "@/lib/selection/figures";
@@ -31,12 +32,14 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
   // Selected spend per room, on the same GST basis as the room budgets.
   const spendByRoom = new Map(schedule.rooms.map((r) => [r.id, againstBudget(r.totals.sellCents, project.gstInclusive)]));
   const progress = summariseRoomProgress([...journeys.values()]);
+  const panels = await loadRoomPanels(ctx.studio.id, project.id, schedule.rooms);
+  const base = `/projects/${project.id}`;
 
   return (
     <>
       <SectionHeader
         title="Rooms"
-        intro="Each room, its size, its budget and where it is up to. Click a value to change it, and press Tab for the next."
+        intro="Each room, its size, its budget and where it is up to. Click a value to change it, or click a row to see more."
         route="/projects/[projectId]/rooms"
       />
 
@@ -46,7 +49,6 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
           plansHref={`/projects/${project.id}/plans`}
           listingHref={listings ? `/projects/${project.id}/photos` : null}
           rooms={rooms.map((r) => {
-            const slots = schedule.rooms.find((s) => s.id === r.id)?.slots.length ?? 0;
             return {
               id: r.id,
               name: r.name,
@@ -55,8 +57,16 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
               values: { name: r.name, type: r.type ?? "", length: mmToMetres(r.lengthMm), width: mmToMetres(r.widthMm), height: mmToMetres(r.heightMm), budget: moneyInputValue(r.budgetCents), notes: r.notes ?? "" },
               budgetCents: r.budgetCents,
               selectedCents: spendByRoom.get(r.id) ?? 0,
-              chips: progressChips({ items: slots, steps: journeys.get(r.id)?.steps ?? [] }),
-              openHref: `/projects/${project.id}/rooms/${r.id}/schemes`,
+              progress: roomSteps({ sized: Boolean(r.lengthMm && r.widthMm), steps: journeys.get(r.id)?.steps ?? [] }),
+              panel: panels.get(r.id) ?? { products: [], chosen: 0, items: 0, renders: [], inspiration: [] },
+              links: {
+                room: `${base}/rooms/${r.id}/schemes`,
+                schemes: `${base}/rooms/${r.id}/schemes`,
+                products: `/catalogue?project=${project.id}&room=${r.id}`,
+                selections: `${base}/schedule#room-${r.id}`,
+                renders: `${base}/renders?room=${r.id}`,
+                inspiration: `${base}/inspiration?room=${r.id}`,
+              },
             };
           })}
         />

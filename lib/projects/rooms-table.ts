@@ -123,28 +123,6 @@ export const toneClasses: Record<BudgetTone, { bar: string; text: string }> = {
   over: { bar: "bg-clay", text: "text-clay" },
 };
 
-/** Where the room is up to, as short chips such as "Render Done" and "3 Items": the furthest step first. */
-export type RoomProgressFacts = { items: number; steps: { key: string; done: boolean }[] };
-
-export function progressChips(f: RoomProgressFacts): { label: string; done: boolean }[] {
-  const done = (key: string) => f.steps.some((s) => s.key === key && s.done);
-  const stage = done("render")
-    ? { label: "Render Done", done: true }
-    : done("choose")
-      ? { label: "Products Chosen", done: true }
-      : done("schemes")
-        ? { label: "Schemes Proposed", done: true }
-        : done("inspiration")
-          ? { label: "Inspiration Added", done: true }
-          : { label: "Not Started", done: false };
-  return [stage, { label: f.items === 1 ? "1 Item" : `${f.items} Items`, done: f.items > 0 }];
-}
-
-/** At most `max` chips, and how many more there are, for a "+1" after them. */
-export function visibleChips<T>(chips: T[], max = 2): { shown: T[]; more: number } {
-  return { shown: chips.slice(0, max), more: Math.max(0, chips.length - max) };
-}
-
 /** The figures in the strip above the table. */
 export type RoomsSummary = { rooms: number; sized: number; budgetCents: number; selectedCents: number; over: number };
 
@@ -171,4 +149,37 @@ export function moveInOrder(ids: string[], id: string, direction: "up" | "down")
 /** The name for a copy of a room, such as "Bedroom 2 Copy", kept under the 80 character limit. */
 export function copyName(name: string): string {
   return `${name.trim().slice(0, 75)} Copy`;
+}
+
+/**
+ * The five steps a room goes through, as short segments for the progress meter, and what to do next in a few
+ * words, such as "Next: Add Size", or "Ready" when every step is done.
+ */
+export type RoomStep = { key: "size" | "inspiration" | "schemes" | "choose" | "render"; label: string; done: boolean };
+
+const stepNext: Record<RoomStep["key"], string> = {
+  size: "Add Size",
+  inspiration: "Add Inspiration",
+  schemes: "Propose Schemes",
+  choose: "Choose Products",
+  render: "Make a Render",
+};
+
+export function roomSteps(f: { sized: boolean; steps: { key: string; done: boolean }[] }): { steps: RoomStep[]; next: string } {
+  const done = (key: string) => f.steps.some((s) => s.key === key && s.done);
+  const steps: RoomStep[] = [
+    { key: "size", label: "Size", done: f.sized },
+    { key: "inspiration", label: "Inspiration", done: done("inspiration") },
+    { key: "schemes", label: "Scheme", done: done("schemes") },
+    { key: "choose", label: "Products", done: done("choose") },
+    { key: "render", label: "Render", done: done("render") },
+  ];
+  const first = steps.find((s) => !s.done);
+  return { steps, next: first ? `Next: ${stepNext[first.key]}` : "Ready" };
+}
+
+/** "3 of 8 items chosen", or a plain line when the room has no items yet. */
+export function chosenLine(chosen: number, total: number): string {
+  if (total === 0) return "No items listed yet";
+  return `${chosen} of ${total} ${total === 1 ? "item" : "items"} chosen`;
 }
