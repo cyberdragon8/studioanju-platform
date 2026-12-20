@@ -208,7 +208,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
     {
       key: "budget",
       href: `${base}/finances`,
-      // The area's tab opens the Budget page itself. Its page of tiles stays at its own address.
+      // The area's tab opens the Budget page itself. Its page of tiles is still linked from the hover panel.
       primary: `${base}/budget`,
       match: ["finances"],
       label: "Budget",
