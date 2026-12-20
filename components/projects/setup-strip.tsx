@@ -66,54 +66,62 @@ export function SetupStrip({ projectId, items, done }: { projectId: string; item
 
   return (
     <section aria-label={`Setup Checklist, ${done} of ${items.length} done`} data-guide="wizard.checklist.card" className="rise rounded-2xl bg-card px-4 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-5">
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <ListChecks aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
-        <p className="text-[15px]">
+      <div className="mb-3 flex items-center gap-3">
+        <ListChecks aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
+        <p className="shrink-0 text-[15px]">
           <span className="font-semibold">Setup</span>{" "}
           <span className="text-muted-foreground">
             {done} of {items.length}
           </span>
         </p>
-        <span aria-hidden className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-muted sm:max-w-56">
+        <span aria-hidden className="h-1.5 w-32 shrink-0 overflow-hidden rounded-full bg-muted sm:w-48">
           <span className="block h-full rounded-full bg-sage" style={{ width: `${(done / items.length) * 100}%` }} />
         </span>
-        <p className="text-[13px] text-muted-foreground max-lg:basis-full lg:flex-1">Six things every project needs before design starts. Each ticks itself as you go.</p>
-        <button type="button" disabled={busy} onClick={allDone ? () => setOpen(false) : hide} className="cursor-pointer text-[13px] text-muted-foreground hover:text-foreground disabled:opacity-60">
+        <p className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground max-md:hidden" title="Six things every project needs before design starts. Each ticks itself as you go.">
+          Six things every project needs before design starts.
+        </p>
+        <button type="button" disabled={busy} onClick={allDone ? () => setOpen(false) : hide} className="ml-auto shrink-0 cursor-pointer text-[13px] text-muted-foreground hover:text-foreground disabled:opacity-60">
           {busy ? "Hiding" : "Hide"}
         </button>
       </div>
-      <ul aria-label="Setup checklist" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <ul aria-label="Setup checklist" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {items.map((item) => {
           const Icon = icons[item.key] ?? CircleDashed;
+          const name = short[item.key] ?? item.label;
           return (
-            <li key={item.key} className={cn("flex min-w-0 flex-col gap-2 rounded-xl p-3", item.done ? "bg-sage/10" : "bg-background/60 ring-1 ring-inset ring-border")}>
-              <div className="flex items-center justify-between gap-1">
-                <span aria-hidden className={cn("flex size-8 items-center justify-center rounded-lg", item.done ? "bg-sage/15 text-sage" : "bg-muted text-muted-foreground")}>
-                  {item.done ? <Check className="size-4" strokeWidth={2.6} /> : <Icon className="size-4" strokeWidth={1.7} />}
-                </span>
-                {why[item.key] ? (
-                  <Tooltip>
-                    <TooltipTrigger aria-label={`Why ${short[item.key] ?? item.label} matters`} className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
-                      <Info aria-hidden className="size-3.5" strokeWidth={1.8} />
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">{why[item.key]}</TooltipContent>
-                  </Tooltip>
+            <li key={item.key} className={cn("flex min-h-16 min-w-0 items-center gap-3 rounded-xl px-3 py-2.5", item.done ? "bg-sage/10" : "bg-background/60 ring-1 ring-inset ring-border")}>
+              <span aria-hidden className={cn("relative flex size-9 shrink-0 items-center justify-center rounded-lg", item.done ? "bg-sage/15 text-sage" : "bg-muted text-muted-foreground")}>
+                <Icon className="size-4" strokeWidth={1.7} />
+                {item.done ? (
+                  <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-sage text-card ring-2 ring-card">
+                    <Check className="size-2.5" strokeWidth={3} />
+                  </span>
                 ) : null}
-              </div>
-              <span className="text-[13px] font-medium leading-tight">
-                <span aria-hidden>{short[item.key] ?? item.label}</span>
-                <span className="sr-only">
-                  {item.label}
-                  {item.done ? ", done" : ", not done yet"}
-                </span>
               </span>
-              {item.done ? (
-                <span className="mt-auto text-[12px] font-medium text-sage">Done</span>
-              ) : (
-                <Link href={item.href} aria-label={item.action} className="mt-auto inline-flex h-8 items-center justify-center rounded-md bg-card px-2 text-[12.5px] font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted pointer-coarse:h-10">
-                  {verb[item.key] ?? item.action}
-                </Link>
-              )}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-center gap-1 text-[13.5px] font-medium leading-tight">
+                  <span aria-hidden className="truncate">{name}</span>
+                  <span className="sr-only">
+                    {item.label}
+                    {item.done ? ", done" : ", not done yet"}
+                  </span>
+                  {why[item.key] ? (
+                    <Tooltip>
+                      <TooltipTrigger aria-label={`Why ${name} matters`} className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground">
+                        <Info aria-hidden className="size-3" strokeWidth={1.8} />
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">{why[item.key]}</TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </span>
+                {item.done ? (
+                  <span className="text-[12.5px] font-medium text-sage">Done</span>
+                ) : (
+                  <Link href={item.href} aria-label={item.action} className="truncate text-[12.5px] font-medium text-foreground/80 underline decoration-foreground/25 underline-offset-4 hover:text-foreground hover:decoration-foreground">
+                    {verb[item.key] ?? item.action}
+                  </Link>
+                )}
+              </span>
             </li>
           );
         })}
