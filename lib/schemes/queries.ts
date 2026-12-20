@@ -59,6 +59,8 @@ async function pricingFor(studioId: string, projectId: string): Promise<{ pricin
 }
 
 const add = (totals: SchemeTotals, f: OptionFigures, quantity: number, gstInclusive: boolean) => {
+  // A Price on Application product has no known price, so it stays out of the totals. pricedCount flags it.
+  if (f.sellCents == null || f.costCents == null) return;
   totals.sellCents += (f.sellCents ?? 0) * quantity;
   totals.costCents += (f.costCents ?? 0) * quantity;
   totals.marginExGstCents += (f.marginExGstCents ?? 0) * quantity;

@@ -51,7 +51,7 @@ export function SimilarResults({ results, target, label = "Similar products", na
             <span className="mt-1 block truncate text-[13px] text-muted-foreground">{p.detail}</span>
             {p.size ? <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{p.size}</span> : null}
             <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-              {p.price ? <span className="font-heading text-[1.3rem] leading-none">{p.price}</span> : <span className="text-sm text-muted-foreground">No price yet</span>}
+              {p.price ? <span className="font-heading text-[1.3rem] leading-none">{p.price}</span> : <span className="text-sm text-muted-foreground">Price on Application</span>}
               {p.inStock ? null : <Pill tone="warn">Out of Stock</Pill>}
             </span>
           </Link>

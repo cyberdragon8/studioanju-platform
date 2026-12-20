@@ -3,6 +3,7 @@ import { parseDimensions } from "@/lib/scraping/dimensions";
 import { parseJsonLdProducts } from "@/lib/scraping/jsonld";
 import { parseMetaProduct } from "@/lib/scraping/meta";
 import { parseShopifyProducts } from "@/lib/scraping/shopify";
+import { decodeEntities } from "@/lib/scraping/entities";
 import { clip, stripHtml, type ScrapedProduct } from "@/lib/scraping/types";
 
 // Reads one product from one web page. Pure, so it is covered by unit tests. The page's own product data is
@@ -42,7 +43,7 @@ type Node = Record<string, unknown>;
 const asArray = <T>(value: T | T[] | undefined | null): T[] => (value == null ? [] : Array.isArray(value) ? value : [value]);
 const str = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : typeof value === "number" ? String(value) : value && typeof value === "object" && "name" in value ? str((value as Node).name) : null);
 
-const decode = (value: string) => value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#x2F;/gi, "/");
+const decode = (value: string) => decodeEntities(value);
 
 export function absoluteUrl(value: string | null | undefined, pageUrl: string): string | null {
   if (!value?.trim()) return null;

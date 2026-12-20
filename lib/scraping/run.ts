@@ -13,7 +13,7 @@ import { parseDimensions } from "./dimensions";
 import { fillMissingSizes } from "./sizes";
 import { stripHtml } from "./types";
 import { parseMetaProduct } from "./meta";
-import { chooseChildSitemaps, parseSitemap, parseSitemapEntries, productUrlsFromSitemap, sitemapCandidates, topLevelPages } from "./site";
+import { chooseChildSitemaps, fallbackSitemaps, linkedChildren, parseSitemap, parseSitemapEntries, productLinksOnPage, productUrlsFromSitemap, sitemapCandidates, topLevelPages } from "./site";
 import { choosePagesToRead, pageChoiceText, splitUnchanged, type KnownPage, type StoredProduct } from "./differential";
 import { LoginError, signInToPortal } from "./session";
 import { allowedByRobots, fetchSupplierPage, loadRobots } from "./supplier-fetch";
@@ -21,7 +21,8 @@ import { allowedByRobots, fetchSupplierPage, loadRobots } from "./supplier-fetch
 // One unit of work in a scrape. Each runs as its own durable step, so a long scrape survives restarts.
 export type ScrapeTask =
   | { type: "shopify"; startUrl: string; page: number }
-  | { type: "sitemap"; url: string; depth: number }
+  // fallbacks: where to look next if this sitemap is missing (lib/scraping/site.ts fallbackSitemaps). Left out on child sitemaps.
+  | { type: "sitemap"; url: string; depth: number; fallbacks?: string[] }
   | { type: "pages"; urls: string[]; unsure?: boolean }
   | { type: "ai"; url: string };
 
@@ -51,6 +52,8 @@ export class RobotsBlockedError extends PermanentScrapeError {}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PAGE_BATCH = 10;
+// A range page that links to at least this many product pages has those pages read one by one.
+const MIN_LINKED_PRODUCTS = 3;
 
 type RunFigure = "pagesFetched" | "productsSeen" | "productsNew" | "productsChanged" | "productsUnchanged" | "pricesChanged" | "proxyRequests";
 
@@ -251,7 +254,21 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
 
     if (task.type === "sitemap") {
       // Product sitemaps of large ranges run to tens of megabytes.
-      const xml = (await get(runId, plan, task.url, "application/xml,text/xml,application/gzip", 48 * 1024 * 1024)).text;
+      let xml: string;
+      try {
+        xml = (await get(runId, plan, task.url, "application/xml,text/xml,application/gzip", 48 * 1024 * 1024)).text;
+        // A missing page that answers with an ordinary web page instead of an error is missing all the same.
+        if (task.fallbacks && !/<(urlset|sitemapindex)\b/i.test(xml) && /<html\b/i.test(xml)) throw new FetchStatusError(404);
+      } catch (error) {
+        const missing = error instanceof FetchStatusError && (error.status === 404 || error.status === 410);
+        // Sites often name a sitemap in robots.txt that is no longer there. The usual places are tried in turn.
+        if (missing && task.fallbacks?.length) {
+          const [next, ...rest] = task.fallbacks;
+          await record(runId, `No sitemap at ${new URL(task.url).pathname}. Trying ${new URL(next).pathname} instead.`);
+          return { seen: 0, newTasks: [{ type: "sitemap", url: next, depth: 0, fallbacks: rest }] };
+        }
+        throw error;
+      }
       const map = parseSitemap(xml);
       if (map.sitemaps.length && task.depth < 2) {
         return { seen: 0, newTasks: chooseChildSitemaps(map.sitemaps).map((url) => ({ type: "sitemap", url, depth: task.depth + 1 })) };
@@ -265,18 +282,8 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
       await record(runId, unsure && urls.length ? `Found ${urls.length} pages in the sitemap that may be products.` : `Found ${urls.length} product pages in the sitemap.`);
       if (!urls.length) return { seen: 0, newTasks: [] };
 
-      // Only pages that are new, changed since we read them, or due for their monthly price check are read.
       const lastmods = new Map(parseSitemapEntries(xml).map((e) => [e.url, e.lastmod]));
-      const listed = urls.map((url) => ({ url, lastmod: lastmods.get(url) ?? null }));
-      const { known, discontinued } = await knownPages(plan, urls);
-      const choice = choosePagesToRead(listed, known, { full: plan.full, now: new Date(), discontinued });
-      await notePagesListed(plan, listed);
-      const skipped = choice.skipped.length ? await markStillListed(plan.studioId, plan.supplierId, { urls: choice.skipped }) : 0;
-      await record(runId, pageChoiceText(choice, plan.full), { productsSeen: skipped, productsUnchanged: skipped });
-
-      const batches: ScrapeTask[] = [];
-      for (let i = 0; i < choice.read.length; i += PAGE_BATCH) batches.push({ type: "pages", urls: choice.read.slice(i, i + PAGE_BATCH), ...(unsure ? { unsure } : {}) });
-      return { seen: skipped, newTasks: batches };
+      return pageTasks(runId, plan, urls.map((url) => ({ url, lastmod: lastmods.get(url) ?? null })), unsure);
     }
 
     if (task.type === "pages") {
@@ -294,7 +301,9 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
           const preview = own && !own.imageUrl ? parseMetaProduct(page.text, url)[0]?.imageUrl ?? null : null;
           // Sizes are often in the page's own text when the product block leaves them out.
           const sizes = own ? (own.sizes ?? parseDimensions(stripHtml(page.text))) : null;
-          found.push(...(own ? [{ ...own, url, imageUrl: own.imageUrl ?? preview, sizes, pageRead: true }] : task.unsure ? [] : parseMetaProduct(page.text, url).map((p) => ({ ...p, pageRead: true }))));
+          // A page with no product block that links to several pages under its own address is a range page, not a product.
+          const rangePage = !own && !task.unsure && linkedChildren(page.text, url) >= MIN_LINKED_PRODUCTS;
+          found.push(...(own ? [{ ...own, url, imageUrl: own.imageUrl ?? preview, sizes, pageRead: true }] : task.unsure || rangePage ? [] : parseMetaProduct(page.text, url).map((p) => ({ ...p, pageRead: true }))));
         } catch (error) {
           if (error instanceof FetchStatusError && error.status >= 500) throw error;
           await record(runId, `Skipped ${new URL(url).pathname}: ${error instanceof Error ? error.message : "could not be read"}`);
@@ -312,6 +321,17 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
 
     const page = await get(runId, plan, task.url, "text/html");
     const structured = parseJsonLdProducts(page.text, page.url);
+    // A range or collection page that links to its products has each product page read, the same way pages found in a
+    // sitemap are, so a scheduled update brings in every product with its own words, picture and price. A start page
+    // that is itself one product is read as it is.
+    const isOneProduct = structured.length === 1 && structured[0].url != null && new URL(structured[0].url).pathname === new URL(page.url).pathname;
+    if (!isOneProduct && structured.length <= 1) {
+      const links = productLinksOnPage(page.text, page.url, plan.robots[new URL(page.url).origin] ?? "").slice(0, plan.maxProducts);
+      if (links.length >= MIN_LINKED_PRODUCTS) {
+        await record(runId, `Found ${links.length} product pages linked from ${new URL(task.url).pathname}.`);
+        return pageTasks(runId, plan, links.map((url) => ({ url, lastmod: null })), false, `linked from ${new URL(task.url).pathname}`);
+      }
+    }
     const found = structured.length > 1 ? structured : await extractProductsFromPage(page.text, page.url);
     if (!found.length) await record(runId, `No products were found on ${new URL(task.url).pathname}.`);
     return { seen: found.length ? await save(runId, plan, found.slice(0, remaining)) : 0, newTasks: [] };
@@ -323,7 +343,28 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
   }
 }
 
-const sitemapTasks = (plan: ScrapePlan, startUrl: string): ScrapeTask[] => sitemapCandidates(startUrl, plan.robots[new URL(startUrl).origin] ?? "").map((url) => ({ type: "sitemap", url, depth: 0 }));
+// The sitemaps to read for a start page. The first carries the usual places to try if it turns out to be missing, such
+// as a sitemap named in robots.txt that the site has since removed. The rest are read only if they are there.
+const sitemapTasks = (plan: ScrapePlan, startUrl: string): ScrapeTask[] => {
+  const candidates = sitemapCandidates(startUrl, plan.robots[new URL(startUrl).origin] ?? "");
+  const fallbacks = fallbackSitemaps(startUrl, candidates);
+  return candidates.map((url, i) => ({ type: "sitemap", url, depth: 0, fallbacks: i === 0 ? fallbacks : [] }));
+};
+
+// Turns a list of product pages into batches to read. Only pages that are new, changed since we read them, or due for
+// their monthly price check are read. The rest are stamped as still listed.
+async function pageTasks(runId: string, plan: ScrapePlan, listed: { url: string; lastmod: string | null }[], unsure: boolean, where?: string): Promise<TaskResult> {
+  const urls = listed.map((p) => p.url);
+  const { known, discontinued } = await knownPages(plan, urls);
+  const choice = choosePagesToRead(listed, known, { full: plan.full, now: new Date(), discontinued });
+  await notePagesListed(plan, listed);
+  const skipped = choice.skipped.length ? await markStillListed(plan.studioId, plan.supplierId, { urls: choice.skipped }) : 0;
+  await record(runId, pageChoiceText(choice, plan.full, where), { productsSeen: skipped, productsUnchanged: skipped });
+
+  const batches: ScrapeTask[] = [];
+  for (let i = 0; i < choice.read.length; i += PAGE_BATCH) batches.push({ type: "pages", urls: choice.read.slice(i, i + PAGE_BATCH), ...(unsure ? { unsure } : {}) });
+  return { seen: skipped, newTasks: batches };
+}
 
 export async function noteTaskFailure(runId: string, task: ScrapeTask, message: string) {
   const where = task.type === "shopify" ? `product feed page ${task.page}` : task.type === "pages" ? `${task.urls.length} product pages` : new URL(task.url).pathname;

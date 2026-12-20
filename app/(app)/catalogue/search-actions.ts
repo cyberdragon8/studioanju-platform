@@ -23,6 +23,7 @@ import { db } from "@/lib/db";
 import { products, productVariants, projects, rooms, roomSlots, slotOptions } from "@/lib/db/schema";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
+import { formatSupplierPrice, isPriceOnApplication } from "@/lib/pricing/poa";
 
 const uuid = z.uuid();
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -76,7 +77,8 @@ export async function getQuickView(productId: string) {
         name: v.name,
         sku: v.sku,
         available: v.available,
-        retail: v.retailCents == null ? "No price yet" : formatMoney(v.retailCents),
+        retail: formatSupplierPrice(v.retailCents),
+        priceOnApplication: isPriceOnApplication(v.retailCents),
         cost: cost?.costCents != null ? formatMoney(cost.costCents) : null,
         margin: margin ? `${formatMoney(margin.marginCents)} (${formatPercent(margin.marginBps)})` : null,
       };

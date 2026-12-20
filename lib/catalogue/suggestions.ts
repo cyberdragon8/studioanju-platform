@@ -2,9 +2,9 @@
 // Each suggestion's id says what choosing it does: "type:", "supplier:", "brand:", "colour:", "material:", "product:"
 // or "all:" (See All, searching for the words).
 
-import { formatMoney } from "@/lib/pricing/money";
 import { rankSuggestions, splitList, type Suggestion } from "@/lib/search/suggest";
 import { PRODUCT_TYPES } from "./product-types";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 export type SuggestionData = {
   types: { type: string; n: number }[];
@@ -137,9 +137,9 @@ export function buildCatalogueSuggestions(data: SuggestionData, query: string): 
         label: p.name,
         group: "Products",
         image: p.image,
-        detail: [p.supplierName, p.price != null ? formatMoney(p.price) : null].filter(Boolean).join(", "),
+        detail: [p.supplierName, formatSupplierPrice(p.price)].filter(Boolean).join(", "),
         product: {
-          price: p.price != null ? formatMoney(p.price) : null,
+          price: p.price != null ? formatSupplierPrice(p.price) : null,
           cost: p.cost ?? null,
           supplierName: p.supplierName,
           supplierLogo: p.supplierLogo ?? null,
@@ -147,7 +147,7 @@ export function buildCatalogueSuggestions(data: SuggestionData, query: string): 
           availability: p.availability ?? null,
           fit: p.fit ?? [],
           productType: p.productType ?? null,
-          alsoAt: p.alsoAt ? { id: p.alsoAt.id, supplierName: p.alsoAt.supplierName, price: p.alsoAt.price != null ? formatMoney(p.alsoAt.price) : null } : null,
+          alsoAt: p.alsoAt ? { id: p.alsoAt.id, supplierName: p.alsoAt.supplierName, price: p.alsoAt.price != null ? formatSupplierPrice(p.alsoAt.price) : null } : null,
         },
       }),
     );

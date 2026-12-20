@@ -44,7 +44,7 @@ function OptionCard({ item, option, guard }: { item: ItemView; option: OptionVie
         </p>
         <p className="text-[13px] text-muted-foreground">{[o.supplierName, o.brand, o.sku ? `code ${o.sku}` : null, leadText(o.leadTimeDays)].filter(Boolean).join(", ")}</p>
         <p className="mt-1 text-sm">
-          {o.sellCents == null ? <span className="font-medium">No price yet</span> : <span className="font-medium">{formatMoney(o.sellCents)} each</span>}
+          {o.sellCents == null ? <span className="font-medium">Price on Application</span> : <span className="font-medium">{formatMoney(o.sellCents)} each</span>}
           {canSeeCosts && o.costCents != null ? <span className="text-muted-foreground">, costs you {formatMoney(o.costCents)}</span> : null}
           {canSeeCosts && o.marginCents != null ? <span className="text-muted-foreground">, margin {formatMoney(o.marginCents)}{rate == null ? "" : ` (${formatPercent(rate)})`}</span> : null}
         </p>

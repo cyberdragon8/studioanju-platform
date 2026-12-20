@@ -27,6 +27,7 @@ import { getConnection } from "@/lib/xero/client";
 import { addDays, todayInBrisbane } from "@/lib/xero/drafts";
 import { reconcile, statusLabels } from "@/lib/xero/payloads";
 import { invoiceableItems, ordersAwaitingBill, projectMoney } from "@/lib/xero/queries";
+import { invoicePoaProblem } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -249,6 +250,14 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
             <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
               Worked out from the products selected on this project at the client&apos;s prices, {formatMoney(schedule.sellCents)} in total. It is saved as a draft for you to check before it goes to Xero.
             </p>
+            {invoicePoaProblem(schedule.unpriced) ? (
+              <p role="status" className="mb-5 max-w-2xl text-sm font-medium text-destructive">
+                {invoicePoaProblem(schedule.unpriced)}{" "}
+                <Link href={`/projects/${project.id}/schedule`} className="underline underline-offset-4">
+                  Open Selections
+                </Link>
+              </p>
+            ) : null}
             <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
               Extra design hours are invoiced from{" "}
               <Link href={`/projects/${project.id}/time`} className="underline underline-offset-4">

@@ -19,6 +19,7 @@ import { listRooms } from "@/lib/projects/queries";
 import { listRenders } from "@/lib/renders/generate";
 import { photoTourReady } from "@/lib/tour/ready";
 import { walkthroughSupported } from "@/lib/presentations/walkthrough";
+import { POA_LABEL } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -27,7 +28,7 @@ export const metadata: Metadata = { title: "Presentation" };
 
 const kindText = { note: "Note", moodboard: "Moodboard and style", render: "Render", items: "Furniture and finishes", tour: "Photo tour", walkthrough: "Walk the Home" };
 const eventText: Record<string, string> = { opened: "opened the presentation", commented: "left a comment", approved: "approved something", declined: "asked for changes" };
-const priced = (side: { product: string | null; priceCents: number | null }) => `${side.product ?? "an earlier choice"} at ${side.priceCents == null ? "a price to be confirmed" : formatMoney(side.priceCents)}`;
+const priced = (side: { product: string | null; priceCents: number | null }) => `${side.product ?? "an earlier choice"} at ${side.priceCents == null ? POA_LABEL : formatMoney(side.priceCents)}`;
 const changeText = (c: Change) => `Approved ${priced(c.before)}. Now ${priced(c.now)}.`;
 const stamp = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
 

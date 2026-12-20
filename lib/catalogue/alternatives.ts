@@ -3,6 +3,7 @@
 // the query that finds the look-alikes is in alternatives-query.ts.
 
 import { formatMoney } from "@/lib/pricing/money";
+import { supplierPrice } from "@/lib/pricing/poa";
 
 /** How many tiles each row shows. */
 export const MAX_ALTERNATIVES = 6;
@@ -28,10 +29,11 @@ const byCloseness = <T extends { distance: number; id: string }>(a: T, b: T) => 
 
 /** Look-alikes with a lower price, closest first, each with how much less it is. */
 export function similarForLess<T extends AlternativeCandidate>(base: AlternativeBase, candidates: T[], limit = MAX_ALTERNATIVES): (T & { savingCents: number })[] {
-  const price = base.priceCents;
+  // A Price on Application product ($0 or no price) is never "cheaper", and nothing is cheaper than one.
+  const price = supplierPrice(base.priceCents);
   if (price == null) return [];
   return candidates
-    .filter((c) => c.priceCents != null && c.priceCents < price)
+    .filter((c) => supplierPrice(c.priceCents) != null && c.priceCents! < price)
     .sort(byCloseness)
     .slice(0, limit)
     .map((c) => ({ ...c, savingCents: price - c.priceCents! }));

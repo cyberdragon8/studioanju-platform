@@ -164,7 +164,7 @@ describe("schedule figures", () => {
     const totals = emptyTotals();
     addToTotals(totals, optionFigures({ ...base, retailCents: 550_000 }), 2);
     addToTotals(totals, optionFigures({ ...base, retailCents: null }), 5);
-    expect(totals).toEqual({ items: 2, sellCents: 1_100_000, costCents: 660_000, marginExGstCents: 400_000, sellExGstCents: 1_000_000 });
+    expect(totals).toEqual({ items: 2, sellCents: 1_100_000, costCents: 660_000, marginExGstCents: 400_000, sellExGstCents: 1_000_000, unpriced: 1 });
     expect(marginBps(totals)).toBe(4000);
     expect(marginBps(emptyTotals())).toBeNull();
   });

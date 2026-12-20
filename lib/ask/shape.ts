@@ -7,6 +7,7 @@
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { formatPercent, formatMoney } from "@/lib/pricing/money";
 import type { BudgetSummary } from "@/lib/pricing/budget";
+import { isPriceOnApplication, POA_LABEL } from "@/lib/pricing/poa";
 
 // Field names that carry trade cost, supplier discount or margin.
 const COST_KEY = /cost|margin|trade|discount|markup/i;
@@ -67,7 +68,7 @@ export type AskProduct = {
   supplierDiscount?: string;
 };
 
-const priceRange = (min: number | null, max: number | null) => (min == null ? null : max != null && max > min ? `${formatMoney(min)} to ${formatMoney(max)}` : formatMoney(min));
+const priceRange = (min: number | null, max: number | null) => (isPriceOnApplication(min) ? (isPriceOnApplication(max) ? POA_LABEL : `up to ${formatMoney(max)}`) : max != null && max > min! ? `${formatMoney(min)} to ${formatMoney(max)}` : formatMoney(min));
 
 export function shapeProduct(p: ProductCardInput, canSeeCosts: boolean): AskProduct {
   const base: AskProduct = {
@@ -83,7 +84,7 @@ export function shapeProduct(p: ProductCardInput, canSeeCosts: boolean): AskProd
     href: hrefs.product(p.id),
   };
   if (!canSeeCosts) return base;
-  return { ...base, tradeFrom: p.minTradeCents == null ? null : formatMoney(p.minTradeCents), supplierDiscount: formatPercent(p.supplierDiscountBps) };
+  return { ...base, tradeFrom: isPriceOnApplication(p.minTradeCents) ? null : formatMoney(p.minTradeCents), supplierDiscount: formatPercent(p.supplierDiscountBps) };
 }
 
 export type AskBudget = { hasBudget: boolean; budgetIncGst?: string; budgetExGst?: string; allocatedToRooms?: string; leftToAllocate?: string; overAllocated?: boolean; targetMargin?: string; mostToSpendWithSuppliers?: string };

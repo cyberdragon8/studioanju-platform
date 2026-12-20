@@ -15,6 +15,7 @@ import { budgetRangeLabel, heardFromLabel, projectTypeLabel, timingLabel, type E
 import type { WeeklyContent, WeeklyFacts } from "@/lib/weekly/facts";
 import { weekLabel } from "@/lib/weekly/week";
 import { button, codeBlock, escapeHtml as esc, facts, layout, letter, link, note, para, preview, quote, subhead, tone } from "./layout";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 export type BuiltEmail = { subject: string; text: string; html: string };
 
@@ -244,7 +245,7 @@ function finishedWhen(iso: string) {
   return `${parts.weekday} ${parts.day} ${parts.month} at ${parts.hour}:${parts.minute} ${String(parts.dayPeriod ?? "").toLowerCase()}`.trim();
 }
 const supplierStatus = (l: NoticeSupplierLine) => (l.status === "failed" ? "Failed" : l.status === "partial" ? `Done with gaps, ${changeText(l)}` : `Done, ${changeText(l)}`);
-const priceLine = (a: NoticePriceAlert) => `${a.productName} (${a.supplierName}), ${a.projectName}: ${formatMoney(a.oldCents)} to ${formatMoney(a.newCents)}`;
+const priceLine = (a: NoticePriceAlert) => `${a.productName} (${a.supplierName}), ${a.projectName}: ${formatSupplierPrice(a.oldCents)} to ${formatSupplierPrice(a.newCents)}`;
 
 /**
  * The summary when a supplier update round finishes: the totals, a line for each supplier, price changes on products

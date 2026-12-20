@@ -4,7 +4,6 @@ import { embedText } from "@/lib/ai/embed";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { productTypeName } from "@/lib/catalogue/product-types";
-import { formatMoney } from "@/lib/pricing/money";
 import { findSchemeCandidates, loadPricingRules, type Pricing } from "@/lib/schemes/candidates";
 import { understandRef } from "./indexer";
 import { SHOPPABLE, type PictureSource } from "./refs";
@@ -12,6 +11,7 @@ import { getPicture } from "./retrieve";
 import { rankForPiece } from "./shop-rank";
 import { loadPictureRef } from "./sources";
 import { pieceText, shoppablePieces, type PicturePiece } from "./understanding";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 // Shop This Photo: for each piece seen in a picture, the catalogue products that look most like it, of the same type
 // and a similar size, from the studio's active suppliers, in stock and priced. Studio side only.
@@ -56,7 +56,7 @@ export async function shopPicture(studioId: string, projectId: string, source: P
       return {
         piece,
         typeName: productTypeName(piece.type),
-        products: ranked.map(({ candidate: c, score }) => ({ productId: c.productId, variantId: c.variantId, name: c.name, supplierName: c.supplierName, productType: c.productType, imageSrc: c.imageSrc, url: c.url, price: c.figures.sellCents == null ? null : formatMoney(c.figures.sellCents), size: sizeText(c), score })),
+        products: ranked.map(({ candidate: c, score }) => ({ productId: c.productId, variantId: c.variantId, name: c.name, supplierName: c.supplierName, productType: c.productType, imageSrc: c.imageSrc, url: c.url, price: formatSupplierPrice(c.figures.sellCents), size: sizeText(c), score })),
       };
     }),
   );

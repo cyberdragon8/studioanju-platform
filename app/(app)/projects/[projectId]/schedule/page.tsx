@@ -23,6 +23,7 @@ import { fitWarning } from "@/lib/sourcing/fit-notes";
 import { loadFitChecker } from "@/lib/sourcing/queries";
 import { cn } from "@/lib/utils";
 import { latestDecisions, orderedSlots } from "@/lib/variations/queries";
+import { poaNote } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -110,7 +111,10 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
                   <tbody className={stackBody}>
                     {schedule.bySupplier.map((s) => (
                       <tr key={s.name} className={cn(stackRow, "max-sm:grid-cols-3")}>
-                        <td className={cn(stackCell, "font-medium max-sm:col-span-3")}>{s.name}</td>
+                        <td className={cn(stackCell, "font-medium max-sm:col-span-3")}>
+                          {s.name}
+                          {s.totals.unpriced ? <span className="block text-xs font-normal text-muted-foreground">{poaNote(s.totals.unpriced)}</span> : null}
+                        </td>
                         <td data-label="Items" className={cn(stackCaption, "text-right max-sm:text-left")}>{s.totals.items}</td>
                         <td data-label="Client Pays" className={cn(stackCaption, "text-right max-sm:text-left")}>{formatMoney(s.totals.sellCents)}</td>
                         <td data-label="You Pay" className={cn(stackCaption, "text-right max-sm:text-left")}>{formatMoney(s.totals.costCents)}</td>

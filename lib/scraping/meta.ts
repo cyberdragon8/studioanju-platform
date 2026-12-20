@@ -1,3 +1,4 @@
+import { decodeEntities } from "./entities";
 import { parseMoney } from "@/lib/pricing/money";
 import { parseDimensions } from "./dimensions";
 import { clip, stripHtml, type ScrapedProduct } from "./types";
@@ -30,7 +31,7 @@ export function parseMetaProduct(html: string, pageUrl: string): ScrapedProduct[
   const externalId = new URL(pageUrl).pathname;
   let imageUrl: string | null = null;
   try {
-    imageUrl = image ? new URL(image.replace(/&amp;/g, "&"), pageUrl).toString() : null;
+    imageUrl = image ? new URL(decodeEntities(image), pageUrl).toString() : null;
   } catch {
     imageUrl = null;
   }

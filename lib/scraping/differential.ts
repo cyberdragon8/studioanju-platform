@@ -89,11 +89,11 @@ export function splitUnchanged<T extends { externalId: string; sourceVersion?: s
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-AU")} ${n === 1 ? one : many}`;
 
 /** The log line for a sitemap: "Checked 882 pages: 12 new, 30 changed, 840 unchanged." */
-export function pageChoiceText(choice: PageChoice, full: boolean): string {
+export function pageChoiceText(choice: PageChoice, full: boolean, where = "in the sitemap"): string {
   const total = choice.read.length + choice.skipped.length;
   if (full) return `Full refresh: reading all ${plural(total, "page", "pages")} (${choice.counts.new.toLocaleString("en-AU")} new).`;
   const parts = [`${choice.counts.new.toLocaleString("en-AU")} new`, `${choice.counts.changed.toLocaleString("en-AU")} changed`];
   if (choice.counts.rolling) parts.push(`${choice.counts.rolling.toLocaleString("en-AU")} due for a price check`);
   parts.push(`${choice.counts.unchanged.toLocaleString("en-AU")} unchanged`);
-  return `Checked ${plural(total, "page", "pages")} in the sitemap: ${parts.join(", ")}. Reading ${plural(choice.read.length, "page", "pages")}.`;
+  return `Checked ${plural(total, "page", "pages")} ${where}: ${parts.join(", ")}. Reading ${plural(choice.read.length, "page", "pages")}.`;
 }

@@ -11,7 +11,7 @@ import { productImageSrc } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { listConversations, getConversation } from "@/lib/assistant/conversations";
 import { clients, documents, leads, mailThreads, projects, projectTasks, rooms, suppliers } from "@/lib/db/schema";
-import { formatMoney } from "@/lib/pricing/money";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 export type PaletteResults = {
   projects: { id: string; name: string; detail: string | null }[];
@@ -137,7 +137,7 @@ export async function paletteSearch(input: unknown): Promise<PaletteResults> {
       id: p.id,
       name: p.name,
       detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
-      price: p.minRetailCents == null ? null : formatMoney(p.minRetailCents),
+      price: formatSupplierPrice(p.minRetailCents),
       image: productImageSrc(p) ?? null,
     })),
   };

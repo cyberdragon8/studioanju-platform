@@ -1,4 +1,5 @@
 import { splitGst } from "@/lib/pricing/money";
+import { supplierPrice } from "@/lib/pricing/poa";
 import { tradeCost, type PricingRule, type TradeCost } from "@/lib/pricing/trade";
 
 // Money figures for one product option on a schedule. Pure functions, integer cents.
@@ -24,10 +25,12 @@ export const retailPolicy: SellPolicy = { policy: "retail", adjustBps: 0 };
 // retail, trade cost plus a markup, or retail less a discount.
 export function sellPrice(input: { retailCents: number | null; costCents: number | null; policy: SellPolicy; overrideCents: number | null }): number | null {
   if (input.overrideCents != null) return input.overrideCents;
+  // A supplier retail price of $0 is Price on Application: unknown, never a free item.
+  const retailCents = supplierPrice(input.retailCents);
   const { policy, adjustBps } = input.policy;
   if (policy === "markup") return input.costCents == null ? null : Math.round((input.costCents * (10000 + adjustBps)) / 10000);
-  if (policy === "discount") return input.retailCents == null ? null : Math.round((input.retailCents * (10000 - adjustBps)) / 10000);
-  return input.retailCents;
+  if (policy === "discount") return retailCents == null ? null : Math.round((retailCents * (10000 - adjustBps)) / 10000);
+  return retailCents;
 }
 
 // extraCostCents is what the item's components and making add to one finished item. It raises the cost, and with
@@ -45,11 +48,15 @@ export const sellPolicyText = (p: SellPolicy) => (p.policy === "markup" ? `trade
 // The amount that counts against a budget. Budgets entered before GST are compared with prices before GST.
 export const againstBudget = (sellCents: number, budgetIncludesGst: boolean) => (budgetIncludesGst ? sellCents : splitGst(sellCents, true).exGst);
 
-export type Totals = { items: number; sellCents: number; costCents: number; marginExGstCents: number; sellExGstCents: number };
-export const emptyTotals = (): Totals => ({ items: 0, sellCents: 0, costCents: 0, marginExGstCents: 0, sellExGstCents: 0 });
+// unpriced counts the selected items left out because their supplier price is Price on Application (lib/pricing/poa.ts).
+export type Totals = { items: number; sellCents: number; costCents: number; marginExGstCents: number; sellExGstCents: number; unpriced: number };
+export const emptyTotals = (): Totals => ({ items: 0, sellCents: 0, costCents: 0, marginExGstCents: 0, sellExGstCents: 0, unpriced: 0 });
 
 export function addToTotals(totals: Totals, figures: OptionFigures, quantity: number) {
-  if (figures.sellCents == null || figures.costCents == null || figures.marginExGstCents == null) return;
+  if (figures.sellCents == null || figures.costCents == null || figures.marginExGstCents == null) {
+    totals.unpriced += 1;
+    return;
+  }
   totals.items += quantity;
   totals.sellCents += figures.sellCents * quantity;
   totals.costCents += figures.costCents * quantity;

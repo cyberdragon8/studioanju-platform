@@ -33,6 +33,7 @@ import { formatTimestamp } from "@/lib/format";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
 import { basisLabels, marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 import { cn } from "@/lib/utils";
+import { formatPriceRange, formatSupplierPrice, isPriceOnApplication } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -75,14 +76,14 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
     { label: "Added", value: formatTimestamp(product.createdAt), detail: clip ? `${clip.via === "clipper" ? "With the Web Clipper" : "From a link"}, by ${clip.addedByName}` : addedHow[product.source] },
     { label: "Last Updated", value: formatTimestamp(lastUpdated), detail: lastUpdated.getTime() - product.createdAt.getTime() > 86_400_000 ? "Details, price or stock" : "Not changed since it was added" },
     priceChange
-      ? { label: "Last Price Change", value: formatTimestamp(priceChange.at), detail: `${formatMoney(priceChange.from)} to ${formatMoney(priceChange.to)}${priceChange.kind}${variants.length > 1 ? `, ${variants.find((v) => v.id === priceChange.variantId)?.name ?? ""}` : ""}` }
+      ? { label: "Last Price Change", value: formatTimestamp(priceChange.at), detail: `${formatSupplierPrice(priceChange.from)} to ${formatSupplierPrice(priceChange.to)}${priceChange.kind}${variants.length > 1 ? `, ${variants.find((v) => v.id === priceChange.variantId)?.name ?? ""}` : ""}` }
       : { label: "Last Price Change", value: "None", detail: "The price has not changed since it was added" },
     { label: "Last Checked by an Import", value: product.lastSeenAt ? formatTimestamp(product.lastSeenAt) : "Never", detail: product.lastSeenAt ? (product.source === "scrape" ? "Seen on the supplier's website" : "Seen in an import or a refresh") : "No import has read this product" },
   ];
   const canAdd = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.manage");
   // Add to Room sits where it is seen without scrolling: atop the right column on a wide screen, above the picture
   // on an iPad, and as a bar fixed to the bottom on a phone.
-  const addProduct = canAdd && !product.discontinuedAt ? { id: product.id, name: product.name, productType: product.productType ?? null, variants: variants.map((v) => ({ id: v.id, name: v.name, retail: v.retailCents == null ? "No price yet" : formatMoney(v.retailCents) })) } : null;
+  const addProduct = canAdd && !product.discontinuedAt ? { id: product.id, name: product.name, productType: product.productType ?? null, variants: variants.map((v) => ({ id: v.id, name: v.name, retail: formatSupplierPrice(v.retailCents) })) } : null;
   const variantName = (id: string) => variants.find((v) => v.id === id)?.name ?? "";
   // The 1600 and 2400 pixel copies, the browser choosing by screen size and pixel density, fetched ahead of everything else.
   const mainPicture = productPicture(product, "detail");
@@ -179,11 +180,11 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
                     <dl className="mt-4 grid gap-4 text-sm @md:grid-cols-3">
                       <div>
                         <dt className="text-muted-foreground">Retail</dt>
-                        <dd className="mt-1 font-heading text-[1.75rem] leading-none">{formatMoney(v.retailCents)}</dd>
+                        <dd className={cn("mt-1 font-heading leading-none", isPriceOnApplication(v.retailCents) ? "text-xl" : "text-[1.75rem]")}>{formatSupplierPrice(v.retailCents)}</dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">Costs You</dt>
-                        <dd className="mt-1 font-heading text-[1.75rem] leading-none">{formatMoney(cost.costCents)}</dd>
+                        <dd className={cn("mt-1 font-heading leading-none", cost.costCents == null ? "text-xl" : "text-[1.75rem]")}>{formatSupplierPrice(cost.costCents)}</dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">Margin at Retail</dt>
@@ -235,7 +236,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
                     )}
                     <span className="mt-2 block text-sm font-medium leading-snug group-hover:underline group-hover:underline-offset-4">{p.name}</span>
                     <span className="block truncate text-sm text-muted-foreground">{[p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", ")}</span>
-                    <span className="block text-sm">{p.minRetailCents == null ? "No price yet" : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`}</span>
+                    <span className="block text-sm">{formatPriceRange(p.minRetailCents, p.maxRetailCents, p.variantCount)}</span>
                   </Link>
                 </li>
               ))}
@@ -285,8 +286,8 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
                     <tr key={h.id} className={cn(stackRow, "max-sm:grid-cols-3")}>
                       <td className={cn(stackCell, "font-medium max-sm:col-span-2")}>{formatTimestamp(h.capturedAt)}</td>
                       <td className={cn(stackCell, "max-sm:text-right")}>{variantName(h.variantId)}</td>
-                      <td data-label="Retail" className={stackCaption}>{formatMoney(h.retailCents)}</td>
-                      <td data-label="Trade Price" className={stackCaption}>{h.tradeCents == null ? "By discount" : formatMoney(h.tradeCents)}</td>
+                      <td data-label="Retail" className={stackCaption}>{formatSupplierPrice(h.retailCents)}</td>
+                      <td data-label="Trade Price" className={stackCaption}>{h.tradeCents == null ? "By discount" : formatSupplierPrice(h.tradeCents)}</td>
                       <td data-label="Source" className={cn(stackCaption, "text-muted-foreground")}>{sourceText[h.source]}</td>
                     </tr>
                   ))}

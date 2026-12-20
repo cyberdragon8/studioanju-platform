@@ -37,6 +37,7 @@ export function buildScheduleView(input: ViewInputs): ScheduleView {
     brand: o.brand,
     category: o.category,
     supplierName: o.supplierName,
+    supplierId: o.supplierId,
     sku: o.sku,
     leadTimeDays: o.leadTimeDays,
     imageUrl: o.imageUrl,

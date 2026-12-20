@@ -100,7 +100,7 @@ export function buildWorkbook(view: ScheduleView, options: { costs: boolean; fie
   const summaryRows = view.rooms.map((room): Cell[] => {
     const lines = roomLines(view, room).filter((l) => wanted(l.item.scheduleType));
     const sums = sumLines(lines);
-    all = { items: all.items + sums.items, chosen: all.chosen + sums.chosen, units: all.units + sums.units, sellCents: all.sellCents + sums.sellCents, sellExGstCents: all.sellExGstCents + sums.sellExGstCents, costCents: all.costCents + sums.costCents, marginCents: all.marginCents + sums.marginCents };
+    all = { items: all.items + sums.items, chosen: all.chosen + sums.chosen, units: all.units + sums.units, sellCents: all.sellCents + sums.sellCents, sellExGstCents: all.sellExGstCents + sums.sellExGstCents, costCents: all.costCents + sums.costCents, marginCents: all.marginCents + sums.marginCents, unpriced: all.unpriced + sums.unpriced };
     const spent = spentAgainstBudget(sums, view.gstInclusive);
     return [room.name, sums.items, sums.chosen, dollars(spent), dollars(room.budgetCents), room.budgetCents == null ? null : dollars(room.budgetCents - spent), dollars(sums.sellCents), ...(costs ? [dollars(sums.costCents), dollars(sums.marginCents)] : [])];
   });

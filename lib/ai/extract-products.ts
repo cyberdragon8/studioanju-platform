@@ -2,6 +2,7 @@ import "server-only";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { parseMoney } from "@/lib/pricing/money";
+import { cleanText } from "@/lib/scraping/entities";
 import { clip, type ScrapedProduct } from "@/lib/scraping/types";
 import { aiMocked, models } from "./models";
 
@@ -62,7 +63,7 @@ export async function extractProductsFromPage(html: string, pageUrl: string): Pr
   const seen = new Set<string>();
   const out: ScrapedProduct[] = [];
   for (const p of output.products) {
-    const name = p.name.trim();
+    const name = cleanText(p.name);
     const url = p.url ? absolute(p.url) : null;
     const externalId = (p.sku.trim() || (url ? new URL(url).pathname : name.toLowerCase())).slice(0, 300);
     if (!name || seen.has(externalId)) continue;
@@ -70,8 +71,8 @@ export async function extractProductsFromPage(html: string, pageUrl: string): Pr
     out.push({
       externalId,
       name: name.slice(0, 200),
-      brand: clip(p.brand, 120),
-      category: clip(p.category, 120),
+      brand: clip(cleanText(p.brand), 120),
+      category: clip(cleanText(p.category), 120),
       description: null,
       url,
       imageUrl: p.imageUrl ? absolute(p.imageUrl) : null,

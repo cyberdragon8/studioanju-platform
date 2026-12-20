@@ -26,6 +26,7 @@ import { IconButton, NoFigure, quietLink, smallButton, textAction, Thumb } from 
 import { ItemForm } from "./item-form";
 import { rebalanceRoom } from "./rebalance-panel";
 import { useSchedule } from "./schedule-context";
+import { POA_LABEL } from "@/lib/pricing/poa";
 
 const statusIcons: Record<ItemStatus, typeof Check> = { not_chosen: CircleDashed, chosen: Check, locked: Lock, approved: BadgeCheck, ordered: Truck };
 // Colour carries where an item is up to, always beside its words and icon. Approved is good news, ordered is on its way.
@@ -111,7 +112,7 @@ const narrowPlace: Record<string, string> = {
 };
 
 function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: ColumnDef[]; layout: Layout; byRoom: boolean }) {
-  const { projectId, fields, view, change, openItem } = useSchedule();
+  const { projectId, fields, view, change, openItem, canSeeCosts } = useSchedule();
   const { item } = line;
   const f = lineFigures(item, line.quantity);
   const status = itemStatus(item);
@@ -274,7 +275,14 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
       case "price":
         return f.totalCents == null ? (
           chosen ? (
-            <span className="text-[13px] text-muted-foreground">No price</span>
+            <>
+              <span className="block text-[13px] text-muted-foreground">{POA_LABEL}</span>
+              {canSeeCosts && chosen.supplierId ? (
+                <Link href={`/projects/${projectId}/orders#supplier-${chosen.supplierId}`} className="block text-xs underline underline-offset-2">
+                  Ask Supplier
+                </Link>
+              ) : null}
+            </>
           ) : (
             <NoFigure />
           )
@@ -524,7 +532,7 @@ function LinesCards({ lines }: { lines: Line[] }) {
               <span className="block truncate text-[13px] text-muted-foreground">{option ? [option.title, option.supplierName].filter(Boolean).join(", ") : count ? `${count} ${count === 1 ? "option" : "options"}, none chosen` : "No products yet"}</span>
               <span className="mt-1.5 flex items-center justify-between gap-2 text-sm">
                 <StatusText status={status} className="text-xs" />
-                <span className="font-medium tabular-nums">{f.totalCents == null ? option ? <span className="text-[13px] font-normal text-muted-foreground">No price</span> : <NoFigure /> : line.quantity > 1 ? `${line.quantity} × ${formatMoney(f.eachCents)}` : formatMoney(f.totalCents)}</span>
+                <span className="font-medium tabular-nums">{f.totalCents == null ? option ? <span className="text-[13px] font-normal text-muted-foreground">{POA_LABEL}</span> : <NoFigure /> : line.quantity > 1 ? `${line.quantity} × ${formatMoney(f.eachCents)}` : formatMoney(f.totalCents)}</span>
               </span>
             </button>
           </li>

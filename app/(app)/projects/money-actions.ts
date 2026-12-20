@@ -19,6 +19,7 @@ import { addWaitingVariations } from "@/lib/variations/workflow";
 import { draftBill, draftInvoice, todayInBrisbane, type InvoiceRequest } from "@/lib/xero/drafts";
 import { invoiceableItems } from "@/lib/xero/queries";
 import { payBills, pushBill, pushInvoice, refreshOpen, xeroProblem } from "@/lib/xero/sync";
+import { invoicePoaProblem } from "@/lib/pricing/poa";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -52,10 +53,13 @@ export async function createInvoice(projectId: string, input: unknown, marginAck
   const stop = await marginGate(s.ctx, s.project, "create_invoice", marginAck);
   if (stop) return stop;
 
-  const [{ items }, earlier] = await Promise.all([
+  const [{ items, unpriced }, earlier] = await Promise.all([
     invoiceableItems(s.ctx.studio.id, projectId),
     db.select({ id: invoices.id, total: invoices.totalCents }).from(invoices).where(and(eq(invoices.studioId, s.ctx.studio.id), eq(invoices.projectId, projectId), ne(invoices.status, "voided"))),
   ]);
+  // A Price on Application item cannot be billed at $0 or left off quietly. A price has to be entered first.
+  const poa = invoicePoaProblem(unpriced);
+  if (poa) return fail(poa);
   // Lines that are not selected items, such as extra design hours, do not use up what is left to invoice.
   const offSchedule = earlier.length ? await db.select({ invoiceId: invoiceLines.invoiceId, quantity: invoiceLines.quantity, unitCents: invoiceLines.unitCents }).from(invoiceLines).where(and(eq(invoiceLines.studioId, s.ctx.studio.id), inArray(invoiceLines.invoiceId, earlier.map((e) => e.id)), eq(invoiceLines.offSchedule, true))) : [];
   const alreadyInvoicedCents = scheduleInvoicedCents(earlier.map((e) => ({ totalCents: e.total, offScheduleCents: offSchedule.filter((l) => l.invoiceId === e.id).reduce((sum, l) => sum + l.quantity * l.unitCents, 0) })));

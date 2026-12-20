@@ -1,3 +1,5 @@
+import { decodeEntities } from "./entities";
+
 export type ScrapedVariant = {
   externalId: string;
   sku: string | null;
@@ -28,16 +30,15 @@ export type ScrapedProduct = {
   extras?: { widthMm: number | null; depthMm: number | null; heightMm: number | null; materials: string | null; colour: string | null };
 };
 
-export const stripHtml = (html: string | null | undefined) =>
-  (html ?? "")
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&#0?39;|&rsquo;|&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ")
-    .trim();
+const dropTags = (html: string) => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ");
+
+// Plain text from a piece of supplier HTML. Entities are decoded after the tags are gone, so an encoded "&lt;" in
+// running text stays as text. Some suppliers encode their whole description, tags and all: those tags are dropped too.
+export const stripHtml = (html: string | null | undefined) => {
+  let text = decodeEntities(dropTags(html ?? ""));
+  if (/<\/?(p|br|div|span|strong|em|b|i|ul|ol|li|h[1-6]|table|tr|td|a)\b[^>]*>/i.test(text)) text = decodeEntities(dropTags(text));
+  return text.replace(/\s+/g, " ").trim();
+};
 
 export const clip = (value: string | null | undefined, max: number) => {
   const text = (value ?? "").trim();

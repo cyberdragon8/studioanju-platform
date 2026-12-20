@@ -9,8 +9,8 @@ import { requirePermission } from "@/lib/auth/session";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { formatDimensions } from "@/lib/catalogue/search-query";
 import { productPicture } from "@/lib/catalogue/picture-src";
-import { formatMoney } from "@/lib/pricing/money";
 import { getCollection, listCollections, listFavouriteCards } from "@/lib/sourcing/queries";
+import { cardPrice } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -43,7 +43,7 @@ export default async function FavouritesPage({ searchParams }: { searchParams: P
           image: productPicture(p, "tile"),
           detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
           size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),
-          price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
+          price: cardPrice(p.minRetailCents, p.maxRetailCents, p.variantCount),
           discontinued: Boolean(p.discontinuedAt),
           collectionIds: p.collectionIds,
         }))}

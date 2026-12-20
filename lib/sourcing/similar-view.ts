@@ -3,8 +3,9 @@ import { z } from "zod";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { formatDimensions, parseCmField, type SizeLimits } from "@/lib/catalogue/search-query";
 import { productImageSrc } from "@/lib/catalogue/upsert";
-import { formatMoney, parseMoney } from "@/lib/pricing/money";
+import { parseMoney } from "@/lib/pricing/money";
 import type { SimilarFilter, SimilarResult } from "./find-similar";
+import { cardPrice } from "@/lib/pricing/poa";
 
 // What a Find Similar result looks like once it is ready to show. Retail prices only, so it is safe on any studio screen.
 export type SimilarView = {
@@ -28,7 +29,7 @@ export function toSimilarView(r: SimilarResult): SimilarView {
     image: productImageSrc(p) ?? null,
     detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
     size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),
-    price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
+    price: cardPrice(p.minRetailCents, p.maxRetailCents, p.variantCount),
     inStock: r.inStock,
     why: r.why,
   };

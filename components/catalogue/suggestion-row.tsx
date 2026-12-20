@@ -97,7 +97,7 @@ export function renderCatalogueSuggestion(s: Suggestion, { query }: { query: str
         ) : null}
       </span>
       <span className="grid min-w-[7.5rem] justify-items-end gap-1 self-start pt-px text-right">
-        <span className="text-sm font-medium leading-5">{p.price ?? <span className="font-normal text-muted-foreground">No price yet</span>}</span>
+        <span className="text-sm font-medium leading-5">{p.price ?? <span className="font-normal text-muted-foreground">Price on Application</span>}</span>
         {p.cost ? <span className="text-xs leading-4 text-muted-foreground max-sm:hidden">{p.cost}</span> : null}
       </span>
     </span>

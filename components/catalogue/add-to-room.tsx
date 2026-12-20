@@ -10,6 +10,7 @@ import { Sheet } from "@/components/finishes/sheet";
 import { Button } from "@/components/ui/button";
 import { addedMessage, defaultRoom, defaultSlot, NEW_ITEM, newItemName, orderSlots, type TargetRoom } from "@/lib/catalogue/add-target";
 import { cn } from "@/lib/utils";
+import { POA_LABEL } from "@/lib/pricing/poa";
 
 /** The product being added. `variants` adds an Option choice when there is more than one. */
 export type AddProduct = { id: string; name: string; productType: string | null; variants?: { id: string; name: string; retail: string }[] };
@@ -78,7 +79,7 @@ export function AddToRoomPicker({ product, compact = false, onAdded, autoFocus =
   const [slotId, setSlotId] = useState(NEW_ITEM);
   const [quantity, setQuantity] = useState("1");
   const variants = product.variants ?? [];
-  const [variantId, setVariantId] = useState(variants.find((v) => v.retail !== "No price yet")?.id ?? variants[0]?.id ?? "");
+  const [variantId, setVariantId] = useState(variants.find((v) => v.retail !== POA_LABEL)?.id ?? variants[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const fresh = newItemName(product.productType, product.name);
