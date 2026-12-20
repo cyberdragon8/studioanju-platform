@@ -1,5 +1,6 @@
 import { KeyRound, Palette, Presentation, ScrollText, ShoppingCart, Wrench, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { smallAction, smallPrimary } from "@/components/projects/workspace/ui";
 import { phaseFor, phaseLabel, type Phase } from "@/lib/projects/steps";
 import { accentText, phaseAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
@@ -8,15 +9,11 @@ import { cn } from "@/lib/utils";
 // optional one line intro, small outlined buttons, quiet icon buttons and a project's step as coloured text.
 // No hooks, so server pages use them too.
 
-// The Button component's small size, written out here because that module is a client one and server pages
-// cannot call its helpers.
-const small = "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-transparent px-3.5 h-8 text-[0.8rem] font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 pointer-coarse:h-11";
+/** A small outlined button look, for links and buttons alike: the shared project workspace style. */
+export const smallButton = (className?: string) => cn(smallAction, className);
 
-/** A small outlined button look, for links and buttons alike. Taller on touch screens. */
-export const smallButton = (className?: string) => cn(small, "bg-card text-foreground shadow-[0_1px_2px_rgb(20_19_17/0.06)] ring-1 ring-foreground/12 hover:ring-foreground/30 dark:ring-foreground/15", className);
-
-/** The same size as a filled main button, such as New Project. */
-export const smallPrimaryButton = (className?: string) => cn(small, "bg-primary text-primary-foreground", className);
+/** The same size, filled, for the one main action in a header, such as New Project. */
+export const smallPrimaryButton = (className?: string) => cn(smallPrimary, className);
 
 /** A quiet square icon button, such as Copy or Call. */
 export const iconButton =
