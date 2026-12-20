@@ -102,8 +102,6 @@ export const exemptRoutes: Record<string, string> = {
   "/projects/[projectId]/tasks": "Covered by its help article",
   "/projects/[projectId]/tasks/[taskId]": "Detail page, covered by its help article",
   "/projects/[projectId]/time": "Covered by its help article",
-  "/projects/[projectId]/tour": "Covered by its help article",
-  "/projects/[projectId]/tour/preview": "Preview of the photo tour, covered by its help article",
   "/projects/[projectId]/variations": "Covered by its help article",
   "/projects/[projectId]/variations/new": "Covered by its help article",
   "/projects/[projectId]/variations/[variationId]": "Detail page, covered by its help article",
