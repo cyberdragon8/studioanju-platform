@@ -18,25 +18,44 @@ export const otherStudioProjectName = "Other Studio Secret Project";
 
 /**
  * A page link in the navigation under a project's header, such as Rooms. Its name can carry a count after it, such
- * as "Rooms, 1 room". The pages of the current area are always showing in the second row. A page of another area
- * shows once its area's tab is chosen, so clicking goes through the area tabs until the link shows.
+ * as "Rooms, 1 room". A small area shows its pages as buttons in the second row. A bigger area, such as Design, shows
+ * each small set of pages as a dropdown button (Set Up, Ideas, ...), whose links show once it is opened. A page of
+ * another area shows once its area's tab is chosen, so clicking goes through the set buttons, then the area tabs,
+ * until the link shows.
  */
 export function projectTab(page: Page, name: string) {
   const nav = page.getByRole("navigation", { name: "Project sections" }).filter({ visible: true });
-  const link = nav.getByRole("link", { name: new RegExp(`^${name}\\b`) }).filter({ visible: true }).first();
+  const pattern = new RegExp(`^${name}\\b`);
+  // A set's dropdown is drawn outside the navigation, so its links are found on the whole page.
+  const link = nav.getByRole("link", { name: pattern }).or(page.getByRole("menuitem", { name: pattern })).filter({ visible: true }).first();
   const click = link.click.bind(link);
+  const shows = () => link.waitFor({ timeout: 750 }).then(() => true, () => false);
+  const trySets = async () => {
+    for (const opener of await nav.locator("[data-set-opener]").filter({ visible: true }).all()) {
+      await opener.click();
+      if (await shows()) return true;
+      await page.keyboard.press("Escape");
+    }
+    return false;
+  };
   link.click = async (options) => {
     await nav.first().waitFor();
-    if (!(await link.isVisible())) {
+    if (!(await link.isVisible()) && !(await trySets())) {
       for (const area of await nav.locator('[data-guide^="project.menu."]').filter({ visible: true }).all()) {
         await area.click();
         // The area's pages show once its page has loaded.
-        if (await link.waitFor({ timeout: 750 }).then(() => true, () => false)) break;
+        if ((await shows()) || (await trySets())) break;
       }
     }
     await click(options);
   };
   return link;
+}
+
+/** The current page's button in a project's second row, such as "Set Up: Rooms", or the page's own button in a small area. */
+export function currentProjectPage(page: Page) {
+  const row = page.locator("[data-page-row]").filter({ visible: true });
+  return row.locator('[data-current-set], [aria-current="page"]').first();
 }
 
 /**

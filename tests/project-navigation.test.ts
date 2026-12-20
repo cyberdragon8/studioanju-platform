@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { pageSections, projectNavigation } from "@/lib/projects/navigation";
+import { pageSections, projectNavigation, showsSetMenus } from "@/lib/projects/navigation";
 
 // Every page of a project sits in exactly one area of the project navigation, whichever branch added it. A new
 // folder under the project needs a place in lib/projects/navigation.ts before this passes.
@@ -25,7 +25,7 @@ describe("project navigation", () => {
   });
 
   it("gives every area its own page, at a stable address", () => {
-    expect(groups.map((g) => g.href)).toEqual(["/projects/p1", "/projects/p1/design", "/projects/p1/client", "/projects/p1/delivery", "/projects/p1/finances", "/projects/p1/project"]);
+    expect(groups.map((g) => g.href)).toEqual(["/projects/p1", "/projects/p1/design", "/projects/p1/client", "/projects/p1/finances", "/projects/p1/delivery", "/projects/p1/project"]);
   });
 
   it("says when nothing is waiting, in sage, on pages that can be waiting on the studio", () => {
@@ -46,6 +46,16 @@ describe("project navigation", () => {
     expect(pageSections(area("budget").pages)).toHaveLength(1);
   });
 
+  it("shows the sets of a bigger area as dropdowns, and the pages of a small one as buttons", () => {
+    expect(showsSetMenus(area("design").pages)).toBe(true);
+    expect(showsSetMenus(area("client").pages)).toBe(true);
+    expect(showsSetMenus(area("delivery").pages)).toBe(true);
+    expect(showsSetMenus(area("budget").pages)).toBe(false);
+    expect(showsSetMenus(area("project").pages)).toBe(false);
+    const noCosts = projectNavigation("/projects/p1", { ...counts, showCosts: false });
+    expect(showsSetMenus(noCosts.find((g) => g.key === "delivery")!.pages)).toBe(false);
+  });
+
   it("keeps the rooms rendered words beside Progress, out of the Design area's total", () => {
     expect(page("Progress").ownLine).toBe(true);
   });
@@ -55,8 +65,8 @@ describe("project navigation", () => {
     expect(existsSync(routeFile("/projects/p1/progress"))).toBe(true);
   });
 
-  it("has the six areas, each with an icon", () => {
-    expect(groups.map((g) => g.label)).toEqual(["Overview", "Design", "Client", "Delivery", "Budget", "Project"]);
+  it("has the six areas in the order of a project's life, each with an icon", () => {
+    expect(groups.map((g) => g.label)).toEqual(["Overview", "Design", "Client", "Budget", "Delivery", "Project"]);
     for (const g of groups) expect(g.icon, g.label).toBeTruthy();
   });
 
