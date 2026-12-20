@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getProduct } from "@/lib/catalogue/queries";
 import { ingestInline } from "@/lib/catalogue/ingest";
 import { ingestAfterResponse } from "@/lib/catalogue/ingest-queue";
+import { clearedProductVariants } from "@/lib/catalogue/picture-store";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { priceSnapshots, productClips, products, productVariants } from "@/lib/db/schema";
@@ -24,7 +25,7 @@ export async function applyRefresh(studioId: string, userId: string, productId: 
   }
   if (input.imageUrl && input.imageUrl !== found.product.imageUrl) {
     // A new picture means our stored copy is out of date. It is copied again in the background.
-    Object.assign(details, { imageUrl: input.imageUrl, imageBlobPathname: null, imageContentType: null, imageCheckedAt: null, lookedAt: null, lookEmbedding: null });
+    Object.assign(details, { imageUrl: input.imageUrl, imageBlobPathname: null, imageContentType: null, imageCheckedAt: null, ...clearedProductVariants, lookedAt: null, lookEmbedding: null });
     changed++;
   }
   await db

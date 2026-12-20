@@ -4,26 +4,39 @@ import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
 import { indexingEnabled, indexRecords } from "@/lib/knowledge/indexer";
 import { catalogueTypesChanged } from "./cached";
-import { anyMissing, batchWhere, BATCH_SIZE, driveIngest, missing, missingOutputWhere, scopeWhere, type BatchResult, type IngestScope, type IngestStage, type IngestTotals, type PendingCounts } from "./ingest-plan";
+import { anyMissing, batchWhere, BATCH_SIZE, driveIngest, missing, missingOutputWhere, scopeWhere, SHOWN_STAGES, type BatchResult, type IngestScope, type IngestStage, type IngestTotals, type PendingCounts } from "./ingest-plan";
 import { describeLookBatch } from "./looks";
+import { makeVariantsWhere } from "./picture-store";
 import { refreshProductRollups } from "./rollups";
 import { copyImagesWhere, embedProductBatch } from "./upsert";
 
 // The one ingest pipeline. Every way a product enters or changes (supplier imports, price lists, Add From a Link,
 // the Web Clipper, Add One Product, edits and Refresh From the Supplier Page) ends by queueing it, so search,
 // look-alikes, room schemes and the assistant are ready without anyone waiting. In order: stored search figures,
-// stored pictures, style matching vectors, the look read from the photo, then cached lists are dropped.
+// stored pictures, their small copies for fast pages, style matching vectors, the look read from the photo, then
+// cached lists are dropped.
 // Every stage only picks products missing its output, so running it twice does nothing the second time and AI
 // is never paid for twice. The durable version, one batch per step, is workflows/ingest.ts.
 
-/** How many products in the scope are still missing each stage's output, and how many products that is in all. */
+/**
+ * How many products in the scope are still missing each stage's output, and how many products are still being
+ * prepared in all (small picture copies are not counted there: see SHOWN_STAGES).
+ */
 export async function countPending(studioId: string, scope: IngestScope): Promise<PendingCounts> {
   const f = (stage: IngestStage) => sql<number>`count(*) filter (where ${missing[stage]})::int`;
+  const shown = sql.join(SHOWN_STAGES.map((s) => missing[s]), sql` or `);
   const [row] = await db
-    .select({ products: sql<number>`count(*)::int`, rollups: f("rollups"), pictures: f("pictures"), embeddings: f("embeddings"), looks: f("looks") })
+    .select({ products: sql<number>`count(*) filter (where ${shown})::int`, rollups: f("rollups"), pictures: f("pictures"), variants: f("variants"), embeddings: f("embeddings"), looks: f("looks") })
     .from(products)
     .where(missingOutputWhere(studioId, scope));
-  return { products: Number(row?.products ?? 0), rollups: Number(row?.rollups ?? 0), pictures: Number(row?.pictures ?? 0), embeddings: Number(row?.embeddings ?? 0), looks: Number(row?.looks ?? 0) };
+  return {
+    products: Number(row?.products ?? 0),
+    rollups: Number(row?.rollups ?? 0),
+    pictures: Number(row?.pictures ?? 0),
+    variants: Number(row?.variants ?? 0),
+    embeddings: Number(row?.embeddings ?? 0),
+    looks: Number(row?.looks ?? 0),
+  };
 }
 
 /** Products still being prepared, per supplier, for the suppliers list. */
@@ -31,7 +44,7 @@ export async function pendingBySupplier(studioId: string): Promise<Map<string, n
   const rows = await db
     .select({ supplierId: products.supplierId, n: sql<number>`count(*)::int` })
     .from(products)
-    .where(missingOutputWhere(studioId, { studio: true }))
+    .where(missingOutputWhere(studioId, { studio: true }, SHOWN_STAGES))
     .groupBy(products.supplierId);
   return new Map(rows.map((r) => [r.supplierId, Number(r.n)]));
 }
@@ -64,6 +77,11 @@ export async function runIngestBatch(studioId: string, scope: IngestScope, stage
     const tried = await copyImagesWhere(studioId, batchWhere(studioId, scope, stage, null), BATCH_SIZE.pictures);
     // Every picture tried is stamped as checked, so the next batch picks new ones without a cursor. The empty
     // string only tells the loop there may be more.
+    return { tried, done: tried, last: tried ? "" : null };
+  }
+  if (stage === "variants") {
+    // Stamped like pictures, so no cursor is needed.
+    const tried = await makeVariantsWhere(studioId, batchWhere(studioId, scope, stage, null), BATCH_SIZE.variants);
     return { tried, done: tried, last: tried ? "" : null };
   }
   if (stage === "embeddings") return embedProductBatch(batchWhere(studioId, scope, stage, after), BATCH_SIZE.embeddings);

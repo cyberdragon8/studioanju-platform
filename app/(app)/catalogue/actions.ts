@@ -7,6 +7,7 @@ import { productsFromCsv } from "@/lib/catalogue/csv";
 import { getProduct, getSupplier } from "@/lib/catalogue/queries";
 import { ingestInline } from "@/lib/catalogue/ingest";
 import { ingestAfterResponse } from "@/lib/catalogue/ingest-queue";
+import { clearedProductVariants } from "@/lib/catalogue/picture-store";
 import { refreshProductRollups } from "@/lib/catalogue/rollups";
 import { upsertProducts } from "@/lib/catalogue/upsert";
 import { raiseAlertsSafely } from "@/lib/sourcing/alerts-server";
@@ -51,7 +52,7 @@ export async function saveProduct(productId: string | null, input: unknown) {
         ...extras,
         embedding: null,
         updatedAt: new Date(),
-        ...(pictureChanged ? { imageBlobPathname: null, imageContentType: null, imageCheckedAt: null } : {}),
+        ...(pictureChanged ? { imageBlobPathname: null, imageContentType: null, imageCheckedAt: null, ...clearedProductVariants } : {}),
         ...(lookChanged ? { lookedAt: null, lookEmbedding: null } : {}),
       })
       .where(and(eq(products.studioId, ctx.studio.id), eq(products.id, productId)))

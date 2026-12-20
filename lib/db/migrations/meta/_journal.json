@@ -309,6 +309,13 @@
       "when": 1797776014215,
       "tag": "0043_supplier_addresses",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797776220078,
+      "tag": "0044_picture_variants",
+      "breakpoints": true
     }
   ]
 }

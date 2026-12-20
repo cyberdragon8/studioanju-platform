@@ -3,6 +3,7 @@ import { put } from "@vercel/blob";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { productDocuments, productImages, products } from "@/lib/db/schema";
+import { galleryVariantColumns, productVariantColumns, tryStoreVariants } from "@/lib/catalogue/picture-store";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { clipGet } from "./fetch-page";
 
@@ -34,7 +35,9 @@ export async function storeClipImages(studioId: string, productId: string, urls:
         if (copy) {
           const pathname = `studios/${studioId}/products/${productId}.${copy.type.extension}`;
           await put(pathname, copy.body, { access: "private", contentType: copy.type.contentType, addRandomSuffix: false, allowOverwrite: true });
-          await db.update(products).set({ imageBlobPathname: pathname, imageContentType: copy.type.contentType, imageCheckedAt: new Date() }).where(and(eq(products.studioId, studioId), eq(products.id, productId)));
+          // Small copies for fast pages. Written every time, so a picture replaced at the same address never shows the old ones.
+          const variants = await tryStoreVariants(studioId, copy.body);
+          await db.update(products).set({ imageBlobPathname: pathname, imageContentType: copy.type.contentType, imageCheckedAt: new Date(), ...productVariantColumns(variants) }).where(and(eq(products.studioId, studioId), eq(products.id, productId)));
           stored++;
         } else {
           // Marked as tried, so the product's look is still described from its words.
@@ -45,7 +48,8 @@ export async function storeClipImages(studioId: string, productId: string, urls:
       if (!copy) continue;
       const pathname = `studios/${studioId}/products/${productId}/gallery/${i}.${copy.type.extension}`;
       await put(pathname, copy.body, { access: "private", contentType: copy.type.contentType, addRandomSuffix: false, allowOverwrite: true });
-      await db.insert(productImages).values({ studioId, productId, sourceUrl: urls[i], blobPathname: pathname, contentType: copy.type.contentType, sortOrder: order++ });
+      const variants = await tryStoreVariants(studioId, copy.body);
+      await db.insert(productImages).values({ studioId, productId, sourceUrl: urls[i], blobPathname: pathname, contentType: copy.type.contentType, sortOrder: order++, ...galleryVariantColumns(variants) });
       stored++;
     } catch (error) {
       console.error("Storing a clipped picture failed", error instanceof Error ? error.message : error);

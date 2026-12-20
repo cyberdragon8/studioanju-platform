@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, priceSnapshots, products, productVariants } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { pictureBlobPath, planPictureCopies, type HeldPicture } from "./pictures";
+import { clearedProductVariants, productVariantColumns, tryStoreVariants } from "./picture-store";
 import { refreshProductRollups } from "./rollups";
 import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
 import { isSharedImageHost, isTurnedAway, OWN_HOST_GAP_MS, pictureHost, SHARED_HOST_CONCURRENCY } from "./picture-pace";
@@ -63,7 +64,7 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
         await db
           .update(products)
           // A new image address means our stored copy is out of date.
-          .set({ ...details, discontinuedAt: null, updatedAt: now, ...(textChanged || item.extras ? { embedding: null } : {}), ...(current.imageUrl !== item.imageUrl ? { imageBlobPathname: null, imageContentType: null, imageCheckedAt: null } : {}), ...(lookChanged ? { lookedAt: null, lookEmbedding: null } : {}) })
+          .set({ ...details, discontinuedAt: null, updatedAt: now, ...(textChanged || item.extras ? { embedding: null } : {}), ...(current.imageUrl !== item.imageUrl ? { imageBlobPathname: null, imageContentType: null, imageCheckedAt: null, ...clearedProductVariants } : {}), ...(lookChanged ? { lookedAt: null, lookEmbedding: null } : {}) })
           .where(eq(products.id, current.id));
       }
     }
@@ -202,12 +203,33 @@ export async function copyImagesWhere(studioId: string, where: SQL, limit = 40):
   if (!rows.length) return 0;
   const urls = [...new Set(rows.map((r) => r.imageUrl))];
   const held = await db
-    .selectDistinctOn([products.imageUrl], { imageUrl: products.imageUrl, imageBlobPathname: products.imageBlobPathname, imageContentType: products.imageContentType })
+    .selectDistinctOn([products.imageUrl], {
+      imageUrl: products.imageUrl,
+      imageBlobPathname: products.imageBlobPathname,
+      imageContentType: products.imageContentType,
+      // The small copies go with the copy they were made from, so a reused copy is shown fast straight away.
+      imageThumbPathname: products.imageThumbPathname,
+      imageMediumPathname: products.imageMediumPathname,
+      imageWidth: products.imageWidth,
+      imageHeight: products.imageHeight,
+      imageBlur: products.imageBlur,
+      imageColour: products.imageColour,
+      imageVariantsCheckedAt: products.imageVariantsCheckedAt,
+    })
     .from(products)
-    .where(and(eq(products.studioId, studioId), inArray(products.imageUrl, urls), isNotNull(products.imageBlobPathname), isNotNull(products.imageContentType)));
-  const plan = planPictureCopies(rows, held.filter((h): h is HeldPicture => !!h.imageUrl && !!h.imageBlobPathname && !!h.imageContentType));
+    .where(and(eq(products.studioId, studioId), inArray(products.imageUrl, urls), isNotNull(products.imageBlobPathname), isNotNull(products.imageContentType)))
+    .orderBy(products.imageUrl, sql`${products.imageThumbPathname} is null`);
+  const plan = planPictureCopies(rows, held.filter((h): h is typeof h & HeldPicture => !!h.imageUrl && !!h.imageBlobPathname && !!h.imageContentType));
+  const variantsOf = new Map(
+    held.map((h) => [
+      h.imageBlobPathname,
+      h.imageThumbPathname
+        ? { imageThumbPathname: h.imageThumbPathname, imageMediumPathname: h.imageMediumPathname, imageWidth: h.imageWidth, imageHeight: h.imageHeight, imageBlur: h.imageBlur, imageColour: h.imageColour, imageVariantsCheckedAt: h.imageVariantsCheckedAt }
+        : clearedProductVariants,
+    ]),
+  );
   const now = new Date();
-  for (const copy of plan.reuse) await db.update(products).set({ imageBlobPathname: copy.imageBlobPathname, imageContentType: copy.imageContentType, imageCheckedAt: now }).where(eq(products.id, copy.id));
+  for (const copy of plan.reuse) await db.update(products).set({ imageBlobPathname: copy.imageBlobPathname, imageContentType: copy.imageContentType, imageCheckedAt: now, ...(variantsOf.get(copy.imageBlobPathname) ?? clearedProductVariants) }).where(eq(products.id, copy.id));
 
   type Job = (typeof plan.fetch)[number];
   const byHost = new Map<string, Job[]>();
@@ -217,7 +239,7 @@ export async function copyImagesWhere(studioId: string, where: SQL, limit = 40):
   }
 
   const copyOne = async (job: Job): Promise<number | null> => {
-    let stored: { imageBlobPathname: string; imageContentType: string } | null = null;
+    let stored: ({ imageBlobPathname: string; imageContentType: string } & ReturnType<typeof productVariantColumns>) | null = null;
     let status: number | null = null;
     try {
       const response = await safeFetch(job.imageUrl, { maxBytes: 8 * 1024 * 1024, accept: "image/*", timeoutMs: 15000 });
@@ -225,7 +247,9 @@ export async function copyImagesWhere(studioId: string, where: SQL, limit = 40):
       if (type) {
         const pathname = pictureBlobPath(studioId, job.imageUrl, type.extension);
         await put(pathname, response.body, { access: "private", contentType: type.contentType, addRandomSuffix: false, allowOverwrite: true });
-        stored = { imageBlobPathname: pathname, imageContentType: type.contentType };
+        // The small copies are made from the bytes already in hand. If that fails the ingest step tries again.
+        const variants = await tryStoreVariants(studioId, response.body);
+        stored = { imageBlobPathname: pathname, imageContentType: type.contentType, ...productVariantColumns(variants) };
       }
     } catch (error) {
       stored = null;

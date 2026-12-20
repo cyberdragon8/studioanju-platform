@@ -9,16 +9,26 @@
  */
 export type IngestScope = { productIds: string[] } | { supplierId: string } | { studio: true };
 
-/** The stages, in the order they run. Pictures come before looks, because a look is read from the stored picture. */
-export const INGEST_STAGES = ["rollups", "pictures", "embeddings", "looks"] as const;
+/**
+ * The stages, in the order they run. Pictures come before looks, because a look is read from the stored picture.
+ * Variants makes the small WebP copies of stored pictures that pages show (lib/catalogue/picture-store.ts). New
+ * pictures get them as they are copied; this stage catches pictures stored before, and any that failed.
+ */
+export const INGEST_STAGES = ["rollups", "pictures", "variants", "embeddings", "looks"] as const;
 export type IngestStage = (typeof INGEST_STAGES)[number];
 
+/**
+ * The stages a product counts as "still being prepared" for. Small picture copies are left out: a product without
+ * them is already searchable and shows its original picture, so it should not show as waiting.
+ */
+export const SHOWN_STAGES: readonly IngestStage[] = INGEST_STAGES.filter((s) => s !== "variants");
+
 /** How many products each batch of a stage takes. Each batch is one durable step with its own retries. */
-export const BATCH_SIZE: Record<IngestStage, number> = { rollups: 500, pictures: 40, embeddings: 100, looks: 40 };
+export const BATCH_SIZE: Record<IngestStage, number> = { rollups: 500, pictures: 40, variants: 30, embeddings: 100, looks: 40 };
 
 /**
  * Stages that carry on from the last product id of the batch before, so a product the AI could not handle is not
- * tried (and paid for) again in the same pass. Pictures do not need it: every picture tried is stamped as checked.
+ * tried (and paid for) again in the same pass. Pictures and variants do not need it: every picture tried is stamped as checked.
  */
 const CURSOR_STAGES: ReadonlySet<IngestStage> = new Set(["rollups", "embeddings", "looks"]);
 
@@ -60,7 +70,7 @@ export type IngestDeps = {
  * net picks the product up again. Always finishes with deps.finish, which drops cached lists.
  */
 export async function driveIngest(scope: IngestScope, deps: IngestDeps): Promise<IngestTotals> {
-  const totals: IngestTotals = { rollups: 0, pictures: 0, embeddings: 0, looks: 0, batches: 0, rounds: 0 };
+  const totals: IngestTotals = { rollups: 0, pictures: 0, variants: 0, embeddings: 0, looks: 0, batches: 0, rounds: 0 };
   for (let round = 0; round < MAX_ROUNDS && totals.batches < MAX_BATCHES; round++) {
     const stages = stagesToRun(await deps.pending(), scope, round === 0);
     if (!stages.length) break;
