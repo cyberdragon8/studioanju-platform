@@ -18,7 +18,8 @@ import { db } from "@/lib/db";
 import { inspirationItems, users } from "@/lib/db/schema";
 import { formatTimestamp } from "@/lib/format";
 import { itemTitle, sentenceCase } from "@/lib/inspiration/display";
-import { getInspirationItem, listInspiration } from "@/lib/inspiration/queries";
+import { isKeyImage } from "@/lib/inspiration/key-images";
+import { getInspirationItem, getStyleProfile, listInspiration } from "@/lib/inspiration/queries";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
@@ -84,7 +85,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
   const { itemId } = await params;
   const item = z.uuid().safeParse(itemId).success ? await getInspirationItem(ctx.studio.id, itemId) : null;
   if (!item || item.projectId !== project.id) notFound();
-  const [rooms, journeys, all, [extra]] = await Promise.all([
+  const [rooms, journeys, all, [extra], profile] = await Promise.all([
     listRooms(ctx.studio.id, project.id),
     loadRoomJourneys(ctx.studio.id, project.id),
     listInspiration(ctx.studio.id, project.id),
@@ -94,6 +95,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
       .leftJoin(users, eq(inspirationItems.createdBy, users.id))
       .where(and(eq(inspirationItems.studioId, ctx.studio.id), eq(inspirationItems.id, item.id)))
       .limit(1),
+    getStyleProfile(ctx.studio.id, project.id, item.roomId ?? null),
   ]);
   // Each room's next step once this image is filed under it. The image itself counts as the room's inspiration.
   const nextByRoom = Object.fromEntries(
@@ -162,6 +164,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
               prompt={item.source === "generated" ? item.prompt : null}
               backHref={back}
               profileHref={`${back}#style-profile`}
+              inProfile={isKeyImage(profile?.content, item.id)}
             />
           </div>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">

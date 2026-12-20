@@ -1,11 +1,11 @@
 "use client";
 
-import { Ellipsis, LayoutTemplate, Maximize2, RefreshCw, ShoppingBag, SwatchBook, Trash2, X } from "lucide-react";
+import { Check, Ellipsis, ExternalLink, LayoutTemplate, Maximize2, RefreshCw, ShoppingBag, SwatchBook, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { deleteItem, generateConcepts, updateItem } from "@/app/(app)/projects/inspiration-actions";
+import { deleteItem, generateConcepts, setKeyImage, updateItem } from "@/app/(app)/projects/inspiration-actions";
 import { ShopThisPhoto } from "@/components/pictures/shop-this-photo";
 import { smallAction, smallPrimary } from "@/components/projects/workspace/ui";
 import { Button } from "@/components/ui/button";
@@ -43,11 +43,15 @@ export function ImageViewer({ src, alt }: { src: string; alt: string }) {
 
 type Values = { note: string; roomId: string; onMoodboard: boolean };
 
+/** What Add to Style Profile does, shown on hover. */
+const profileHint = "Shapes the look used for schemes and product matching";
+
 /**
- * The picture's actions as one row of compact buttons: Shop This Photo first and filled, then use it in the style
- * profile, move it to a room, make it again, and More (delete).
+ * The picture's actions as one row of compact buttons: Shop This Photo first and filled, then Add to Style Profile
+ * (or In Style Profile, which takes it off again), Move to Room, Regenerate, Delete with a confirm, and More (Open
+ * Style Profile).
  */
-export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref, profileHref }: { projectId: string; itemId: string; rooms: { id: string; name: string }[]; values: Values; prompt: string | null; backHref: string; profileHref: string }) {
+export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref, profileHref, inProfile }: { projectId: string; itemId: string; rooms: { id: string; name: string }[]; values: Values; prompt: string | null; backHref: string; profileHref: string; inProfile: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -71,6 +75,14 @@ export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref
     router.push(backHref);
     router.refresh();
   };
+  const toggleProfile = async () => {
+    setBusy("profile");
+    const result = await setKeyImage(projectId, itemId, !inProfile).catch(() => null);
+    setBusy(null);
+    if (!result?.ok) return toast.error("The style profile could not be changed. Try again.");
+    toast.success(inProfile ? "Taken off the style profile" : "Added to the style profile. Review it on Inspiration.");
+    router.refresh();
+  };
   const remove = async () => {
     setBusy("delete");
     const result = await deleteItem(projectId, itemId).catch(() => null);
@@ -87,10 +99,10 @@ export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref
         <ShoppingBag aria-hidden strokeWidth={1.8} />
         Shop This Photo
       </ShopThisPhoto>
-      <Link href={profileHref} className={smallAction}>
-        <SwatchBook aria-hidden strokeWidth={1.8} />
-        Use in Style Profile
-      </Link>
+      <button type="button" onClick={toggleProfile} disabled={busy !== null} aria-pressed={inProfile} title={inProfile ? `${profileHint}. Click to take it off.` : profileHint} className={cn(smallAction, "cursor-pointer")}>
+        {inProfile ? <Check aria-hidden strokeWidth={2} /> : <SwatchBook aria-hidden strokeWidth={1.8} />}
+        {busy === "profile" ? "Saving" : inProfile ? "In Style Profile" : "Add to Style Profile"}
+      </button>
       <DropdownMenu>
         <DropdownMenuTrigger disabled={busy !== null} className={cn(smallAction, "cursor-pointer outline-none")}>
           <LayoutTemplate aria-hidden strokeWidth={1.8} />
@@ -125,18 +137,22 @@ export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref
           </Button>
         </span>
       ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger aria-label="More Actions" title="More Actions" className={cn(smallAction, "w-8 cursor-pointer px-0 outline-none pointer-coarse:w-10")}>
-            <Ellipsis aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-auto min-w-44">
-            <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
-              <Trash2 aria-hidden className="size-4" />
-              Delete Picture
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <button type="button" onClick={() => setConfirming(true)} disabled={busy !== null} className={cn(smallAction, "cursor-pointer text-destructive hover:bg-destructive/10 hover:ring-destructive/30 [&_svg]:text-destructive")}>
+          <Trash2 aria-hidden strokeWidth={1.8} />
+          Delete
+        </button>
       )}
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-label="More Actions" title="More Actions" className={cn(smallAction, "w-8 cursor-pointer px-0 outline-none pointer-coarse:w-10")}>
+          <Ellipsis aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-auto min-w-44">
+          <DropdownMenuItem render={<Link href={profileHref} />}>
+            <ExternalLink aria-hidden className="size-4" />
+            Open Style Profile
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

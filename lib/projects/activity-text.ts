@@ -167,6 +167,14 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
     case "inspiration.item_removed":
       text = `${who} removed an inspiration image`;
       break;
+    case "inspiration.key_image_added":
+    case "inspiration.key_image_removed": {
+      const room = roomName(meta, ctx);
+      const added = entry.action === "inspiration.key_image_added";
+      text = `${who} ${added ? "added an image to" : "took an image off"} the style profile${room ? ` for ${theRoom(room)}` : ""}`;
+      to(`${base}/inspiration`, "View Inspiration");
+      break;
+    }
     case "inspiration.profile_saved": {
       const room = roomName(meta, ctx);
       text = `${who} saved the style profile${room ? ` for ${theRoom(room)}` : ""}`;

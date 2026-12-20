@@ -14,6 +14,7 @@ import { MAX_IMAGE_BYTES, sniffImage } from "@/lib/inspiration/image-type";
 import { extractPagePreview } from "@/lib/inspiration/page-preview";
 import { parseBoardUrl } from "@/lib/inspiration/pinterest";
 import { syncBoard } from "@/lib/inspiration/pinterest-sync";
+import { addKeyImage, removeKeyImage } from "@/lib/inspiration/key-images";
 import { getBoard, getInspirationItem, getStyleProfile, listInspiration } from "@/lib/inspiration/queries";
 import { NotAnImageError, removeStoredFile, storeImage } from "@/lib/inspiration/store";
 import { FetchBlockedError, safeFetch } from "@/lib/net/safe-fetch";
@@ -239,16 +240,44 @@ export async function saveProfile(projectId: string, roomId: string, input: unkn
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(projectId, roomId || null);
   if (!s) return missing;
-  const content = formToProfile(parsed.data);
+  const existing = await getStyleProfile(s.ctx.studio.id, projectId, s.room?.id ?? null);
+  // The form never shows key images, so the ones already marked are kept.
+  const content = { ...formToProfile(parsed.data), ...(existing?.content.keyImages?.length ? { keyImages: existing.content.keyImages } : {}) };
   // The embedding lets products be matched to this profile later. Saving still works if it cannot be made.
   const embedding = await embedText(profileText(content)).catch((error) => {
     console.error("Profile embedding failed", error);
     return null;
   });
   const values = { content, embedding, updatedBy: s.ctx.user.id, updatedAt: new Date() };
-  const existing = await getStyleProfile(s.ctx.studio.id, projectId, s.room?.id ?? null);
   if (existing) await db.update(styleProfiles).set(values).where(and(eq(styleProfiles.studioId, s.ctx.studio.id), eq(styleProfiles.id, existing.id)));
   else await db.insert(styleProfiles).values({ studioId: s.ctx.studio.id, projectId, roomId: s.room?.id ?? null, ...values });
   await log(s.ctx, "inspiration.profile_saved", projectId, { roomId: s.room?.id ?? null });
+  return { ok: true as const };
+}
+
+/**
+ * Add to Style Profile: marks the picture as a key image of its room's style profile (or the whole project's) and
+ * adds its colours, materials and style words to that profile for the designer to review. With `on` false it takes
+ * the picture off again, with only the words and colours it added.
+ */
+export async function setKeyImage(projectId: string, itemId: string, on: boolean) {
+  const s = await scope(projectId);
+  const item = s && uuid.safeParse(itemId).success ? await getInspirationItem(s.ctx.studio.id, itemId) : null;
+  if (!s || !item || item.projectId !== projectId) return fail("That image no longer exists.");
+  const roomId = item.roomId ?? null;
+  const existing = await getStyleProfile(s.ctx.studio.id, projectId, roomId);
+  if (!on && !existing) return { ok: true as const };
+  // A room with no profile of its own starts from the whole project's, so the room keeps the look it showed before.
+  const inherited = !existing && roomId ? await getStyleProfile(s.ctx.studio.id, projectId, null) : null;
+  const start = existing?.content ?? (inherited ? { ...inherited.content, keyImages: [] } : null);
+  const content = on ? addKeyImage(start, item.id, item.analysis) : removeKeyImage(existing!.content, item.id);
+  const embedding = await embedText(profileText(content)).catch((error) => {
+    console.error("Profile embedding failed", error);
+    return null;
+  });
+  const values = { content, embedding, updatedBy: s.ctx.user.id, updatedAt: new Date() };
+  if (existing) await db.update(styleProfiles).set(values).where(and(eq(styleProfiles.studioId, s.ctx.studio.id), eq(styleProfiles.id, existing.id)));
+  else await db.insert(styleProfiles).values({ studioId: s.ctx.studio.id, projectId, roomId, ...values });
+  await log(s.ctx, on ? "inspiration.key_image_added" : "inspiration.key_image_removed", projectId, { itemId: item.id, roomId });
   return { ok: true as const };
 }
