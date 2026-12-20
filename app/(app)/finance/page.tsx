@@ -354,7 +354,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
                     Download GST CSV
                   </a>
                 ) : admin ? (
-                  <Link href="/settings/accounting#finance-settings" className="underline underline-offset-4">
+                  <Link href="/settings/accounting?step=gst#finance-settings" className="underline underline-offset-4">
                     Change GST Settings
                   </Link>
                 ) : null
@@ -680,7 +680,7 @@ function SupplierPayments({ payments, today, admin }: { payments: PaymentDue[]; 
         }
         action={
           admin ? (
-            <Link href="/settings/accounting#deposit-defaults" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 pointer-fine:min-h-0">
+            <Link href="/settings/accounting?step=gst#deposit-defaults" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 pointer-fine:min-h-0">
               Deposit Defaults
             </Link>
           ) : null
