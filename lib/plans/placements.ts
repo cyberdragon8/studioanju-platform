@@ -57,6 +57,7 @@ export async function layoutForPlan(studioId: string, projectId: string, planId:
       imageUrl: ownImage({ id: option.productId, imageBlobPathname: option.imageBlobPathname }),
       walkway: wantsWalkway(hint),
       flat: isFlat(hint),
+      hint,
     };
   });
 

@@ -1,4 +1,5 @@
-import { snap, tidyPlan, wallLength, type Opening, type PlanGeometry, type PlanRoom, type Wall } from "./geometry";
+import { roomAreaM2, snap, tidyPlan, wallLength, type Opening, type PlanGeometry, type PlanRoom, type ScaleInfo, type Wall } from "./geometry";
+import { roomConfidence, scaleFromSamples } from "./scale";
 
 // Turns what the model saw on a plan into editable geometry.
 //
@@ -8,7 +9,7 @@ import { snap, tidyPlan, wallLength, type Opening, type PlanGeometry, type PlanR
 // internal wall. This is a starting point for the designer to correct, not a survey.
 
 type Point = { x: number; y: number };
-export type ExtractedRoom = { name: string; lengthM: number | null; widthM: number | null } & ({ points: Point[] } | { x: number; y: number; width: number; height: number });
+export type ExtractedRoom = { name: string; lengthM: number | null; widthM: number | null; confidence?: number | null } & ({ points: Point[] } | { x: number; y: number; width: number; height: number });
 export type ExtractedPlan = {
   rooms: ExtractedRoom[];
   openings: { type: "door" | "window"; x: number; y: number; widthM: number | null }[];
@@ -58,8 +59,12 @@ export function geometryFromExtraction(extracted: ExtractedPlan): { plan: PlanGe
   const originX = traced.length ? Math.min(...traced.map((r) => r.minX)) : 0;
   const originY = traced.length ? Math.min(...traced.map((r) => r.minY)) : 0;
   const drawnWidth = traced.length ? Math.max(...traced.map((r) => r.maxX)) - originX : 0;
-  if (!samples.length && extracted.overallWidthM && drawnWidth > 0) samples.push((extracted.overallWidthM * 1000) / drawnWidth);
+  const fromOverall = !samples.length && Boolean(extracted.overallWidthM && drawnWidth > 0);
+  const roomSamples = fromOverall ? 0 : samples.length / 2;
+  if (fromOverall) samples.push((extracted.overallWidthM! * 1000) / drawnWidth);
   const measured = median(samples);
+  const agreement = scaleFromSamples(samples);
+  const scaleInfo: ScaleInfo = measured === null ? { source: "guess", samples: 0, spread: 0 } : fromOverall ? { source: "overall", samples: 1, spread: 0 } : { source: "printed", samples: Math.round(roomSamples), spread: Math.min(10, agreement?.spread ?? 0) };
   // With nothing printed on the plan, assume a typical house so the designer has something to rescale.
   const scale = measured ?? (drawnWidth > 0 ? 15_000 / drawnWidth : 15);
   const mmX = (v: number) => snap((v - originX) * scale, 50);
@@ -71,7 +76,13 @@ export function geometryFromExtraction(extracted: ExtractedPlan): { plan: PlanGe
     const ys = outline.map((p) => p[1]);
     const x = Math.min(...xs);
     const y = Math.min(...ys);
-    return { id: `r${i + 1}`, name: r.room.name.trim().slice(0, 80), roomId: null, x, y, width: Math.max(300, Math.max(...xs) - x), depth: Math.max(300, Math.max(...ys) - y), outline };
+    const width = Math.max(300, Math.max(...xs) - x);
+    const depth = Math.max(300, Math.max(...ys) - y);
+    const name = r.room.name.trim().slice(0, 80);
+    const { lengthM, widthM } = r.room;
+    const printed = lengthM && widthM && lengthM > 0.5 && widthM > 0.5 && lengthM <= 100 && widthM <= 100 ? { lengthMm: Math.round(Math.max(lengthM, widthM) * 1000), widthMm: Math.round(Math.min(lengthM, widthM) * 1000) } : null;
+    const judged = roomConfidence({ name, widthMm: width, depthMm: depth, areaM2: roomAreaM2({ width, depth, outline }), printed, reported: r.room.confidence ?? null, scaleSource: scaleInfo.source });
+    return { id: `r${i + 1}`, name, roomId: null, x, y, width, depth, outline, read: { confidence: judged.confidence, reasons: judged.reasons, printed } };
   });
 
   // Every room edge lies on a line. Edges on the same line (same direction, within 150 mm) are laid end to
@@ -160,8 +171,8 @@ export function geometryFromExtraction(extracted: ExtractedPlan): { plan: PlanGe
   const ceiling = extracted.ceilingHeightM && extracted.ceilingHeightM >= 1.8 && extracted.ceilingHeightM <= 8 ? Math.round(extracted.ceilingHeightM * 1000) : 2700;
   // A plain rectangle does not need its outline kept. Only rooms with another shape carry one.
   const isRectangle = (r: (typeof rooms)[number]) => r.outline.length === 4 && r.outline.every(([x, y]) => (x === r.x || x === r.x + r.width) && (y === r.y || y === r.y + r.depth));
-  const finalRooms: PlanRoom[] = rooms.map((r) => (isRectangle(r) ? { id: r.id, name: r.name, roomId: r.roomId, x: r.x, y: r.y, width: r.width, depth: r.depth } : r));
+  const finalRooms: PlanRoom[] = rooms.map((r) => (isRectangle(r) ? { id: r.id, name: r.name, roomId: r.roomId, x: r.x, y: r.y, width: r.width, depth: r.depth, read: r.read } : r));
   // The uploaded image spans the grid from 0 to 1000 across, so this is where it sits behind the drawing.
   const underlay = traced.length ? { x: Math.round(-originX * scale) || 0, y: Math.round(-originY * scale) || 0, width: Math.max(500, Math.round(1000 * scale)) } : undefined;
-  return { plan: tidyPlan({ ceilingHeight: ceiling, walls, openings, rooms: finalRooms, ...(underlay ? { underlay } : {}) }), scaleKnown: measured !== null };
+  return { plan: tidyPlan({ ceilingHeight: ceiling, walls, openings, rooms: finalRooms, ...(underlay ? { underlay } : {}), scale: scaleInfo }), scaleKnown: measured !== null };
 }

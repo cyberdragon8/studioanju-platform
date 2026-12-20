@@ -30,7 +30,28 @@ export const planRoomSchema = z.object({
   depth: z.number().int().min(300).max(100_000),
   // The room's true outline as corner points, when it is not a plain rectangle (for example an L shape).
   outline: z.array(z.tuple([mm, mm])).min(3).max(40).optional(),
+  // How sure the reading was, for a room redrawn from an upload: a score from 0 to 1, the reasons it may be off and
+  // the size printed on the plan, if any. Left out for rooms drawn by hand.
+  read: z
+    .object({
+      confidence: z.number().min(0).max(1),
+      reasons: z.array(z.string().max(160)).max(6),
+      printed: z.object({ lengthMm: z.number().int().min(300).max(100_000), widthMm: z.number().int().min(300).max(100_000) }).nullable(),
+    })
+    .optional(),
+  // True once the designer has checked this room's name and size against the original.
+  checked: z.boolean().optional(),
 });
+
+// How the plan's millimetres were worked out: from sizes printed on the plan, from an overall width, a guess, or a
+// length the designer measured. Samples is how many printed sizes were used, spread how far apart they were (0.05 is 5%).
+export const scaleInfoSchema = z.object({
+  source: z.enum(["printed", "overall", "guess", "reference"]),
+  samples: z.number().int().min(0).max(400),
+  spread: z.number().min(0).max(10),
+  referenceMm: z.number().int().min(100).max(100_000).optional(),
+});
+export type ScaleInfo = z.infer<typeof scaleInfoSchema>;
 
 // Where the designer has placed a piece of furniture. The key ties it to a selected item on the project.
 export const placedFurnitureSchema = z.object({ key: z.string().min(1).max(80), x: mm, y: mm, turned: z.boolean() });
@@ -43,6 +64,7 @@ export const planGeometrySchema = z.object({
   furniture: z.array(placedFurnitureSchema).max(400).optional(),
   // Where the uploaded plan image sits behind the drawing, so it can be traced over. Width in millimetres.
   underlay: z.object({ x: mm, y: mm, width: z.number().int().min(500).max(1_000_000) }).optional(),
+  scale: scaleInfoSchema.optional(),
 });
 
 export type Wall = z.infer<typeof wallSchema>;
@@ -86,6 +108,7 @@ export function rescalePlan(plan: PlanGeometry, factor: number): PlanGeometry {
     rooms: plan.rooms.map((r) => ({ ...r, x: s(r.x), y: s(r.y), width: Math.max(300, s(r.width)), depth: Math.max(300, s(r.depth)), ...(r.outline ? { outline: r.outline.map(([x, y]) => [s(x), s(y)] as [number, number]) } : {}) })),
     ...(plan.furniture ? { furniture: plan.furniture.map((f) => ({ ...f, x: s(f.x), y: s(f.y) })) } : {}),
     ...(plan.underlay ? { underlay: { x: s(plan.underlay.x), y: s(plan.underlay.y), width: Math.max(500, s(plan.underlay.width)) } } : {}),
+    ...(plan.scale ? { scale: plan.scale } : {}),
   };
 }
 

@@ -195,6 +195,8 @@ export type TrayItem = {
   imageUrl: string | null;
   walkway: boolean;
   flat: boolean;
+  // The item, product and type words together, used to tell what kind of piece it is when placing automatically.
+  hint?: string;
 };
 
 // A piece on the plan, ready to draw.
