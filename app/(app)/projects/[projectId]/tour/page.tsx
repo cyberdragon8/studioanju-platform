@@ -1,26 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionHeader } from "@/components/shell/page-header";
-import { TourStudio, TourWatcher, type StudioTourRoom } from "@/components/tour/tour-studio";
-import { TourViewerLoader } from "@/components/tour/tour-viewer-loader";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { BuildPanel, TourWatcher } from "@/components/tour/build-panel";
+import { PlanChooser } from "@/components/tour/plan-chooser";
+import { TourHero } from "@/components/tour/tour-hero";
+import { TourOverview } from "@/components/tour/tour-overview";
+import { EmptyState } from "@/components/ui/panel";
 import { loadProject } from "@/lib/projects/load";
-import { RENDER_CAPTION } from "@/lib/renders/prompt";
-import { standingPointFor } from "@/lib/tour/geometry";
-import { loadTourView, loadTourWorkspace } from "@/lib/tour/queries";
+import { loadTourPage } from "@/lib/tour/page-data";
+import { loadTourView } from "@/lib/tour/queries";
+import { buildRunning, buildSummary, chooseMode, readinessChecks } from "@/lib/tour/readiness";
 import { photoTourReady } from "@/lib/tour/ready";
-import { panoramaState } from "@/lib/tour/status";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Photo Tour" };
 
-const linkButton = "inline-flex h-11 items-center rounded-lg bg-foreground px-5 text-sm font-medium text-background hover:opacity-90";
-
 export default async function PhotoTourPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const header = <SectionHeader title="Photo Tour" intro="A 360 degree picture of each room, made from the floor plan and the chosen products, to walk through room by room." route="/projects/[projectId]/tour" />;
+  const header = <SectionHeader title="Photo Tour" intro="A 360 degree picture of each room, finished with the chosen products, for your client to walk through room by room." route="/projects/[projectId]/tour" />;
 
   if (!(await photoTourReady())) {
     return (
@@ -31,58 +30,65 @@ export default async function PhotoTourPage({ params }: { params: Promise<{ proj
     );
   }
 
-  const workspace = await loadTourWorkspace(ctx.studio.id, project.id);
-  if (!workspace) {
-    return (
-      <>
-        {header}
-        <EmptyState title="Draw the Floor Plan First" action={<Link href={`/projects/${project.id}/plans`} className={linkButton}>Open Floor Plans</Link>}>
-          A photo tour is built from the floor plan: its walls, doors and windows, and the furniture you place on it.
-        </EmptyState>
-      </>
-    );
-  }
+  const [data, view] = await Promise.all([loadTourPage(ctx.studio.id, project.id), loadTourView(ctx.studio.id, project.id, (row) => `/api/tour/${row.id}/image?v=${row.version}`, { products: true })]);
+  const checks = readinessChecks(data.readiness);
+  const create = buildSummary(data.readiness, chooseMode(data.readiness, "plan"));
+  const running = buildRunning(data.build);
+  const creating = data.rooms.some((r) => r.state === "creating");
+  const photoRooms = data.readiness.sitePhotos.rooms;
+  const photos = {
+    rooms: photoRooms,
+    ready: photoRooms > 0,
+    note: photoRooms ? `Site photos for ${photoRooms === 1 ? "1 room" : `${photoRooms} rooms`} are ready to use.` : "No site photos sorted into rooms yet.",
+  };
 
-  const rooms: StudioTourRoom[] = workspace.spaces.map(({ space, row, inputs, linked }) => {
-    const chosen = row?.standX != null && row?.standY != null ? { x: row.standX, y: row.standY } : null;
-    return {
-      planRoomId: space.id,
-      name: space.name,
-      linked,
-      products: inputs.items.length,
-      state: panoramaState(row, inputs.key),
-      imageSrc: row?.resultPathname ? `/api/tour/${row.id}/image?v=${row.version}` : null,
-      pictureId: row?.resultPathname && row.status === "ready" ? row.id : null,
-      error: row?.error ?? null,
-      notes: row?.notes ?? "",
-      chosen,
-      stand: standingPointFor(space, chosen),
-      costUsd: row?.costUsd != null ? Number(row.costUsd) : null,
-    };
-  });
-  const view = await loadTourView(ctx.studio.id, project.id, (row) => `/api/tour/${row.id}/image?v=${row.version}`);
-  const creating = rooms.some((r) => r.state === "creating");
+  const panel = (
+    <BuildPanel
+      projectId={project.id}
+      checks={checks}
+      create={create}
+      photos={photos}
+      build={data.build}
+      running={running}
+      rooms={data.rooms.map((r) => ({ key: r.key, name: r.name, stage: r.stage, state: r.state }))}
+    />
+  );
+  // Once a room is made, the tour itself leads the page and Build Your Tour follows. Before then, the sample leads.
+  const overview = data.rooms.length ? (
+    <div className="mb-6">
+      {data.plans.length > 1 && data.plan ? <PlanChooser projectId={project.id} planId={data.plan.id} plans={data.plans} disabled={running || creating} /> : null}
+      <TourOverview
+        projectId={project.id}
+        view={view}
+        map={data.map}
+        rooms={data.rooms}
+        presentations={data.presentations}
+        plan={data.plan?.geometry ?? null}
+        planId={data.plan?.id ?? null}
+        startKey={data.tour?.startPlanRoomId ?? view?.startId ?? null}
+        spentUsd={data.spentUsd}
+        busy={running}
+      />
+    </div>
+  ) : null;
 
   return (
     <>
-      {creating ? <TourWatcher /> : null}
+      {running || creating ? <TourWatcher /> : null}
       {header}
-      {workspace.plan.status !== "ready" ? (
+      {data.plan && data.plan.status !== "ready" ? (
         <p className="mb-5 max-w-3xl rounded-xl bg-brand/10 px-4 py-2.5 text-sm leading-relaxed">
           This plan has not been checked and saved yet, so the tour may not match the real space.{" "}
-          <Link href={`/projects/${project.id}/plans/${workspace.plan.id}`} className="font-medium underline underline-offset-4">
+          <Link href={`/projects/${project.id}/plans/${data.plan.id}`} className="font-medium underline underline-offset-4">
             Check the Plan
           </Link>
         </p>
       ) : null}
-      {view ? (
-        <Panel title="Preview" className="rise mb-4" description="What the client sees in a presentation or their portal.">
-          <TourViewerLoader view={view} caption={RENDER_CAPTION} />
-        </Panel>
-      ) : null}
-      <TourStudio projectId={project.id} planId={workspace.plan.id} plans={workspace.plans} plan={workspace.plan.geometry} pieces={workspace.pieces} finishes={workspace.finishes} rooms={rooms} startPlanRoomId={workspace.tour?.startPlanRoomId ?? null} />
+      {view ? overview : <TourHero />}
+      {panel}
+      {view ? null : overview}
       <p className="mt-6 max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
-        Each room takes about a minute and is made in the background, so you can leave this page. Furniture you place on the plan is kept where you put it. Rooms without placed furniture are arranged the way a designer would. Doorway markers come from the doors on the plan.
+        Each room takes about a minute and is made in the background, so you can leave this page. Furniture you place on the plan is kept where you put it. Rooms without placed furniture are arranged the way a designer would. Doorway arrows come from the doors on the plan.
       </p>
     </>
   );
