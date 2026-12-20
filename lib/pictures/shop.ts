@@ -12,6 +12,7 @@ import { rankForPiece } from "./shop-rank";
 import { loadPictureRef } from "./sources";
 import { pieceText, shoppablePieces, type PicturePiece } from "./understanding";
 import { formatSupplierPrice } from "@/lib/pricing/poa";
+import { trendContextFor } from "@/lib/trends/queries";
 
 // Shop This Photo: for each piece seen in a picture, the catalogue products that look most like it, of the same type
 // and a similar size, from the studio's active suppliers, in stock and priced. Studio side only.
@@ -19,7 +20,7 @@ import { formatSupplierPrice } from "@/lib/pricing/poa";
 const CANDIDATES = 24;
 const PER_PIECE = 4;
 
-export type ShopProduct = { productId: string; variantId: string; name: string; supplierName: string; productType: string; imageSrc: string | null; url: string | null; price: string | null; size: string | null; score: number };
+export type ShopProduct = { productId: string; variantId: string; name: string; supplierName: string; productType: string; imageSrc: string | null; url: string | null; price: string | null; size: string | null; score: number; trend?: { label: string; reason: string } | null };
 export type ShopPiece = { piece: PicturePiece; typeName: string; products: ShopProduct[] };
 export type ShopResult = { ok: true; pieces: ShopPiece[]; summary: string | null } | { ok: false; formError: string };
 
@@ -45,18 +46,19 @@ export async function shopPicture(studioId: string, projectId: string, source: P
 
   const pieces = shoppablePieces(u);
   if (!pieces.length) return { ok: true, pieces: [], summary: u.summary };
-  const pricing = await pricingFor(studioId, projectId);
+  // The approved Trend Brief only when trends are switched on for this project; otherwise null and nothing changes.
+  const [pricing, trend] = await Promise.all([pricingFor(studioId, projectId), trendContextFor(studioId, projectId, "products")]);
   const found = await Promise.all(
     pieces.map(async (piece): Promise<ShopPiece> => {
       const text = pieceText(piece);
       const vector = await embedText(text);
       // Through the one product matcher: by description, by the piece's words against product pictures, and by keywords.
-      const candidates = await findSchemeCandidates(studioId, { productType: piece.type, vector, text, maxSizeMm: null, limit: CANDIDATES, pricing });
+      const candidates = await findSchemeCandidates(studioId, { productType: piece.type, vector, text, maxSizeMm: null, limit: CANDIDATES, pricing, trend });
       const ranked = rankForPiece(piece, candidates, PER_PIECE);
       return {
         piece,
         typeName: productTypeName(piece.type),
-        products: ranked.map(({ candidate: c, score }) => ({ productId: c.productId, variantId: c.variantId, name: c.name, supplierName: c.supplierName, productType: c.productType, imageSrc: c.imageSrc, url: c.url, price: formatSupplierPrice(c.figures.sellCents), size: sizeText(c), score })),
+        products: ranked.map(({ candidate: c, score }) => ({ productId: c.productId, variantId: c.variantId, name: c.name, supplierName: c.supplierName, productType: c.productType, imageSrc: c.imageSrc, url: c.url, price: formatSupplierPrice(c.figures.sellCents), size: sizeText(c), score, ...(c.trend ? { trend: c.trend } : {}) })),
       };
     }),
   );

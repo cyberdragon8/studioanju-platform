@@ -18,6 +18,8 @@ export type SimilarView = {
   price: string | null;
   inStock: boolean;
   why: string;
+  /** Only when picking for a project with trends switched on: the On Trend chip and its reason. */
+  trend?: { label: string; reason: string } | null;
 };
 
 export function toSimilarView(r: SimilarResult): SimilarView {
@@ -32,6 +34,7 @@ export function toSimilarView(r: SimilarResult): SimilarView {
     price: cardPrice(p.minRetailCents, p.maxRetailCents, p.variantCount),
     inStock: r.inStock,
     why: r.why,
+    ...(r.trend ? { trend: r.trend } : {}),
   };
 }
 

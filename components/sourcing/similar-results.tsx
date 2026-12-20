@@ -9,6 +9,7 @@ import { genericFailure } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/panel";
 import type { SimilarView } from "@/lib/sourcing/similar-view";
+import { TrendChip } from "@/components/trends/trend-chip";
 
 /** Where a result is added when Find Similar was opened from an item on a project. */
 export type SimilarTarget = { projectId: string; slotId: string; slotName: string };
@@ -56,6 +57,11 @@ export function SimilarResults({ results, target, label = "Similar products", na
             </span>
           </Link>
           <p className="mt-2 text-[13px] leading-snug text-muted-foreground">{p.why}</p>
+          {p.trend ? (
+            <span className="mt-1.5 block">
+              <TrendChip trend={p.trend} />
+            </span>
+          ) : null}
           {target ? (
             <Button type="button" variant="outline" size="sm" className="mt-3 self-start pointer-coarse:h-11" disabled={!p.variantId || busy === p.id || added.has(p.id)} aria-label={`Add ${p.name} as an option`} onClick={() => add(p)}>
               {added.has(p.id) ? "Added" : busy === p.id ? "Adding" : "Add as an Option"}

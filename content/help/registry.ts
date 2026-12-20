@@ -205,6 +205,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["template", "templates", "project template", "standard residential", "tasks", "phases", "relative dates", "copy tasks", "save as template", "checklist", "default"],
   },
   {
+    slug: "trends",
+    title: "Trends",
+    summary: "A monthly Trend Brief from the design press and your own studio, which you approve, and the switches that let it gently guide product and finish picks. Off until you turn it on.",
+    category: "Your Studio",
+    audience: "studio",
+    keywords: ["trends", "trend brief", "on trend", "monthly", "colour forecast", "dulux", "haymes", "rss", "feeds", "sources", "momentum", "rising", "fading", "approve", "timeless", "strength", "subtle", "balanced", "strong"],
+  },
+  {
     slug: "weekly-summary",
     title: "Weekly Project Summary",
     shortTitle: "Weekly Summary",
@@ -793,6 +801,7 @@ export const routeHelp: Record<string, string> = {
   "/catalogue/clipper": "web-clipper",
   "/catalogue/clipper/connect": "web-clipper",
   "/settings/assistant": "search",
+  "/settings/trends": "trends",
   "/settings/suppliers": "catalogue",
   "/catalogue/[productId]": "trade-pricing",
   "/finishes": "finishes",

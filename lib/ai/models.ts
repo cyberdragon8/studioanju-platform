@@ -56,6 +56,10 @@ export const models = {
   // facts they are given, on many projects or products at once, so a fast low cost model.
   weeklySummary: "anthropic/claude-haiku-5.5",
   swapReason: "anthropic/claude-haiku-5.5",
+  // The monthly Trend Brief (lib/trends/brief.ts): the month's headlines and short feed summaries, the studio's own
+  // signal counts and last month's themes, turned into 6 to 12 themes. Once a month, and on demand by an admin, so a
+  // capable model: about US$0.07 a brief (lib/trends/cost.ts). Also reads an uploaded colour forecast's pages.
+  trends: "anthropic/claude-sonnet-5.5",
   // The studio assistant (Cmd K): answers questions from the studio's records and tools, streaming.
   assistant: "anthropic/claude-sonnet-5.5",
   // Three short follow up questions after each assistant answer. Tiny and frequent, so a fast low cost model.

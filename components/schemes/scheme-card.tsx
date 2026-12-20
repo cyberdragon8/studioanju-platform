@@ -10,6 +10,7 @@ import { IMPRESSION_CAPTION } from "@/lib/renders/prompt";
 import { ChooseScheme, RenderAgain, SchemeProgress } from "./scheme-forms";
 import { ClampText } from "./clamp-text";
 import { PricedTotal, ProductTiles } from "./scheme-products";
+import { TrendChip } from "@/components/trends/trend-chip";
 
 /** A status word laid over a picture, on its own light backing so it reads on any image. */
 export function OverPicture({ children }: { children: ReactNode }) {
@@ -130,6 +131,12 @@ export function SchemeCard({ scheme, budgetCents, gstInclusive, showCosts }: { s
         {scheme.status === "chosen" || scheme.status === "set_aside" ? <div className="flex flex-wrap gap-1.5">{scheme.status === "chosen" ? <Pill tone="ink">Chosen</Pill> : <Pill>Set Aside</Pill>}</div> : null}
         <h3 className="text-[1.65rem] leading-tight">{scheme.name}</h3>
         {scheme.description ? <ClampText text={scheme.description} /> : null}
+        {scheme.trendNote ? (
+          <p className="flex flex-wrap items-center gap-2 text-[13px] leading-snug text-muted-foreground">
+            <TrendChip trend={{ label: "On Trend", reason: scheme.trendNote }} />
+            <span>{scheme.trendNote}</span>
+          </p>
+        ) : null}
         {scheme.status === "failed" ? <p className="text-sm font-medium text-destructive">{scheme.error}</p> : null}
         <PaletteStrip palette={scheme.palette} />
       </header>

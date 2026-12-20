@@ -4,11 +4,13 @@ import { embedPictures, type Picture } from "@/lib/ai/embed-image";
 import { db } from "@/lib/db";
 import { productKnowledge, products, productVariants, suppliers } from "@/lib/db/schema";
 import { knowledgeOf, knowledgeReady } from "./knowledge";
-import { DEFAULT_WEIGHTS, fuseRanks, matchLimits, matchReason, traitsFromLook, traitsFromProfile, type Fused, type MatchTraits, type RankedList, type Signal } from "./match-rank";
+import { compareFused, DEFAULT_WEIGHTS, fuseRanks, matchLimits, matchReason, traitsFromLook, traitsFromProfile, type Fused, type MatchTraits, type RankedList, type Signal } from "./match-rank";
 import { catalogueConditions, hasRetail } from "./queries";
 import { pictureQueryVector, queryVector } from "./query-vectors";
 import { fitHint, sizeFit, type RoomSize } from "./room-fit";
 import type { SizeLimits } from "./search-query";
+import { productTrendScores } from "@/lib/trends/queries";
+import { applyTrendTerm, trendChip, type TrendContext, type TrendScore } from "@/lib/trends/rules";
 
 // The one product matcher. Find Similar, catalogue search, room schemes, inspiration to products and the project
 // agent's Shop This Photo all call matchProducts. It finds candidates three ways, each with the studio's filters
@@ -64,6 +66,12 @@ export type MatchInput = {
   imageFromWords?: boolean;
   /** Set false to skip the keyword list, for example when words are only a description of a picture. */
   keyword?: boolean;
+  /**
+   * The approved Trend Brief, for callers picking for a project with trends switched on (lib/trends/queries.ts,
+   * trendContextFor). Null or left out, the order is exactly as without trends. With it, a small trend term (at most
+   * 10, 20 or 30 percent of each result's own score) reorders what the lists and filters already found.
+   */
+  trend?: TrendContext | null;
 };
 
 export type MatchResult = {
@@ -77,6 +85,8 @@ export type MatchResult = {
   lookDistance: number | null;
   /** Cosine distance between pictures (the closer of main picture and gallery average). */
   imageDistance: number | null;
+  /** Only when a trend context was given: the On Trend chip and its reason, or null. Studio screens only. */
+  trend?: { label: string; reason: string } | null;
 };
 
 /** How many of the nearest the vector index hands over before the filters. */
@@ -225,6 +235,16 @@ export async function matchProducts(studioId: string, input: MatchInput): Promis
       return !d || sizeFit(d, room, fitHint({ productType: d.productType, name: d.name })) !== "too_big";
     });
   }
+  // The trend term, only when the caller gave an approved brief. It reweights what is already here: a product the
+  // filters, size or budget left out is never added. With no trend context nothing below changes at all.
+  let trendScores: Map<string, TrendScore> | null = null;
+  if (input.trend?.themes.length && fused.length) {
+    trendScores = await productTrendScores(studioId, input.trend, fused.map((f) => f.id)).catch((error) => {
+      console.error("Trend scoring failed", error instanceof Error ? error.message : error);
+      return new Map<string, TrendScore>();
+    });
+    fused = applyTrendTerm(fused, new Map([...trendScores].map(([id, t]) => [id, t.score])), input.trend.cap, compareFused);
+  }
   const top = fused.slice(0, limit);
   const knowledge = await knowledgeOf(studioId, top.map((f) => f.id));
   const results = top.flatMap((f) => {
@@ -232,7 +252,9 @@ export async function matchProducts(studioId: string, input: MatchInput): Promis
     if (!d) return [];
     const profile = knowledge.get(f.id)?.profile;
     const traits = profile ? traitsFromProfile(profile, d.name) : traitsFromLook(d);
-    return [{ productId: f.id, score: f.score, ranks: f.ranks, reason: matchReason(input.source ?? null, traits, f.ranks), lookDistance: lookDistance.get(f.id) ?? null, imageDistance: imageDistance.get(f.id) ?? null }];
+    const result: MatchResult = { productId: f.id, score: f.score, ranks: f.ranks, reason: matchReason(input.source ?? null, traits, f.ranks), lookDistance: lookDistance.get(f.id) ?? null, imageDistance: imageDistance.get(f.id) ?? null };
+    if (trendScores) result.trend = trendChip(trendScores.get(f.id));
+    return [result];
   });
   return { results, signals };
 }

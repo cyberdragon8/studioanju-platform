@@ -62,6 +62,7 @@ export const exemptRoutes: Record<string, string> = {
   "/projects/[projectId]/project": "Project area page, lesson step to follow with the next capture",
   "/settings/accounting": "Covered by its help article",
   "/settings/assistant": "Covered by the Search help article",
+  "/settings/trends": "Admin only and off by default, covered by its help article. A lesson step can follow once studios use it",
   "/settings/email": "Covered by its help article",
   "/settings/email/log": "Covered by its help article",
   "/settings/email/previews": "Covered by its help article",

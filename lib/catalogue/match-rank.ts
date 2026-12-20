@@ -48,9 +48,14 @@ export function fuseRanks(lists: RankedList[], opts: { weights?: Partial<Record<
       out.set(id, entry);
     });
   }
-  const best = (f: Fused) => Math.min(...Object.values(f.ranks));
   const fused = [...out.values()].map((f) => ({ ...f, score: f.score * (opts.boost?.(f.id) ?? 1) }));
-  return fused.sort((a, b) => b.score - a.score || best(a) - best(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return fused.sort(compareFused);
+}
+
+/** The order of fused results: higher score first, then the better single rank, then the id, so paging is stable. */
+export function compareFused(a: Fused, b: Fused): number {
+  const best = (f: Fused) => Math.min(...Object.values(f.ranks));
+  return b.score - a.score || best(a) - best(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
 /** The average of several vectors, scaled to length one. Null for none. */

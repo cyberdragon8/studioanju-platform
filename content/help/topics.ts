@@ -93,7 +93,7 @@ export const helpTopics: HelpTopic[] = [
     intro: "Invite your team and set up the studio your way.",
     picture: "team.team",
     icon: "building",
-    articles: ["team", "roles-and-permissions", "studio-branding", "connecting-xero", "project-templates", "weekly-summary"],
+    articles: ["team", "roles-and-permissions", "studio-branding", "connecting-xero", "project-templates", "weekly-summary", "trends"],
   },
   {
     slug: "plans-and-3d",
