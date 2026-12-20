@@ -32,3 +32,33 @@ export function roomJourney(f: RoomJourneyFacts): RoomJourney {
   ];
   return { roomId: f.roomId, roomName: f.roomName, steps, next: steps.find((s) => !s.done) ?? null };
 }
+
+/** How many rooms have each step done, for the Progress page's figures and the line beside it in the project menu. */
+export type RoomProgressSummary = { total: number; inspiration: number; schemes: number; chosen: number; rendered: number };
+
+export function summariseRoomProgress(journeys: RoomJourney[]): RoomProgressSummary {
+  const done = (key: RoomJourneyStep["key"]) => journeys.filter((j) => j.steps.some((s) => s.key === key && s.done)).length;
+  return { total: journeys.length, inspiration: done("inspiration"), schemes: done("schemes"), chosen: done("choose"), rendered: done("render") };
+}
+
+/** The filters on the Progress page, in the order they are shown. "" is every room. */
+export const roomProgressFilters = [
+  { key: "", label: "All" },
+  { key: "schemes", label: "Needs Schemes" },
+  { key: "choose", label: "Needs Choosing" },
+  { key: "render", label: "Needs Render" },
+  { key: "done", label: "Done" },
+] as const;
+
+export type RoomProgressFilter = (typeof roomProgressFilters)[number]["key"];
+
+export function asRoomProgressFilter(value: string | undefined): RoomProgressFilter {
+  return roomProgressFilters.find((f) => f.key === value)?.key ?? "";
+}
+
+/** Whether a room belongs under a filter: a "Needs" filter keeps rooms with that step still to do, Done keeps finished rooms. */
+export function matchesRoomProgress(journey: RoomJourney, filter: RoomProgressFilter): boolean {
+  if (!filter) return true;
+  if (filter === "done") return journey.next === null;
+  return journey.steps.some((s) => s.key === filter && !s.done);
+}
