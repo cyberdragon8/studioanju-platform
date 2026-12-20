@@ -60,8 +60,6 @@ export type LessonStep = {
   capture: CaptureSettings;
 };
 
-export type JourneyStage = "lead" | "proposal" | "project" | "brief" | "inspiration" | "selections" | "renders" | "presentation" | "approvals" | "orders" | "deliveries" | "invoices";
-
 export type LessonModule = {
   id: string;
   title: string;

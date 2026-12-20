@@ -1,4 +1,4 @@
-import type { CaptureSettings, JourneyStage, LearnRole, LessonModule, LessonStep } from "./types";
+import type { CaptureSettings, LearnRole, LessonModule, LessonStep } from "./types";
 
 // Every Learn module and its steps, in the order the studio works. Written for a Year 8 reader: one idea a step,
 // short sentences, everyday words, second person. `pnpm learn:check` keeps this honest: every target anchor must
@@ -248,20 +248,19 @@ export const modules: LessonModule[] = [
   }),
 ];
 
-/** The twelve stages of a job, drawn as the journey map on the Learn home. Each opens a module. */
-export const journey: { stage: JourneyStage; label: string; module: string; step?: string; icon: string }[] = [
-  { stage: "lead", label: "Lead", module: "leads", icon: "handshake" },
-  { stage: "proposal", label: "Proposal", module: "proposals", icon: "file-pen" },
-  { stage: "project", label: "Project", module: "project-setup", icon: "folder-plus" },
-  { stage: "brief", label: "Brief", module: "brief-plans", icon: "clipboard" },
-  { stage: "inspiration", label: "Inspiration", module: "inspiration", icon: "image" },
-  { stage: "selections", label: "Schemes and Selections", module: "selections", icon: "layers" },
-  { stage: "renders", label: "Renders", module: "renders", icon: "camera" },
-  { stage: "presentation", label: "Presentation", module: "presentations", icon: "presentation" },
-  { stage: "approvals", label: "Approvals", module: "presentations", step: "approvals", icon: "check" },
-  { stage: "orders", label: "Orders", module: "orders", icon: "package" },
-  { stage: "deliveries", label: "Deliveries", module: "orders", step: "calendar", icon: "truck" },
-  { stage: "invoices", label: "Invoices", module: "finance", step: "invoices", icon: "receipt" },
+/**
+ * The areas of Learn, in the order the studio works. The Learn home draws them as Your Path and groups All Lessons
+ * under them. Every module sits in exactly one area.
+ */
+export const areas: { id: string; title: string; icon: string; modules: string[] }[] = [
+  { id: "start", title: "Getting Started", icon: "compass", modules: ["getting-around"] },
+  { id: "work", title: "Winning Work", icon: "handshake", modules: ["leads", "proposals"] },
+  { id: "projects", title: "Projects", icon: "folder-plus", modules: ["project-setup", "brief-plans"] },
+  { id: "design", title: "Design", icon: "layers", modules: ["inspiration", "catalogue", "selections", "renders"] },
+  { id: "client", title: "Client", icon: "presentation", modules: ["presentations"] },
+  { id: "ordering", title: "Ordering", icon: "truck", modules: ["orders"] },
+  { id: "money", title: "Money", icon: "landmark", modules: ["finance"] },
+  { id: "admin", title: "Admin", icon: "building", modules: ["team"] },
 ];
 
 export const allSteps: LessonStep[] = modules.flatMap((m) => m.steps);

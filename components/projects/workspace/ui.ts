@@ -33,6 +33,15 @@ export const quietAction =
 /** The same size, filled, for the one main action in a small card. */
 export const smallPrimary =
   "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-foreground px-3 text-[13px] font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60 [&_svg]:size-3.5 [&_svg]:shrink-0 pointer-coarse:h-10";
+/**
+ * The one main action of a page's lead card (Start Lesson), 44px high, with an icon after the words. It is filled
+ * with the ink colour rather than bg-primary, so the icon stays a plain icon and never gets the terracotta tile.
+ */
+export const largePrimary =
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-foreground px-5 text-sm font-semibold text-background shadow-[0_1px_2px_rgb(20_19_17/0.2),0_10px_24px_-14px_rgb(20_19_17/0.6)] transition-[opacity,transform] hover:-translate-y-px hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0 motion-reduce:hover:translate-y-0";
+/** The outlined partner of largePrimary, for a second action beside it (Team Progress). */
+export const largeAction =
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-card px-5 text-sm font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 /** Words that go somewhere, only inside a sentence. An action on its own is a smallAction or quietAction button. */
 export const textAction = "text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground";
 /** A small picture at the start of a row. */
