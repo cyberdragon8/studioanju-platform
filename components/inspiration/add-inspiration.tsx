@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { upload } from "@vercel/blob/client";
-import { Link2, PenLine, Pin, Upload } from "lucide-react";
+import { House, Link2, PenLine, Pin, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -11,6 +11,7 @@ import { getUploadPrefix } from "@/app/(app)/projects/actions";
 import { addBoard, generateConcepts, previewLink, registerImageUpload, saveLinkImages } from "@/app/(app)/projects/inspiration-actions";
 import { applyServerErrors, FormError, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
+import { ListingImport } from "@/components/listings/listing-import";
 import { MethodTiles, type MethodTile } from "@/components/projects/workspace/method-tiles";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -20,6 +21,7 @@ import { boardSchema, conceptSchema, linkSchema, type BoardInput, type ConceptIn
 
 type Room = { id: string; name: string };
 type Props = { projectId: string; rooms: Room[]; roomId: string };
+type PanelProps = Props & { listings?: boolean };
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string };
 
 const failure = "That did not work. Check your connection and try again.";
@@ -81,9 +83,11 @@ function LinkTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () => v
   return (
     <div className="grid gap-3">
       <FormProvider {...form}>
-        <form onSubmit={find} noValidate aria-label="Add from a link" className="grid gap-x-3 gap-y-1 sm:grid-cols-[1fr_auto] sm:items-start">
-          <TextField<LinkInput> name="url" label="Web Page Link" tip="inspiration.link" type="url" inputMode="url" placeholder="https://" autoComplete="off" />
-          <Button type="submit" disabled={form.formState.isSubmitting} className="h-10 sm:mt-6.5 pointer-coarse:h-11">
+        {/* The button sits right beside the field, the same height, with the hint under the field. The label row
+            above the field is 24px high (min-h-6), so the button is moved down by the same. */}
+        <form onSubmit={find} noValidate aria-label="Add from a link" className="grid gap-x-2 sm:grid-cols-[minmax(0,34rem)_auto] sm:items-start sm:justify-start">
+          <TextField<LinkInput> name="url" label="Web Page Link" tip="inspiration.link" size="lg" type="url" inputMode="url" placeholder="https://" autoComplete="off" hint="A shop, blog or magazine page with pictures" />
+          <Button type="submit" disabled={form.formState.isSubmitting} className="h-10 justify-self-start sm:mt-6 pointer-coarse:h-11">
             {form.formState.isSubmitting ? "Looking" : "Find Images"}
           </Button>
         </form>
@@ -292,27 +296,37 @@ function DescribeTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () 
   );
 }
 
-type Method = "link" | "upload" | "pinterest" | "describe";
+type Method = "link" | "upload" | "pinterest" | "describe" | "listing";
 const tabs: MethodTile<Method>[] = [
   { id: "link", title: "From a Link", line: "Paste a web page and pick its pictures.", icon: Link2 },
   { id: "upload", title: "Upload Photos", line: "Add pictures from your computer or phone.", icon: Upload },
   { id: "pinterest", title: "Pinterest Board", line: "Bring in every pin from a public board.", icon: Pin },
   { id: "describe", title: "Describe a Look", line: "Write a few words and get concept images.", icon: PenLine },
+  { id: "listing", title: "Property Listing", line: "Photos and plans of the client's home for sale.", icon: House },
 ];
 
-export function AddInspiration(props: Props) {
+export function AddInspiration({ listings, ...props }: PanelProps) {
   const router = useRouter();
   const [tab, setTab] = useState<Method>("link");
   const onDone = () => router.refresh();
+  // The listing tile shows only once Site Photos is switched on.
+  const shown = listings ? tabs : tabs.filter((t) => t.id !== "listing");
 
   return (
     <div className="max-w-4xl">
-      <MethodTiles label="Ways to add inspiration" tiles={tabs} value={tab} onChange={setTab} className="mb-5" />
-      <div role="tabpanel" aria-label={tabs.find((t) => t.id === tab)?.title} className="max-w-3xl">
+      <MethodTiles label="Ways to add inspiration" tiles={shown} value={tab} onChange={setTab} className="mb-5" />
+      <div role="tabpanel" aria-label={shown.find((t) => t.id === tab)?.title} className="max-w-3xl">
         {tab === "link" ? <LinkTab {...props} onDone={onDone} /> : null}
         {tab === "upload" ? <UploadTab {...props} onDone={onDone} /> : null}
         {tab === "pinterest" ? <BoardTab {...props} onDone={onDone} /> : null}
         {tab === "describe" ? <DescribeTab {...props} onDone={onDone} /> : null}
+        {tab === "listing" && listings ? (
+          <ListingImport
+            projectId={props.projectId}
+            rooms={props.rooms}
+            start={<p className="text-sm text-muted-foreground">Listing photos are photos of the client&apos;s own home. They go to Site Photos, sorted by room. Tick Use as Inspiration on any the client liked.</p>}
+          />
+        ) : null}
       </div>
     </div>
   );

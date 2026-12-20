@@ -9,6 +9,8 @@ import { renders, schemePieces } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { getInspirationItem } from "@/lib/inspiration/queries";
 import { removeStoredFile } from "@/lib/inspiration/store";
+import { listingsReady } from "@/lib/listings/ready";
+import { getSitePhoto } from "@/lib/listings/store";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { loadSchedule } from "@/lib/selection/queries";
 import { jobs } from "@/lib/jobs/start";
@@ -30,6 +32,8 @@ const createSchema = z.object({
     z.object({ kind: z.literal("none") }),
     // A photo of the room already uploaded under Inspiration.
     z.object({ kind: z.literal("photo"), itemId: z.uuid("Choose a photo") }),
+    // A site photo of the room, such as one from the property listing.
+    z.object({ kind: z.literal("site"), photoId: z.uuid("Choose a photo") }),
     // A view captured from the 3D plan and uploaded to the project's folder.
     z.object({ kind: z.literal("view"), pathname: z.string().min(1).max(600) }),
   ]),
@@ -76,6 +80,11 @@ export async function createRender(projectId: string, input: unknown) {
     if (!item || item.projectId !== projectId || item.source !== "photo") return fail("That photo is no longer available. Choose another.");
     basePathname = item.blobPathname;
     baseContentType = item.contentType;
+  } else if (base.kind === "site") {
+    const photo = (await listingsReady()) ? await getSitePhoto(s.ctx.studio.id, base.photoId) : null;
+    if (!photo || photo.projectId !== projectId) return fail("That photo is no longer available. Choose another.");
+    basePathname = photo.blobPathname;
+    baseContentType = photo.contentType;
   } else if (base.kind === "view") {
     if (!base.pathname.startsWith(projectPrefix(s.ctx.studio.id, projectId)) || base.pathname.includes("..")) return fail("That view could not be saved. Try again.");
     const bytes = await readPrivateFile(base.pathname).catch(() => null);
@@ -90,7 +99,7 @@ export async function createRender(projectId: string, input: unknown) {
 
   const [row] = await db
     .insert(renders)
-    .values({ studioId: s.ctx.studio.id, projectId, roomId: room.id, baseKind: base.kind, basePathname, baseContentType, notes: parsed.data.notes || null, createdBy: s.ctx.user.id })
+    .values({ studioId: s.ctx.studio.id, projectId, roomId: room.id, baseKind: base.kind === "site" ? "photo" : base.kind, basePathname, baseContentType, notes: parsed.data.notes || null, createdBy: s.ctx.user.id })
     .returning({ id: renders.id });
   await log(s.ctx, "render.requested", row.id, projectId);
   await jobs.render(s.ctx.studio.id, row.id);
@@ -123,7 +132,7 @@ export async function deleteRender(projectId: string, renderId: string) {
   // A picture is kept while another render still uses it as its starting point.
   const stillUsed = async (pathname: string) => (await db.select({ id: renders.id }).from(renders).where(and(eq(renders.studioId, s.ctx.studio.id), eq(renders.basePathname, pathname))).limit(1)).length > 0;
   if (render.resultPathname && !(await stillUsed(render.resultPathname))) await removeStoredFile(render.resultPathname);
-  // A captured 3D view belongs to its renders. A room photo belongs to Inspiration and is left alone.
+  // A captured 3D view belongs to its renders. A room photo belongs to Inspiration or Site Photos and is left alone.
   if (render.baseKind === "view" && render.basePathname && !(await stillUsed(render.basePathname))) {
     const asResult = await db.select({ id: renders.id }).from(renders).where(and(eq(renders.studioId, s.ctx.studio.id), eq(renders.resultPathname, render.basePathname))).limit(1);
     if (!asResult.length) await removeStoredFile(render.basePathname);

@@ -9,6 +9,9 @@ export const models = {
   // Reading each incoming project email: its intent, suggested actions and which project it belongs to. Runs on
   // every email, so a fast low cost model. Replies themselves are drafted with the writing model.
   mailTriage: "anthropic/claude-haiku-5.5",
+  // Sorting property listing photos into outside, a room inside, or a floor plan. Up to 60 photos a listing, a
+  // short answer each, so a fast low cost model.
+  listingPhoto: "anthropic/claude-haiku-5.5",
   // Describing every catalogue product's photo. Run on thousands of products, so a fast low cost model.
   productLook: "anthropic/claude-haiku-5.5",
   // Concept images from a written description.

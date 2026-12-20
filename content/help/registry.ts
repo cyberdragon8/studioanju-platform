@@ -146,6 +146,15 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["import", "upload", "pdf", "word", "paste", "ai", "extract", "draft", "specification"],
   },
   {
+    slug: "site-photos",
+    title: "Site Photos and Property Listings",
+    shortTitle: "Site Photos",
+    summary: "Bring in the photos and floor plan from a property listing, sort them by room, and use them for plans, renders and inspiration.",
+    category: "Projects",
+    audience: "studio",
+    keywords: ["site photos", "listing", "property listing", "real estate", "realestate.com.au", "domain", "floor plan", "exterior", "interior", "room", "web clipper", "photos", "before"],
+  },
+  {
     slug: "site-visits",
     title: "Site Visits on a Phone or iPad",
     shortTitle: "Site Visits",
@@ -745,6 +754,7 @@ export const routeHelp: Record<string, string> = {
   "/projects/[projectId]/activity": "projects",
   "/projects/[projectId]/rooms": "projects",
   "/projects/[projectId]/progress": "projects",
+  "/projects/[projectId]/photos": "site-photos",
   "/projects/[projectId]/messages": "projects",
   "/projects/[projectId]/documents": "importing-a-document",
   "/projects/[projectId]/finishes": "finishes",

@@ -212,6 +212,10 @@ export const tips = {
     text: "A floor plan from the architect, builder or real estate listing. Plans with printed room dimensions give the most accurate result.",
     article: "floor-plans",
   },
+  "listing.upload": {
+    text: "Drag in the listing photos and floor plan the agent or client sent. Each photo is sorted into outside or a room for you to check.",
+    article: "site-photos",
+  },
   "plan.ceiling": {
     text: "Height from floor to ceiling. Used for the 3D view and for renders.",
     article: "floor-plans",

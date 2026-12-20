@@ -47,13 +47,13 @@ function NotesField({ id, value, onChange, error }: { id: string; value: string;
   );
 }
 
-export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: string; rooms: RenderRoom[]; defaultRoomId: string }) {
+export function NewRender({ projectId, rooms, defaultRoomId, defaultBase = "" }: { projectId: string; rooms: RenderRoom[]; defaultRoomId: string; defaultBase?: string }) {
   const router = useRouter();
   const roomField = useId();
   const baseField = useId();
   const notesField = useId();
   const [roomId, setRoomId] = useState(defaultRoomId);
-  const [base, setBase] = useState("");
+  const [base, setBase] = useState(defaultBase);
   const [notes, setNotes] = useState("");
   const [roomError, setRoomError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
     if (!room) return setRoomError("Choose a room");
     if (notesError) return;
     setBusy(true);
-    const result = await createRender(projectId, { roomId, notes, base: base ? { kind: "photo", itemId: base } : { kind: "none" } }).catch(() => null);
+    const result = await createRender(projectId, { roomId, notes, base: base.startsWith("site:") ? { kind: "site", photoId: base.slice(5) } : base ? { kind: "photo", itemId: base } : { kind: "none" } }).catch(() => null);
     setBusy(false);
     if (!result) return setFormError(failure);
     if (!result.ok) return setFormError("formError" in result ? result.formError : "Check the fields above and try again.");
@@ -123,7 +123,7 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
             <option value="">A Description Only</option>
             {(room?.photos ?? []).map((p) => (
               <option key={p.id} value={p.id}>
-                Room Photo: {p.label}
+                {p.label}
               </option>
             ))}
           </select>
