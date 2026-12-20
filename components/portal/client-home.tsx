@@ -72,7 +72,7 @@ function Hero({ name, picture }: { name: string; picture: NonNullable<Home["curr
       )}
       <div className={cn("flex flex-col justify-end p-7 sm:p-10", picture ? "min-h-[22rem] text-white sm:min-h-[28rem]" : "min-h-56")}>
         <p className={cn("text-xs font-semibold uppercase tracking-[0.2em]", picture ? "text-white/80" : "text-background/75")}>Your Project</p>
-        <h2 className="mt-3 break-words font-heading text-[2.5rem] leading-[1.02] sm:text-6xl">{name}</h2>
+        <h2 className="mt-3 break-words font-heading text-[2.5rem] font-normal leading-[1.02] sm:text-6xl">{name}</h2>
         {picture ? <p className="mt-3 text-sm text-white/80">{picture.room ? `${picture.room}, the latest design` : picture.title}</p> : null}
       </div>
     </section>
@@ -214,7 +214,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
               </>
             ) : null}
             <div>
-              <p className="font-heading text-[1.6rem] leading-tight">{home.studio.name}</p>
+              <p className="font-semibold text-lg leading-tight">{home.studio.name}</p>
               {current.designerName ? <p className="mt-1 text-[15px] text-muted-foreground">Your designer is {current.designerName}.</p> : null}
             </div>
             <div>
@@ -228,7 +228,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
       </div>
 
       <section aria-labelledby="home-presentations" className="mt-14">
-        <h2 id="home-presentations" className="mb-5 text-[2rem]">
+        <h2 id="home-presentations" className="mb-5 text-xl">
           Your Presentations
         </h2>
         {current.presentations.length ? (
@@ -244,7 +244,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
                     </span>
                   </span>
                   <span className="relative">
-                    <span className="block break-words font-heading text-[2.25rem] leading-[1.05] sm:text-5xl">{p.title}</span>
+                    <span className="block break-words font-semibold text-xl leading-tight sm:text-2xl">{p.title}</span>
                     <span className={`mt-3 block text-sm ${i === 0 ? "text-background/75" : "text-muted-foreground"}`}>{p.publishedAt ? `Shared ${formatTimestamp(new Date(p.publishedAt))}` : ""}</span>
                   </span>
                 </Link>
@@ -262,7 +262,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
         <section aria-labelledby="home-walk" className="mt-14">
           <Link href={current.walk.href} className="card-link group flex flex-col gap-4 rounded-2xl bg-card p-7 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:flex-row sm:items-center sm:justify-between sm:p-9">
             <span>
-              <h2 id="home-walk" className="text-[2rem] leading-tight">
+              <h2 id="home-walk" className="text-xl leading-tight">
                 Walk Your Home in 3D
               </h2>
               <span className="mt-2 block max-w-xl text-[15px] leading-relaxed text-muted-foreground">Step inside and walk from room to room, with the finishes and furniture chosen for you. From {current.walk.title}.</span>
@@ -276,7 +276,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
 
       {current.renders.length ? (
         <section aria-labelledby="home-renders" className="mt-14">
-          <h2 id="home-renders" className="mb-1.5 text-[2rem]">
+          <h2 id="home-renders" className="mb-1.5 text-xl">
             Your Rooms
           </h2>
           <p className="mb-5 text-[15px] text-muted-foreground">The latest design for each room. Pictures show the look and feel, and details may differ from the finished room.</p>
@@ -286,7 +286,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
 
       {current.tour ? (
         <section aria-labelledby="home-tour" className="mt-14">
-          <h2 id="home-tour" className="mb-1.5 text-[2rem]">
+          <h2 id="home-tour" className="mb-1.5 text-xl">
             Walk Through Your Home
           </h2>
           <p className="mb-5 text-[15px] text-muted-foreground">Drag to look around each room, and tap a circle in a doorway to walk through. {RENDER_CAPTION}</p>
@@ -370,7 +370,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
                 </span>
                 <span className="flex items-center gap-5">
                   {isOverdue(invoice, today) ? <Pill tone="warn">Overdue</Pill> : invoice.status === "paid" ? <Pill tone="good">Paid</Pill> : invoice.status === "part_paid" ? <Pill>Part Paid</Pill> : null}
-                  <span className="font-heading text-[1.75rem] leading-none">{formatMoney(invoice.totalCents)}</span>
+                  <span className="font-medium text-xl leading-none">{formatMoney(invoice.totalCents)}</span>
                   {invoice.canPayByCard ? <PayByCard invoiceId={invoice.id} label="Pay by Card" /> : null}
                   {invoice.status !== "paid" && invoice.onlineUrl ? (
                     <a href={invoice.onlineUrl} target="_blank" rel="noreferrer" className={invoice.canPayByCard ? quiet : solid}>

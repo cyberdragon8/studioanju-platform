@@ -62,14 +62,14 @@ export function BrandingForm({ initial, studioName, logoUrl }: { initial: Brandi
               // eslint-disable-next-line @next/next/no-img-element -- studio logo, may be an uploaded file
               <img src={logoUrl} alt="" className="max-h-8 max-w-36 object-contain" />
             ) : (
-              <span className="font-heading text-lg" style={{ color: ink }}>
+              <span className="font-semibold text-base" style={{ color: ink }}>
                 {studioName}
               </span>
             )}
             <span className="text-xs text-neutral-600">Proposal</span>
           </div>
           <div className="px-5 py-5">
-            <p className="font-heading text-2xl leading-tight" style={{ color: ink }}>
+            <p className="font-semibold text-lg leading-tight" style={{ color: ink }}>
               Interior Design Proposal
             </p>
             <p className="mt-1 text-sm" style={{ color: highlight }}>

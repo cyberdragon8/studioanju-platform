@@ -29,7 +29,7 @@ const smallLink = "text-[13px] font-medium underline decoration-foreground/25 un
 function Heading({ id, compact, action }: { id: string; compact: boolean; action?: React.ReactNode }) {
   return (
     <div className={cn("flex min-h-7 items-center justify-between gap-3", compact ? "mb-2" : "mb-3")}>
-      <h2 id={id} className={cn("flex items-center gap-2 leading-tight", compact ? "text-[1.05rem]" : "text-[1.15rem]")}>
+      <h2 id={id} className={"flex items-center gap-2 text-base leading-tight"}>
         <Home aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
         The Property
       </h2>

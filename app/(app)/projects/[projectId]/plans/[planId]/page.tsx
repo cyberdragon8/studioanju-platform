@@ -42,7 +42,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       {plan.status === "extracting" ? (
         <div role="status" className="rise max-w-xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <PlanWatcher />
-          <h2 className="text-xl">Reading Your Plan</h2>
+          <h2 className="text-base">Reading Your Plan</h2>
           <p className="mt-1.5 text-sm text-muted-foreground">This usually takes under a minute. The page updates by itself, and you can leave and come back.</p>
           <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
@@ -52,7 +52,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
 
       {plan.status === "failed" ? (
         <div role="alert" className="mb-6 max-w-xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
-          <h2 className="text-xl">This Plan Could Not Be Read</h2>
+          <h2 className="text-base">This Plan Could Not Be Read</h2>
           <p className="mt-1.5 text-sm">{plan.error ?? "Something went wrong reading the plan."}</p>
           <p className="mt-1 text-sm text-muted-foreground">You can try again, or draw the walls yourself below.</p>
           <div className="mt-4">

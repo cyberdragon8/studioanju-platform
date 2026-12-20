@@ -5,7 +5,7 @@ export type CompareSide = { title: string; points: string[]; caption?: string };
 function Side({ side, accent }: { side: CompareSide; accent?: boolean }) {
   return (
     <section aria-label={side.title} className={accent ? "rounded-2xl bg-brand/[0.05] p-5 ring-1 ring-brand/25" : "rounded-2xl bg-background p-5 ring-1 ring-foreground/[0.07]"}>
-      <div className="font-heading text-[1.3rem] leading-tight text-foreground">{side.title}</div>
+      <div className="font-semibold text-base leading-tight text-foreground">{side.title}</div>
       {side.caption ? <div className="mt-1 text-sm text-muted-foreground">{side.caption}</div> : null}
       <div role="list" className="mt-4 flex flex-col gap-2.5">
         {side.points.map((point) => (

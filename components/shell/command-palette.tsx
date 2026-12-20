@@ -422,7 +422,7 @@ export function CommandPalette({ pages = [], firstName = "", finance = false, le
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2.5">
                 {!term ? (
                   <div className="px-3 pb-1 pt-5">
-                    <h2 className="font-heading text-2xl leading-tight">{greeting(firstName)}</h2>
+                    <h2 className="font-semibold text-lg leading-tight">{greeting(firstName)}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">Find any project, client, email or product, or ask a question about your studio.</p>
                   </div>
                 ) : null}

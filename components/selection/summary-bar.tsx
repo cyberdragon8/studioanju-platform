@@ -14,7 +14,7 @@ function Tile({ label, value, tone, aside, meter, sub, subTone }: { label: strin
       <dl className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <dt className="truncate text-xs font-medium text-muted-foreground">{label}</dt>
-          <dd className={cn("mt-1.5 truncate font-heading text-[1.35rem] leading-none sm:text-[1.5rem]", tone && toneText[tone])}>{value}</dd>
+          <dd className={cn("mt-1.5 truncate font-medium text-lg leading-none", tone && toneText[tone])}>{value}</dd>
         </div>
         {aside}
       </dl>

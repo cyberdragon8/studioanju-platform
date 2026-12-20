@@ -48,7 +48,7 @@ export default async function TemplatesPage() {
                     )}
                   </span>
                   <span className="flex flex-1 flex-col gap-1.5 p-5">
-                    <span className="font-heading text-[1.5rem] leading-tight group-hover:underline group-hover:underline-offset-4">{t.name}</span>
+                    <span className="font-semibold text-lg leading-tight group-hover:underline group-hover:underline-offset-4">{t.name}</span>
                     <span className="text-sm text-muted-foreground">
                       {[t.roomType, t.items.length === 1 ? "1 item" : `${t.items.length} items`, t.source === "scheme" ? "from a scheme" : null].filter(Boolean).join(", ")}
                     </span>

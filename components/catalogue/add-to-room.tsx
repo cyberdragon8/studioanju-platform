@@ -270,7 +270,7 @@ export function AddToRoomCard({ product, className }: { product: AddProduct; cla
   return (
     <section aria-label="Add to Room" data-guide="catalogue.product-add" className={cn("rise grid gap-3 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
       <div>
-        <h2 className="text-xl leading-tight">Add to Room</h2>
+        <h2 className="text-base leading-tight">Add to Room</h2>
         <p className="mt-0.5 text-[13px] text-muted-foreground">Shows on the room&apos;s Selections, ready to choose.</p>
       </div>
       <AddToRoomPicker product={product} />

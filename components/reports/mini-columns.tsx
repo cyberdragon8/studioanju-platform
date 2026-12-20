@@ -19,7 +19,7 @@ export function MiniColumns({ series, months }: { series: { key: string; label: 
         return (
           <li key={s.key} className="bg-card p-4 sm:p-5">
             <p className="text-sm text-muted-foreground">{s.label}</p>
-            <p className="mt-1 font-heading text-[1.6rem] leading-none">{total.toLocaleString("en-AU")}</p>
+            <p className="mt-1 font-medium text-xl leading-none">{total.toLocaleString("en-AU")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               In twelve months, {latest.toLocaleString("en-AU")} in {months[months.length - 1]?.short}
             </p>

@@ -19,7 +19,7 @@ export function Step({ title, children, number, last }: { title: string; childre
   return (
     <li className={`relative !m-0 flex gap-4 ${last ? "" : "pb-7"}`}>
       {last ? null : <span aria-hidden className="absolute bottom-0 left-5 top-12 w-px -translate-x-1/2 bg-brand/25" />}
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand font-heading text-[1.3rem] leading-none text-primary-foreground shadow-[var(--shadow-soft)]">
+      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand font-semibold text-lg leading-none text-primary-foreground shadow-[var(--shadow-soft)]">
         {number}
       </span>
       <div className="min-w-0 flex-1 pt-1.5">

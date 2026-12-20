@@ -12,7 +12,7 @@ function Markers({ boxes, label, className }: { boxes: MarkerBox[]; label?: numb
         <div key={i} className="absolute" style={{ left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }}>
           <div className="absolute -inset-1.5 rounded-lg ring-2 ring-clay/80" />
           <span
-            className="learn-pulse absolute -left-4 -top-4 flex size-8 items-center justify-center rounded-full bg-clay font-heading text-base text-white shadow-[var(--shadow-soft)]"
+            className="learn-pulse absolute -left-4 -top-4 flex size-8 items-center justify-center rounded-full bg-clay font-semibold text-base text-white shadow-[var(--shadow-soft)]"
             style={{ animationDelay: `${i * 0.4}s` }}
           >
             {label ?? i + 1}

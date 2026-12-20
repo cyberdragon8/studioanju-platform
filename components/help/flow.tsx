@@ -30,7 +30,7 @@ function StepCard({ step, index }: { step: FlowStep; index: number }) {
         ) : null}
         <span className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Step {index + 1}</span>
       </span>
-      <span className="mt-3 block font-heading text-[1.2rem] leading-tight text-foreground">{step.title}</span>
+      <span className="mt-3 block font-semibold text-base leading-tight text-foreground">{step.title}</span>
       {step.text ? <span className="mt-1.5 block text-sm leading-snug text-muted-foreground">{step.text}</span> : null}
     </>
   );

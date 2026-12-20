@@ -13,7 +13,7 @@ export type { TaskTile };
 export type TopicTile = { slug: string; name: string; icon: string; count: number; top: { slug: string; title: string }[] };
 
 const tile = "rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]";
-const sectionHeading = "font-heading text-xl";
+const sectionHeading = "text-base font-semibold";
 
 /** A popular task: an icon, its name, one line, about how long it takes, Show Me and Read Steps. */
 function TaskCard({ task }: { task: TaskTile }) {

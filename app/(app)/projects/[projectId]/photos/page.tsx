@@ -27,13 +27,13 @@ function FromSiteVisits({ projectId, photos }: { projectId: string; photos: Visi
   const visits = [...new Map(photos.map((p) => [p.visitId, { id: p.visitId, title: p.visitTitle, startedAt: p.visitStartedAt }])).values()];
   return (
     <section aria-label="From site visits" data-guide="photos.visits" className="rise mt-8">
-      <h2 className="mb-1 text-xl leading-tight">From Site Visits</h2>
+      <h2 className="mb-1 text-base leading-tight">From Site Visits</h2>
       <p className="mb-4 text-sm text-muted-foreground">Photos taken on a site visit stay with the visit. Open the visit to tag a room or send one to Inspiration.</p>
       {visits.map((v) => {
         const list = photos.filter((p) => p.visitId === v.id);
         return (
           <div key={v.id} className="mb-8">
-            <h3 className="mb-3 flex flex-wrap items-baseline gap-x-3 text-[1.05rem] font-semibold">
+            <h3 className="mb-3 flex flex-wrap items-baseline gap-x-3 text-base font-semibold">
               <Link href={`/projects/${projectId}/visit/${v.id}`} className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
                 {v.title}
               </Link>
@@ -101,7 +101,7 @@ export default async function SitePhotosPage({ params, searchParams }: { params:
         {groups.length ? (
           groups.map((g) => (
             <div key={g.key} className="mb-8">
-              <h2 className="mb-3 text-xl leading-tight">
+              <h2 className="mb-3 text-base leading-tight">
                 {g.title} <span className="font-sans text-sm text-muted-foreground">({g.list.length})</span>
               </h2>
               <ul className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

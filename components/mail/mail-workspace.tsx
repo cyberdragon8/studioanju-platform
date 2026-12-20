@@ -92,7 +92,7 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
 
         <section aria-label={`${activeView.label} conversations`} data-guide={fixedProjectId ? "projectmail.list" : "mail.list"} className={cn("rise min-w-0 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", reading && "max-lg:hidden")}>
           <header className="flex items-baseline justify-between gap-3 border-b border-border/60 px-4 py-3">
-            <h2 className="font-heading text-[1.3rem] leading-none">{activeView.label}</h2>
+            <h2 className="font-semibold text-base leading-none">{activeView.label}</h2>
             <span className="text-xs text-muted-foreground">{threads.length === 1 ? "1 conversation" : `${threads.length} conversations`}</span>
           </header>
           {threads.length ? (
@@ -117,7 +117,7 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
           ) : null}
           {composing ? (
             <div className="rise grid gap-3">
-              <h2 className={cn("font-heading leading-tight", fixedProjectId ? "text-[1.25rem]" : "text-[1.75rem]")}>New Email</h2>
+              <h2 className={cn("font-semibold leading-tight", fixedProjectId ? "text-base" : "text-lg")}>New Email</h2>
               <Composer kit={kit} initial={{ threadId: null, draftId: null, projectId, kind: null, to: params.to ?? "", cc: "", bcc: "", subject: "", body: "", signature: null }} />
             </div>
           ) : open ? (
@@ -228,7 +228,7 @@ async function ThreadView({ detail, ctx, kit, team, basePath, leadOffer }: { det
     <article aria-label={thread.subject} className="rise grid grid-cols-[minmax(0,1fr)] gap-4">
       <ReadMarker threadId={thread.id} />
       <header className="grid gap-3">
-        <h2 className={cn("leading-tight", basePath.startsWith("/projects/") ? "text-[1.375rem]" : "text-[1.9rem] sm:text-[2.2rem]")}>{thread.subject}</h2>
+        <h2 className={cn("leading-tight", basePath.startsWith("/projects/") ? "text-lg" : "text-xl")}>{thread.subject}</h2>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {project ? (
             <>

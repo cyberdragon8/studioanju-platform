@@ -127,7 +127,7 @@ function Tile({ pressed, onClick, icon: Icon, title, text, guide, disabled }: { 
           <Icon className="size-5" strokeWidth={1.6} />
         </span>
       ) : null}
-      <span className="pr-7 font-heading text-[1.25rem] leading-tight">{title}</span>
+      <span className="pr-7 font-semibold text-base leading-tight">{title}</span>
       {text ? <span className="text-sm leading-relaxed text-muted-foreground">{text}</span> : null}
       {pressed ? (
         <span aria-hidden className="absolute right-3 top-3 flex size-6 items-center justify-center rounded-full bg-foreground text-background">
@@ -157,7 +157,7 @@ function SummaryCard({ title, onChange, children }: { title: string; onChange: (
   return (
     <section aria-label={title} className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 className="font-heading text-[1.25rem] leading-tight">{title}</h3>
+        <h3 className="font-semibold text-base leading-tight">{title}</h3>
         <button type="button" onClick={onChange} className="text-sm font-medium underline underline-offset-4">
           Change<span className="sr-only"> {title}</span>
         </button>
@@ -397,7 +397,7 @@ export function SetupWizard(props: WizardProps) {
           <aside aria-label="Enquiry answers" className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] lg:sticky lg:top-6">
             {lead ? (
               <>
-                <h3 className="font-heading text-[1.35rem] leading-tight">{lead.clientName}</h3>
+                <h3 className="font-semibold text-base leading-tight">{lead.clientName}</h3>
                 <p className="text-sm text-muted-foreground">{lead.origin === "website" ? "Their answers on the website enquiry form" : "What is on the lead"}</p>
                 <dl className="mt-4 grid gap-2.5 text-[14px]">
                   {[
@@ -450,7 +450,7 @@ export function SetupWizard(props: WizardProps) {
       ) : null}
       {existingClient ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/[0.08]">
-          <p className="font-heading text-[1.35rem] leading-tight">{existingClient.name}</p>
+          <p className="font-semibold text-lg leading-tight">{existingClient.name}</p>
           <p className="mt-1 text-sm text-muted-foreground">{[existingClient.email, existingClient.phone ? formatAuPhone(existingClient.phone) : null].filter(Boolean).join(", ") || "Already on file"}</p>
           <button type="button" className="mt-3 text-sm font-medium underline underline-offset-4" onClick={() => set("client", { existingId: null, dismissedMatch: existingClient.id })}>
             Use a New Client Instead
@@ -673,7 +673,7 @@ export function SetupWizard(props: WizardProps) {
     <div className="grid max-w-3xl gap-4">
       {signedLead ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/[0.08]">
-          <p className="font-heading text-[1.35rem] leading-tight">This Lead Has Signed</p>
+          <p className="font-semibold text-lg leading-tight">This Lead Has Signed</p>
           <p className="mt-1 leading-relaxed text-muted-foreground">Create sets them up the usual way for a signed lead: the client, the project, the signed agreement and a draft deposit invoice. Your choices here are added to the project.</p>
         </div>
       ) : data.start === "lead" ? (
@@ -685,7 +685,7 @@ export function SetupWizard(props: WizardProps) {
         </div>
       ) : (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/[0.08]">
-          <p className="font-heading text-[1.35rem] leading-tight">The Project Starts When You Press Create</p>
+          <p className="font-semibold text-lg leading-tight">The Project Starts When You Press Create</p>
           <p className="mt-1 leading-relaxed text-muted-foreground">To send a proposal for it, use the project&apos;s Proposal tab.</p>
         </div>
       )}
@@ -785,7 +785,7 @@ export function SetupWizard(props: WizardProps) {
           <p className="text-[13px] text-muted-foreground">
             Step {index + 1} of {setupSteps.length}
           </p>
-          <h2 id={`${uid}-heading`} ref={heading} tabIndex={-1} className="flex items-center gap-1.5 text-[2rem] leading-tight outline-none">
+          <h2 id={`${uid}-heading`} ref={heading} tabIndex={-1} className="flex items-center gap-1.5 text-xl leading-tight outline-none">
             {current.label === "Brief" ? "Brief and Inspiration" : current.label === "Team" ? "Team and Client" : current.label}
             <HelpTip tip={stepTips[step]} />
           </h2>

@@ -120,7 +120,7 @@ export default async function InspirationPage({ params, searchParams }: { params
       </Panel>
 
       <section className="mt-8" data-guide="inspiration.grid">
-        <h2 className="mb-3 text-xl leading-tight">
+        <h2 className="mb-3 text-base leading-tight">
           {room ? `${room.name} Inspiration` : "All Inspiration"} <span className="font-sans text-sm text-muted-foreground">({inspiration.length})</span>
         </h2>
         {inspiration.length ? <ItemGrid list={inspiration} base={base} projectId={project.id} rooms={roomList} /> : <p className={emptyLine}>Nothing here yet. Add a link, upload images, link a Pinterest board or describe a look above.</p>}
@@ -128,7 +128,7 @@ export default async function InspirationPage({ params, searchParams }: { params
 
       {photos.length ? (
         <section className="mt-8">
-          <h2 className="mb-3 text-xl leading-tight">
+          <h2 className="mb-3 text-base leading-tight">
             Room Photos <span className="font-sans text-sm text-muted-foreground">({photos.length})</span>
           </h2>
           <ItemGrid list={photos} base={base} projectId={project.id} rooms={roomList} />

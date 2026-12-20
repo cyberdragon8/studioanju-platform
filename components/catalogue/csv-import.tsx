@@ -91,7 +91,7 @@ export function CsvImport({ suppliers, defaultSupplierId, template }: { supplier
 
       {preview ? (
         <div role="status" className="rounded-xl bg-background/70 p-6 ring-1 ring-foreground/[0.08]">
-          <h2 className="text-2xl">Ready to Import</h2>
+          <h2 className="text-base">Ready to Import</h2>
           <p className="mt-2">
             {preview.products === 1 ? "1 product" : `${preview.products} products`} with {preview.options === 1 ? "1 option" : `${preview.options} options`}, from {preview.rows === 1 ? "1 row" : `${preview.rows} rows`}. Nothing has been saved yet.
           </p>

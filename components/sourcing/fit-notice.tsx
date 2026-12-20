@@ -23,7 +23,7 @@ export async function FitNotice({ studioId, projectId }: { studioId: string; pro
   return (
     <section aria-label="Fit check warning" className="rise mt-6 rounded-2xl bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/25 sm:px-8">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="text-xl">Check These Will Fit Before Presenting</h2>
+        <h2 className="text-base">Check These Will Fit Before Presenting</h2>
         {summary.willNotFit ? <Pill tone="warn">{summary.willNotFit} Will Not Fit</Pill> : null}
         {summary.tight ? <Pill tone="ochre">{summary.tight} Tight</Pill> : null}
       </div>

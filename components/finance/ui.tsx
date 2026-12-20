@@ -8,7 +8,7 @@ export { EmptyNote, Explain as HowWorkedOut } from "@/components/section/explain
 export { BigFigure, ChangeLine } from "@/components/section/headline-figures";
 
 // The shared look of Finance, Cash Flow and a project's Money page, so the three read as one family. Headings are
-// the serif. Every figure, label and table cell is the body face, with lining figures of equal width so columns
+// the body sans, set semibold. Every figure, label and table cell is the body face, with lining figures of equal width so columns
 // line up. Labels are small, muted and in Title Case. Nothing here uses a monospace face.
 
 /** Classes for any figure: equal width lining numerals in the body face. */

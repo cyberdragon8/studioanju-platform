@@ -165,7 +165,7 @@ function InlineEdit({
             (muted || isEmpty) && "font-normal text-muted-foreground",
           )}
         >
-          <span className={cn(wide && "truncate", figure && "font-heading text-[2.1rem] leading-none")}>{isEmpty ? empty : (display ?? value)}</span>
+          <span className={cn(wide && "truncate", figure && "font-medium text-2xl leading-none")}>{isEmpty ? empty : (display ?? value)}</span>
           <Pencil aria-hidden className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 pointer-coarse:opacity-60" />
         </button>
         {saved ? (
@@ -307,7 +307,7 @@ function Figures({ rows, week, onShowAttention }: { rows: SupplierRowData[]; wee
         return (
           <div key={t.label} className={cn("relative flex min-w-0 flex-col bg-card px-4 py-3", button && "transition-colors hover:bg-muted/40")}>
             <dt className="text-xs text-muted-foreground">{t.label}</dt>
-            <dd className={cn("mt-1 font-heading text-[1.6rem] leading-none", t.tone)}>{t.value}</dd>
+            <dd className={cn("mt-1 font-medium text-xl leading-none", t.tone)}>{t.value}</dd>
             <dd className="mt-1.5 text-[12.5px] leading-4 text-muted-foreground @2xl:truncate">{t.note}</dd>
             {button ? (
               <button
@@ -610,7 +610,7 @@ function SupplierDetail({ s, importing, onSave, onImport }: { s: SupplierRowData
           className={s.access ? "@3xl:order-2" : undefined}
           figure={
             <>
-              <span className="inline-flex min-h-11 items-center font-heading text-[2.1rem] leading-none">{s.products.toLocaleString("en-AU")}</span>
+              <span className="inline-flex min-h-11 items-center font-medium text-2xl leading-none">{s.products.toLocaleString("en-AU")}</span>
               <Link href={`/catalogue?supplier=${s.id}`} className={cn(unitText, link, "inline-flex items-center gap-0.5")}>
                 {s.products === 1 ? "product" : "products"}, view in catalogue
                 <ArrowUpRight aria-hidden className={quietIcon} />

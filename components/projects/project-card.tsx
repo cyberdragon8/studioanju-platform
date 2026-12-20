@@ -17,13 +17,13 @@ export function ProjectCard({ p }: { p: ProjectCardData }) {
           <img src={p.cover} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
         ) : (
           <div className="flex h-full items-end bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] p-6 dark:bg-[linear-gradient(135deg,#2a2724,#1f1d1b)]">
-            <span className="font-heading text-6xl italic text-foreground/25">{p.name.slice(0, 1)}</span>
+            <span className="font-semibold text-5xl text-foreground/20">{p.name.slice(0, 1)}</span>
           </div>
         )}
         <span className={cn("absolute left-4 top-4 rounded-md px-3 py-1 text-xs font-medium shadow-sm", accentSolid[phaseAccent[phase] ?? "slate"])}>{phaseLabel(phase)}</span>
       </div>
       <div className="p-5">
-        <p className="font-heading text-2xl leading-tight">{p.name}</p>
+        <p className="font-semibold text-lg leading-tight">{p.name}</p>
         <p className="mt-1 text-sm text-muted-foreground">{[p.clientName ?? "No client yet", `${p.rooms} ${p.rooms === 1 ? "room" : "rooms"}`, p.budgetCents != null ? `${formatMoney(p.budgetCents)} budget` : null].filter(Boolean).join(", ")}</p>
         {p.updated ? <p className="mt-3 text-xs text-muted-foreground">Updated {p.updated}</p> : null}
       </div>

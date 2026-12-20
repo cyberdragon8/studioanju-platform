@@ -52,7 +52,7 @@ export function MyTasks({ tasks, projects, userId, today, now }: { tasks: TaskVi
   return (
     <section aria-label="My tasks" data-guide="tasks.list" className="grid gap-6">
       <div className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
-        <h2 className="mb-3 text-[1.5rem] leading-tight">Add a Task for Yourself</h2>
+        <h2 className="mb-3 text-base leading-tight">Add a Task for Yourself</h2>
         {projects.length ? <QuickAdd label="Add a task for yourself" projects={projects} assigneeId={userId} placeholder="What needs doing" /> : <p className="text-muted-foreground">Add a project first. Tasks belong to a project.</p>}
       </div>
       {error ? (
@@ -63,7 +63,7 @@ export function MyTasks({ tasks, projects, userId, today, now }: { tasks: TaskVi
       {groups.length ? (
         groups.map((group) => (
           <section key={group.bucket} aria-label={group.label} className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-            <h2 className="flex flex-wrap items-baseline gap-3 px-6 pt-5 pb-3 text-[1.5rem] leading-tight sm:px-8">
+            <h2 className="flex flex-wrap items-baseline gap-3 px-6 pt-5 pb-3 text-base leading-tight sm:px-8">
               {group.label}
               <span className="font-sans text-sm font-normal text-muted-foreground">
                 {group.tasks.length} {group.tasks.length === 1 ? "task" : "tasks"}

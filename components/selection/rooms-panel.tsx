@@ -84,7 +84,7 @@ export function RoomsPanel({ item }: { item: ItemView }) {
       <p className="flex items-baseline justify-between gap-4 text-sm">
         <span className="font-medium">Total Across All Rooms</span>
         <span>
-          <span className="font-heading text-xl">{total ?? "?"}</span>
+          <span className="font-medium text-lg">{total ?? "?"}</span>
           {each != null && total != null ? <span className="ml-2 text-muted-foreground">{formatMoney(each * total)}</span> : null}
         </span>
       </p>

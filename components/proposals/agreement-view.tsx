@@ -74,7 +74,7 @@ export function AgreementView({ document: doc, signed, className, preview }: { d
     <article aria-label="Document to sign" className={cn("text-[16px]", className)}>
       <header>
         <p className="eyebrow mb-2">{[doc.typeLabel, doc.dateText].filter(Boolean).join(", ")}</p>
-        <h2 className="text-[2rem] leading-tight sm:text-[2.5rem]">{doc.title}</h2>
+        <h2 className="text-xl leading-tight">{doc.title}</h2>
       </header>
 
       <div className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -104,14 +104,14 @@ export function AgreementView({ document: doc, signed, className, preview }: { d
       {doc.sections.map((s, i) => (
         <section key={i} className="mt-8">
           <h3 className={cn(label, "mb-3 border-b border-border pb-2")}>{s.heading}</h3>
-          {s.lead ? <p className="mb-3 font-heading text-[1.35rem] leading-snug">{s.lead}</p> : null}
+          {s.lead ? <p className="mb-3 font-medium text-lg leading-snug">{s.lead}</p> : null}
           <Blocks blocks={s.blocks} mark={mark} />
         </section>
       ))}
 
       {doc.terms.length ? (
         <section id="terms" aria-label="Terms and conditions" className="mt-10 scroll-mt-6 border-t border-border pt-6">
-          <h3 className="text-[1.6rem] leading-tight">Terms and Conditions</h3>
+          <h3 className="text-lg leading-tight">Terms and Conditions</h3>
           {doc.terms.map((t, i) => (
             <section key={i} className="mt-6">
               <h4 className="mb-2 break-words text-[15px] font-semibold leading-snug">

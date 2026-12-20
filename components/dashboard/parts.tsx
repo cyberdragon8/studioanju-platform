@@ -5,8 +5,8 @@ import { deltaWords, type Delta } from "@/lib/reports/figures";
 import type { DeltaKind } from "@/lib/reports/types";
 import { cn } from "@/lib/utils";
 
-// The dashboard's building blocks, so every section looks the same: one card with one header style (a serif
-// title, a quiet note and one quiet link on the right), plain rows, and figures in the serif with their change in
+// The dashboard's building blocks, so every section looks the same: one card with one header style (a sans
+// title, a quiet note and one quiet link on the right), plain rows, and figures in the sans with their change in
 // words. Sage marks good news and clay what needs action.
 
 /** A link in a card header, or at the end of a list: quiet, with an arrow. */
@@ -24,7 +24,7 @@ export function DashCard({ title, label, note, action, children, guide, classNam
   return (
     <section aria-label={label ?? title} data-guide={guide} className={cn("min-w-0 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
       <header className="flex min-h-[3.75rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border/60 px-5 py-3 sm:px-6">
-        <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-heading text-[1.4rem] leading-tight">
+        <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold text-base leading-tight">
           {title}
           {note ? <span className="font-sans text-sm font-normal text-clay">{note}</span> : null}
         </h2>
@@ -71,7 +71,7 @@ export function QuietDelta({ delta, kind = "percent", against, upIsGood }: { del
   );
 }
 
-/** One figure: label, the value in the serif, how it moved, and a line of context. A link makes the whole figure one target. */
+/** One figure: label, the value, how it moved, and a line of context. A link makes the whole figure one target. */
 export function DashFigure({ label, value, sub, subTone, delta, deltaKind, upIsGood, against, href, trend }: { label: string; value: string; sub?: string; subTone?: "clay" | "sage"; delta?: Delta | null; deltaKind?: DeltaKind; upIsGood?: boolean; against?: string; href?: string; trend?: ReactNode }) {
   return (
     <div className={cn("flex min-w-0 flex-col bg-card px-5 py-4 sm:px-6 sm:py-5", href && "relative transition-colors hover:bg-muted/40")}>
@@ -85,7 +85,7 @@ export function DashFigure({ label, value, sub, subTone, delta, deltaKind, upIsG
         )}
       </dt>
       <dd className="mt-1.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-        <span className="font-heading text-[1.9rem] leading-none">{value}</span>
+        <span className="font-medium text-2xl leading-none">{value}</span>
         {trend}
       </dd>
       {delta ? (

@@ -41,7 +41,7 @@ function Description({ text }: { text: string }) {
   const rest = end < 0 ? "" : text.slice(end + 1).trim();
   return (
     <div>
-      <p className="font-heading text-[1.15rem] leading-snug">{lead}</p>
+      <p className="font-medium text-base leading-snug">{lead}</p>
       {rest ? <ClampedText text={rest} lines={4} className="mt-1.5 text-[15px] leading-relaxed text-foreground/85" /> : null}
     </div>
   );

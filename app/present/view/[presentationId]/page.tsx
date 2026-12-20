@@ -67,7 +67,7 @@ async function View({ params, searchParams }: PageProps) {
 
 export default function PresentationViewPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<div className="flex min-h-dvh animate-pulse items-center justify-center font-heading text-3xl text-muted-foreground">Studio Anju</div>}>
+    <Suspense fallback={<div className="flex min-h-dvh animate-pulse items-center justify-center font-semibold text-lg text-muted-foreground">Studio Anju</div>}>
       <View params={params} searchParams={searchParams} />
     </Suspense>
   );

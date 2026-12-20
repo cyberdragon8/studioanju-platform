@@ -96,7 +96,7 @@ export function PricedTotal({ scheme, budgetCents, gstInclusive, className }: { 
   return (
     <div className={cn("grid gap-0.5", className)}>
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-heading text-2xl leading-none tabular-nums">{formatMoney(scheme.totals.sellCents)}</span>
+        <span className="font-medium text-xl leading-none">{formatMoney(scheme.totals.sellCents)}</span>
         {budgetCents != null ? (
           <span className={cn("text-sm", over ? "font-medium text-clay" : "text-muted-foreground")}>
             of {formatMoney(budgetCents)} budget {gstInclusive ? "inc" : "ex"} GST{over ? ", over" : ""}

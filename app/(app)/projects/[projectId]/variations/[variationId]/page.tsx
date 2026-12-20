@@ -82,7 +82,7 @@ export default async function VariationPage({ params }: { params: Promise<{ proj
               {(variation.gstRegistered ? [["Before GST", variation.subtotalExGstCents], ["GST", variation.gstCents], ["Including GST", variation.totalCents]] : [["Total", variation.totalCents]]).map(([label, cents]) => (
                 <div key={label} className="bg-card px-5 py-3">
                   <dt className="text-[13px] text-muted-foreground">{label}</dt>
-                  <dd className="mt-0.5 font-heading text-[1.35rem] leading-none">{signedMoney(Number(cents))}</dd>
+                  <dd className="mt-0.5 font-medium text-lg leading-none">{signedMoney(Number(cents))}</dd>
                 </div>
               ))}
             </dl>

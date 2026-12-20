@@ -11,7 +11,7 @@ export function KeyFacts({ items }: { items: KeyFact[] }) {
         {items.map((item) => (
           <div key={item.label} className="flex flex-col gap-2 bg-background p-4 sm:p-5">
             <dt className="text-sm leading-snug text-muted-foreground">{item.label}</dt>
-            <dd className="font-heading text-[1.65rem] leading-none text-foreground">{item.value}</dd>
+            <dd className="font-medium text-xl leading-none text-foreground">{item.value}</dd>
           </div>
         ))}
       </dl>

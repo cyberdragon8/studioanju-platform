@@ -112,7 +112,7 @@ function RoomFlash({ name }: { name: string }) {
     const timer = window.setTimeout(() => setVisible(false), 2200);
     return () => window.clearTimeout(timer);
   }, []);
-  return <p className={cn("rounded-full bg-background/90 px-5 py-2 font-heading text-lg text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/10 transition-opacity duration-700 motion-reduce:transition-none", visible ? "opacity-100" : "opacity-0")}>{name}</p>;
+  return <p className={cn("rounded-full bg-background/90 px-5 py-2 font-medium text-base text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/10 transition-opacity duration-700 motion-reduce:transition-none", visible ? "opacity-100" : "opacity-0")}>{name}</p>;
 }
 
 // A thumb stick for walking on a touch screen. Push up to walk forward, sideways to step sideways.

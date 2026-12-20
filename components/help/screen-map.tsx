@@ -21,7 +21,7 @@ export function ScreenMap({ items, label = "Areas of Studio Anju" }: { items: Sc
               ) : null}
               <span className="min-w-0 flex-1">
                 <span className="flex items-start justify-between gap-2">
-                  <span className="font-heading text-[1.2rem] leading-tight text-foreground">{item.name}</span>
+                  <span className="font-semibold text-base leading-tight text-foreground">{item.name}</span>
                   {item.href ? <ArrowUpRight aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand" /> : null}
                 </span>
                 <span className="mt-1 block text-sm leading-snug text-muted-foreground">{item.text}</span>

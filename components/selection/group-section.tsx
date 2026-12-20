@@ -592,7 +592,7 @@ export function GroupSection({ group, columns, layout, narrowed }: { group: Grou
     <section id={`room-${group.key}`} aria-label={group.label} className="scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+var(--schedule-bar,0px)+var(--schedule-head,0px))] border-t border-border first-of-type:border-t-0">
       <header className={cn("sticky z-[3] flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-border/70 bg-[color-mix(in_oklab,var(--card),var(--foreground)_3%)] py-2.5 pr-3 pl-4 sm:pl-5", stickTop)}>
         <div className="flex min-w-0 items-baseline gap-x-3">
-          <h2 className="min-w-0 truncate font-heading text-[1.2rem] leading-tight">{group.label}</h2>
+          <h2 className="min-w-0 truncate font-semibold text-base leading-tight">{group.label}</h2>
           {empty ? null : (
             <span className={cn("shrink-0 text-xs tabular-nums", sums.chosen === sums.items ? "text-[var(--success)]" : "text-muted-foreground")}>
               {sums.chosen} of {sums.items} chosen
