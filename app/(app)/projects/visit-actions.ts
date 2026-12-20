@@ -11,6 +11,7 @@ import { inspirationItems, projects, rooms, siteVisitItems, siteVisits } from "@
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { NotAnImageError, removeStoredFile, storeImage } from "@/lib/inspiration/store";
 import { jobs } from "@/lib/jobs/start";
+import { setPictureRoom } from "@/lib/pictures/retrieve";
 import { getProject, getRoom, listRooms } from "@/lib/projects/queries";
 import { sniffAudio } from "@/lib/site-visits/audio";
 import { mergeBriefFields, planRoomChanges } from "@/lib/site-visits/draft";
@@ -112,6 +113,7 @@ export async function registerVisitFile(input: unknown) {
     .insert(siteVisitItems)
     .values({ visitId: d.visitId, studioId: s.ctx.studio.id, kind: d.kind, blobPathname: d.pathname, contentType, sizeBytes: bytes.byteLength, ...tag })
     .returning({ id: siteVisitItems.id });
+  if (d.kind === "photo") await jobs.understandPictures(s.ctx.studio.id, [{ source: "visit_photo", id: row.id }]);
   return { ok: true as const, id: row.id };
 }
 
@@ -124,6 +126,7 @@ export async function retagVisitItem(input: unknown) {
   const tag = await resolveTag(ctx, found.projectId, parsed.data);
   if (!tag) return fail("That room no longer exists. Choose another.");
   await db.update(siteVisitItems).set(tag).where(and(eq(siteVisitItems.studioId, ctx.studio.id), eq(siteVisitItems.id, parsed.data.itemId)));
+  if (found.item.kind === "photo") await setPictureRoom(ctx.studio.id, "visit_photo", parsed.data.itemId, tag.roomId ?? null);
   return { ok: true as const };
 }
 

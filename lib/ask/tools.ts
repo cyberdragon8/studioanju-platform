@@ -35,6 +35,9 @@ import { loadReceiving } from "@/lib/deliveries/queries";
 import { listThreads } from "@/lib/mail/queries";
 import { loadStudioFinance } from "@/lib/finance/queries";
 import { loadMyTasks, loadStudioTasks } from "@/lib/tasks/queries";
+import { PICTURE_SOURCES, SOURCE_NAMES } from "@/lib/pictures/refs";
+import { searchPictures, similarPictures } from "@/lib/pictures/retrieve";
+import { canSearchPictures } from "@/lib/pictures/scope";
 import { isAppHref } from "./markdown";
 import { financeFigures, hitForModel, taskMatches } from "./records";
 import { forViewer, hrefs, matchHelp, mdxToText, shapeBudget, shapeFigures, shapeProduct, shapeSupplier } from "./shape";
@@ -327,6 +330,35 @@ export function askTools(ctx: StudioContext) {
         const hits = await searchKnowledge(studioId, viewer, project ? `${project.name} ${query}` : query, { limit: 8, types: types as SourceType[] | undefined, projectId: project?.id });
         const scopedHits = project ? hits.filter((h) => h.projectId === project.id || h.projectId === null) : hits;
         return out({ results: scopedHits.map(hitForModel), message: scopedHits.length ? undefined : "Nothing in the studio's records matches that." });
+      },
+    }),
+
+    searchProjectPictures: tool({
+      description:
+        "Search the pictures of a project, or of every project, by what is in them: site photos and listing photos of the client's home, site visit photos, floor plans, renders, photo tour pictures and inspiration. Each picture has been described in detail: the room, style, colours with hex codes, materials, finishes, every piece of furniture with its colour, material, rough size and place, the light and the mood, and for floor plans each room's size and the openings. Use it to answer what a room looks like now, what is in a picture, or to find pictures like one another. Returns descriptions with links.",
+      inputSchema: z.object({
+        query: z.string().max(300).optional().describe("What to look for, in plain words, for example 'kitchen benchtop' or 'green velvet sofa'"),
+        project: z.string().max(120).optional().describe("Only this project, by id or name"),
+        room: z.string().max(80).optional().describe("Only pictures of this room, by name. Needs a project"),
+        kinds: z.array(z.enum(PICTURE_SOURCES)).max(6).optional().describe("Only these kinds of picture"),
+        likePicture: z.object({ kind: z.enum(PICTURE_SOURCES), id: z.uuid() }).optional().describe("Find pictures that look like this one instead of searching by words"),
+      }),
+      execute: async ({ query, project: ref, room: roomName, kinds, likePicture }) => {
+        if (!canSearchPictures(actor)) return noAccess("projects");
+        const project = ref?.trim() ? await findProject(studioId, ref) : null;
+        if (ref?.trim() && !project) return notFound("project");
+        let roomId: string | null = null;
+        if (roomName?.trim() && project) {
+          const room = findRoom((await loadSchedule(studioId, project.id)).rooms, roomName);
+          if (!room) return notFound("room");
+          roomId = room.id;
+        }
+        const scope = { studioId, projectId: project?.id ?? null, roomId, sources: kinds };
+        const hits = likePicture ? await similarPictures(scope, likePicture.kind, likePicture.id, 6) : query?.trim() ? await searchPictures(scope, query, 6) : [];
+        return out({
+          results: hits.map((h) => ({ kind: SOURCE_NAMES[h.source], id: h.sourceId, project: h.projectName, room: h.roomName, description: h.text?.slice(0, 1500) ?? null, href: h.href })),
+          message: hits.length ? undefined : "No project pictures match that yet. Pictures are described shortly after they are added.",
+        });
       },
     }),
 
