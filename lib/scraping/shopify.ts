@@ -1,3 +1,4 @@
+import { cleanText } from "./entities";
 import { createHash } from "node:crypto";
 import { parseDimensions } from "./dimensions";
 import { parseMoney } from "@/lib/pricing/money";
@@ -33,13 +34,14 @@ export function parseShopifyProducts(json: unknown, origin: string): ScrapedProd
   if (!Array.isArray(list)) return [];
   const out: ScrapedProduct[] = [];
   for (const p of list) {
-    if (!p?.handle || !p.title) continue;
+    const title = cleanText(p?.title);
+    if (!p?.handle || !title) continue;
     const variants = (p.variants ?? [])
       .filter((v) => v?.id != null)
       .map((v) => ({
         externalId: String(v.id),
         sku: clip(v.sku, 80),
-        name: !v.title || v.title === "Default Title" ? "Standard" : v.title.slice(0, 160),
+        name: !v.title || v.title === "Default Title" ? "Standard" : cleanText(v.title).slice(0, 160) || "Standard",
         retailCents: v.price == null ? null : parseMoney(String(v.price)),
         tradeCents: null,
         available: v.available !== false,
@@ -47,9 +49,9 @@ export function parseShopifyProducts(json: unknown, origin: string): ScrapedProd
     if (!variants.length) continue;
     out.push({
       externalId: p.handle,
-      name: p.title.slice(0, 200),
-      brand: clip(p.vendor, 120),
-      category: clip(p.product_type, 120),
+      name: title.slice(0, 200),
+      brand: clip(cleanText(p.vendor), 120),
+      category: clip(cleanText(p.product_type), 120),
       description: clip(stripHtml(p.body_html), 4000),
       sizes: parseDimensions(stripHtml(p.body_html)),
       url: `${origin}/products/${p.handle}`,

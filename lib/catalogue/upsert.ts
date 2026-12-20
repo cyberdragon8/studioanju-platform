@@ -11,7 +11,20 @@ import { clearedProductVariants, productVariantColumns, tryStoreVariants } from 
 import { refreshProductRollups } from "./rollups";
 import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
 import { isSharedImageHost, isTurnedAway, OWN_HOST_GAP_MS, pictureHost, SHARED_HOST_CONCURRENCY } from "./picture-pace";
+import { cleanText, decodeEntities } from "@/lib/scraping/entities";
 import type { ScrapedProduct } from "@/lib/scraping/types";
+
+/** A scraped or imported product with entities such as &#39; or &amp;ndash; in its name, description and option names decoded. */
+export function decodeProductText(p: ScrapedProduct): ScrapedProduct {
+  return {
+    ...p,
+    name: cleanText(p.name) || p.name,
+    brand: cleanText(p.brand) || null,
+    category: cleanText(p.category) || null,
+    description: p.description == null ? null : decodeEntities(p.description),
+    variants: p.variants.map((v) => ({ ...v, name: cleanText(v.name) || v.name })),
+  };
+}
 
 type Source = "manual" | "csv" | "scrape";
 // changed: products already saved that had anything new, such as a price, stock, words, picture or a new option.
@@ -22,7 +35,9 @@ export type UpsertCounts = { seen: number; created: number; changed: number; pri
 export async function upsertProducts(studioId: string, supplierId: string, incoming: ScrapedProduct[], source: Source): Promise<UpsertCounts> {
   const counts: UpsertCounts = { seen: 0, created: 0, changed: 0, pricesChanged: 0 };
   // Later entries win if a page lists the same product twice.
-  const batch = [...new Map(incoming.map((p) => [p.externalId, p])).values()];
+  // Text from a supplier is saved with its HTML entities decoded, whichever reader found it. What a person types by hand is kept as typed.
+  const decoded = source === "manual" ? incoming : incoming.map(decodeProductText);
+  const batch = [...new Map(decoded.map((p) => [p.externalId, p])).values()];
   if (!batch.length) return counts;
   const now = new Date();
 

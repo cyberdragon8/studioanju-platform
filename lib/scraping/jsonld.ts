@@ -1,3 +1,4 @@
+import { cleanText } from "./entities";
 import { parseMoney } from "@/lib/pricing/money";
 import { parseDimensions } from "./dimensions";
 import { clip, stripHtml, type ScrapedProduct, type ScrapedVariant } from "./types";
@@ -6,7 +7,7 @@ import { clip, stripHtml, type ScrapedProduct, type ScrapedVariant } from "./typ
 
 type Node = Record<string, unknown>;
 const asArray = <T>(value: T | T[] | undefined | null): T[] => (value == null ? [] : Array.isArray(value) ? value : [value]);
-const text = (value: unknown): string | null => (typeof value === "string" ? value : typeof value === "number" ? String(value) : value && typeof value === "object" && "name" in value ? text((value as Node).name) : null);
+const text = (value: unknown): string | null => (typeof value === "string" ? cleanText(value) : typeof value === "number" ? String(value) : value && typeof value === "object" && "name" in value ? text((value as Node).name) : null);
 const isType = (node: Node, type: string) => asArray(node["@type"] as string | string[]).includes(type);
 
 function collect(node: unknown, found: Node[]) {
