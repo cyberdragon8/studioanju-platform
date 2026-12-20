@@ -88,7 +88,7 @@ export function CatalogueResults({ result, view, sizeNote, refining = false }: {
       <PendingResults refining={refining}>
         {result.rows.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center sm:px-10">
-            <h2 className="text-base">No Products Match</h2>
+            <h2 className="text-2xl">No Products Match</h2>
             <p className="mx-auto mt-2 max-w-lg text-muted-foreground">
               {sizeSet ? "Try a wider size range. Only products with sizes on file can match a size." : view.q ? "Try fewer words, a wider price range, or remove a filter." : "Change the filters, or bring products in from a supplier's page."}
             </p>

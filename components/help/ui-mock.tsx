@@ -10,7 +10,7 @@ export function UiMock({ caption, title, children }: { caption: string; title?: 
   return (
     <figure className="!my-8">
       <div aria-hidden className="select-none overflow-hidden rounded-2xl bg-background p-4 ring-1 ring-foreground/[0.08] sm:p-5">
-        {title ? <div className="mb-4 font-semibold text-lg leading-tight text-foreground">{title}</div> : null}
+        {title ? <div className="mb-4 font-heading text-[1.35rem] leading-tight text-foreground">{title}</div> : null}
         <div className="flex flex-col gap-3">{children}</div>
       </div>
       <figcaption className="mt-2.5 px-1 text-sm leading-snug text-muted-foreground">{caption}</figcaption>
@@ -54,7 +54,7 @@ export function MockTile({ label, value, highlight }: { label: string; value: st
   return (
     <div className={cn("min-w-0 rounded-xl bg-card p-3 ring-1 ring-foreground/[0.06]", highlight && "ring-2 ring-brand")}>
       <div className="truncate text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 font-medium text-lg leading-none text-foreground">{value}</div>
+      <div className="mt-1 font-heading text-[1.3rem] leading-none text-foreground">{value}</div>
     </div>
   );
 }
@@ -83,7 +83,7 @@ export function MockCard({ title, lines = [], image, highlight, children }: { ti
     <div className={cn("min-w-0 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.06]", highlight && "ring-2 ring-brand")}>
       {image ? <div className="h-16 bg-linear-to-br from-muted to-brand/15 sm:h-20" /> : null}
       <div className="p-3">
-        <div className="font-semibold text-base leading-tight text-foreground">{title}</div>
+        <div className="font-heading text-[1.05rem] leading-tight text-foreground">{title}</div>
         {lines.map((line) => (
           <div key={line} className="mt-1 truncate text-xs text-muted-foreground">
             {line}

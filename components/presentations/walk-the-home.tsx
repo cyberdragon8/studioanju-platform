@@ -10,7 +10,7 @@ import type { SceneFinish } from "@/lib/plans/scene";
 const Walkthrough = dynamic(() => import("@/components/plans/walkthrough").then((m) => m.Walkthrough), {
   ssr: false,
   loading: () => (
-    <div role="status" className="fixed inset-0 z-50 flex animate-pulse items-center justify-center bg-background font-semibold text-lg text-muted-foreground motion-reduce:animate-none">
+    <div role="status" className="fixed inset-0 z-50 flex animate-pulse items-center justify-center bg-background font-heading text-2xl text-muted-foreground motion-reduce:animate-none">
       Opening Your Home
     </div>
   ),

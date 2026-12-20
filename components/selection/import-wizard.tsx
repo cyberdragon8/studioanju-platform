@@ -18,7 +18,7 @@ type Done = { imported: number; roomsCreated: number; matched: number; skipped: 
 
 const select = "h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const step = "rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-7";
-const heading = "font-semibold text-base leading-tight";
+const heading = "font-heading text-[1.5rem] leading-tight";
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-AU")} ${n === 1 ? one : many}`;
 
 /**

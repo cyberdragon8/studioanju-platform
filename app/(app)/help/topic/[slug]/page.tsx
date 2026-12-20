@@ -52,7 +52,7 @@ export default async function HelpTopicPage({ params }: { params: Promise<{ slug
                 <Shot shot={articlePicture(a.slug)} alt="" icon={topic.icon} markers={false} zoom priority={i < 4} className="rounded-lg shadow-none" />
               </div>
               <div className="min-w-0 flex-1 py-1">
-                <h2 className="font-semibold text-base leading-snug">
+                <h2 className="font-heading text-lg leading-snug sm:text-xl">
                   <Link href={`/help/${a.slug}`} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring">
                     {shortTitleOf(a)}
                   </Link>

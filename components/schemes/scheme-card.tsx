@@ -134,7 +134,7 @@ export function SchemeCard({ scheme, budgetCents, gstInclusive, showCosts }: { s
       )}
       <div className={cn("flex flex-1 flex-col gap-4 p-5 sm:p-6", productsFirst && "pt-1 sm:pt-1")}>
         <div>
-          <h3 className="text-base leading-tight">{scheme.name}</h3>
+          <h3 className="text-[1.65rem] leading-tight">{scheme.name}</h3>
           {scheme.description ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{scheme.description}</p> : null}
           {scheme.status === "failed" ? <p className="mt-2 text-sm font-medium text-destructive">{scheme.error}</p> : null}
         </div>

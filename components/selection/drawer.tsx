@@ -24,7 +24,7 @@ export function Drawer({ open, onClose, eyebrow, title, description, children, f
           <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-7">
             <div className="min-w-0">
               {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-              <Dialog.Title className="mt-0.5 font-semibold text-lg leading-tight">{title}</Dialog.Title>
+              <Dialog.Title className="mt-0.5 font-heading text-[1.6rem] leading-tight">{title}</Dialog.Title>
               {description ? <Dialog.Description render={<div />} className="mt-1 text-sm text-muted-foreground">{description}</Dialog.Description> : null}
             </div>
             <Dialog.Close className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">

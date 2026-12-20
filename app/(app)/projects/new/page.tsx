@@ -74,7 +74,7 @@ function PathCard({ href, icon: Icon, title, text, meta, accent, active }: { hre
       <span className={cn("flex size-11 items-center justify-center rounded-full", accentSoft[accent])}>
         <Icon aria-hidden className="size-5" strokeWidth={1.6} />
       </span>
-      <span className="mt-4 font-semibold text-lg leading-tight">{title}</span>
+      <span className="mt-4 font-heading text-[1.5rem] leading-tight">{title}</span>
       <span className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</span>
       <span className="mt-auto pt-4 text-sm font-medium">{meta}</span>
     </Link>
@@ -224,7 +224,7 @@ export default async function NewProjectPage({ searchParams }: PageProps<"/proje
           ) : null}
           {start === "scratch" || !start ? (
             <section aria-label="Enter the details" className="rise" style={{ animationDelay: "80ms" }}>
-              <h2 className="mb-5 text-xl">{start ? "Enter the Details" : "Or Enter the Details Yourself"}</h2>
+              <h2 className="mb-5 text-[2rem]">{start ? "Enter the Details" : "Or Enter the Details Yourself"}</h2>
               <ProjectForm
                 projectId={null}
                 clients={clients.map((c) => ({ id: c.id, name: c.name }))}

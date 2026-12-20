@@ -105,7 +105,7 @@ export default async function InboxActivityPage({ searchParams }: { searchParams
                 {groups.map((group, i) => (
                   <section key={group.label} aria-label={`${group.label} items`} className="rise overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" style={{ animationDelay: `${i * 60}ms` }}>
                     <header className="flex items-baseline justify-between gap-4 border-b border-border/60 px-5 py-3 sm:px-6">
-                      <h2 className="font-semibold text-base leading-none">{group.label}</h2>
+                      <h2 className="font-heading text-[1.35rem] leading-none">{group.label}</h2>
                       <span className="text-xs text-muted-foreground">
                         {group.items.length} {group.items.length === 1 ? "item" : "items"}
                         {i === 0 && unreadShown ? <span className={cn("ml-2 font-semibold", accentText.clay)}>{unreadShown} new</span> : null}

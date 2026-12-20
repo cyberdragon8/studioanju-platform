@@ -24,7 +24,7 @@ function Group({ label, items, seenAt, now, delay, urgent }: { label: string; it
   return (
     <section aria-label={label} className="rise overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" style={{ animationDelay: `${delay}ms` }}>
       <header className="flex items-baseline justify-between gap-4 border-b border-border/60 px-5 py-3 sm:px-6">
-        <h2 className={cn("font-semibold text-base leading-none", urgent && accentText.clay)}>{label}</h2>
+        <h2 className={cn("font-heading text-[1.35rem] leading-none", urgent && accentText.clay)}>{label}</h2>
         <span className="text-xs text-muted-foreground">{items.length === 1 ? "1 item" : `${items.length} items`}</span>
       </header>
       <ul aria-label={label} className="divide-y divide-border/60">

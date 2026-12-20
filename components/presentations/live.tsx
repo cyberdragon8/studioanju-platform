@@ -114,7 +114,7 @@ export function JoinCard({ live, followers, onHide }: { live: LiveProps; followe
   const headingId = useId();
   return (
     <aside aria-labelledby={headingId} className="rise fixed bottom-24 right-4 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-card p-6 shadow-[var(--shadow-lift)] ring-1 ring-foreground/[0.08] sm:right-8 lg:w-[26rem] lg:p-8">
-      <h2 id={headingId} className="font-semibold text-lg leading-tight">
+      <h2 id={headingId} className="font-heading text-[1.9rem] leading-tight lg:text-[2.4rem]">
         Follow Along on Your Phone
       </h2>
       {live.qrSrc ? (

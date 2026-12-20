@@ -176,7 +176,7 @@ export async function EmailLog({ studioId, basePath, params, fixedProjectId, pro
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="eyebrow mb-2">{kindName(open.kind)}</p>
-                <h2 className="text-lg leading-tight">{open.subject}</h2>
+                <h2 className="text-3xl leading-tight">{open.subject}</h2>
               </div>
               <Link href={closeHref} scroll={false} className="inline-flex size-11 shrink-0 items-center justify-center rounded-md ring-1 ring-foreground/12 hover:ring-foreground/30" aria-label="Close">
                 <X aria-hidden className="size-4" />
@@ -226,7 +226,7 @@ export async function EmailLog({ studioId, basePath, params, fixedProjectId, pro
               ) : null}
             </dl>
 
-            <h3 className="mt-8 text-base">Timeline</h3>
+            <h3 className="mt-8 text-xl">Timeline</h3>
             <ol className="mt-3 grid gap-2 text-sm" aria-label="Status timeline">
               {(open.events as LogEvent[]).map((e, i) => (
                 <li key={`${e.status}-${e.at}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-xl bg-muted/50 px-4 py-2.5">
@@ -237,7 +237,7 @@ export async function EmailLog({ studioId, basePath, params, fixedProjectId, pro
               ))}
             </ol>
 
-            <h3 className="mt-8 text-base">The Message</h3>
+            <h3 className="mt-8 text-xl">The Message</h3>
             <p className="mt-1 text-sm text-muted-foreground">Sign in codes and private links, such as a signing link, are never kept.</p>
             <div className="mt-3">
               {open.bodyHtml ? (

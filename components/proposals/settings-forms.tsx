@@ -112,7 +112,7 @@ export function ClauseLibraryForm({ initial, newKeys }: { initial: ClauseLibrary
           const rows = clauses.fields.map((field, i) => ({ field, i })).filter(({ i }) => (values?.[i]?.group ?? "General") === group);
           return (
             <section key={group} aria-label={group}>
-              <h3 className="mb-2 font-semibold text-base leading-tight">{group}</h3>
+              <h3 className="mb-2 font-heading text-[1.3rem] leading-tight">{group}</h3>
               {rows.length ? (
                 <ul aria-label={`${group} clauses`} className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/60 ring-1 ring-foreground/[0.06]">
                   {rows.map(({ field, i }) => {

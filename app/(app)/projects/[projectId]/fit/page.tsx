@@ -43,7 +43,7 @@ export default async function FitCheckPage({ params }: { params: Promise<{ proje
         <AccessEditor projectId={project.id} uploadPrefix={projectPrefix(ctx.studio.id, project.id)} rooms={schedule.rooms.map((r) => ({ id: r.id, name: r.name }))} points={views} />
       </Panel>
 
-      <h2 className="mt-8 text-base">Fit Check by Room</h2>
+      <h2 className="mt-8 text-xl">Fit Check by Room</h2>
       <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
         A piece is carried long end first and tilted where that helps. Tight means within 30 mm at the tightest opening. This is a guide: measure again on site for anything tight.
       </p>

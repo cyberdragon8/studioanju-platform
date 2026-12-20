@@ -244,7 +244,7 @@ function figuresTable(rows: SummaryLine[]) {
     .map(
       (l) => `<tr>
 <td class="sa-muted sa-rule" valign="top" style="padding:14px 0;border-top:1px solid ${tone.rule};font-family:${tone.sans};font-size:14px;line-height:1.5;color:${tone.muted}">${esc(l.label)}${l.detail ? `<br><span style="font-size:13px">${esc(l.detail)}</span>` : ""}</td>
-<td class="sa-rule" align="right" valign="top" style="padding:14px 0 14px 12px;border-top:1px solid ${tone.rule};white-space:nowrap"><span class="sa-ink" style="font-family:${tone.sans};font-size:20px;font-weight:500;line-height:1.3;color:${tone.ink}">${esc(l.value)}</span>${l.change ? `<br><span class="sa-muted" style="font-family:${tone.sans};font-size:13px;color:${tone.muted}">${esc(l.change)}</span>` : ""}</td>
+<td class="sa-rule" align="right" valign="top" style="padding:14px 0 14px 12px;border-top:1px solid ${tone.rule};white-space:nowrap"><span class="sa-ink" style="font-family:${tone.serif};font-size:20px;line-height:1.3;color:${tone.ink}">${esc(l.value)}</span>${l.change ? `<br><span class="sa-muted" style="font-family:${tone.sans};font-size:13px;color:${tone.muted}">${esc(l.change)}</span>` : ""}</td>
 </tr>`,
     )
     .join("");

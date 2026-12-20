@@ -75,7 +75,7 @@ export default async function MyTimePage({ searchParams }: { searchParams: Promi
 
       <section className="rise mt-6" aria-label="Week summary">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h2 className="text-base leading-tight">
+          <h2 className="text-[1.75rem] leading-tight">
             {current ? "This Week" : "Week"}, {formatDate(week.start)} to {formatDate(week.end)}
           </h2>
           <nav aria-label="Weeks" className="flex flex-wrap items-center gap-3">
@@ -116,7 +116,7 @@ export default async function MyTimePage({ searchParams }: { searchParams: Promi
       <section className="rise mt-6 grid gap-6" aria-label="Entries this week">
         {days.length ? (
           days.map((day) => (
-            <Panel key={day.date} as="div" title={dayName.format(new Date(`${day.date}T00:00:00Z`))} description={formatDate(day.date)} action={<span className="font-medium text-lg leading-none">{formatDuration(day.rows.reduce((n, r) => n + r.minutes, 0))}</span>} flush>
+            <Panel key={day.date} as="div" title={dayName.format(new Date(`${day.date}T00:00:00Z`))} description={formatDate(day.date)} action={<span className="font-heading text-xl leading-none">{formatDuration(day.rows.reduce((n, r) => n + r.minutes, 0))}</span>} flush>
               <EntryList rows={day.rows} projects={projectOptions} showProject showPerson={false} label={`Time on ${formatDate(day.date)}`} />
             </Panel>
           ))

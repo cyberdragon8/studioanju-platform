@@ -216,7 +216,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
 
       {suppliers.length === 0 ? (
         <div className="rise border border-border bg-card p-8">
-          <h2 className="text-base">Add a Supplier First</h2>
+          <h2 className="text-2xl">Add a Supplier First</h2>
           <p className="mt-2 max-w-xl text-muted-foreground">Products belong to a supplier, so their trade discount can be applied.</p>
           <Link href="/suppliers/new" className="mt-6 inline-block bg-primary px-5 py-2.5 text-primary-foreground">
             Add Supplier

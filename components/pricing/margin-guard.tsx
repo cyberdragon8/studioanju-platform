@@ -103,7 +103,7 @@ function MarginDialog({ warning, busy, onContinue, onReview }: { warning: Margin
       <div className="grid gap-5 p-6 sm:p-8">
         <div>
           <p className="eyebrow mb-2">Margin Check</p>
-          <h2 id={`${id}-title`} className="text-base leading-tight">
+          <h2 id={`${id}-title`} className="text-[1.75rem] leading-tight">
             {title}
           </h2>
           <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">

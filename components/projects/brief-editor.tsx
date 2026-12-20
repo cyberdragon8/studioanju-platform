@@ -23,7 +23,7 @@ function Prose({ text }: { text: string }) {
   const rest = end < 0 ? "" : text.slice(end + 1).trim();
   return (
     <div className="max-w-prose">
-      <p className="font-medium text-base leading-snug">{lead}</p>
+      <p className="font-heading text-[1.25rem] leading-snug">{lead}</p>
       {rest ? <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-foreground/85">{rest}</p> : null}
     </div>
   );
@@ -76,7 +76,7 @@ function Section({ title, hint, value, empty, onSave, children }: { title: strin
   return (
     <section aria-labelledby={`${id}-title`} className="rise rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={`${id}-title`} className="text-base leading-tight">
+        <h2 id={`${id}-title`} className="text-[1.2rem] leading-tight">
           {title}
         </h2>
         <span className="flex items-center gap-2">

@@ -81,7 +81,7 @@ export function TemplateApply({ templateId, projects }: { templateId: string; pr
 
         {applied.skippedItems.length ? (
           <section aria-label="Skipped products">
-            <h3 className="text-base">Skipped Products</h3>
+            <h3 className="text-xl">Skipped Products</h3>
             <p className="mt-1 text-sm text-muted-foreground">These can no longer be bought, so the item was added without a product. Similar products are suggested for each.</p>
             <ul className="mt-4 grid gap-6">
               {applied.skippedItems.map((skip) => (

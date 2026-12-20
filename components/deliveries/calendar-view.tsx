@@ -35,7 +35,7 @@ export function CalendarToolbar({ basePath, query, thisMonth, projects }: { base
             <ChevronLeft aria-hidden className="size-4" strokeWidth={2} />
             <span className="sr-only">Previous Month</span>
           </Link>
-          <h2 aria-live="polite" className="min-w-[9.5rem] text-center text-base leading-tight">
+          <h2 aria-live="polite" className="min-w-[9.5rem] text-center text-xl leading-tight">
             {monthLabel(query.month)}
           </h2>
           <Link href={href(basePath, query, { month: shiftMonthKey(query.month, 1) })} className={navButton}>

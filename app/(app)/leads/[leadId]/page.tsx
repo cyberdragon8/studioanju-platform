@@ -86,7 +86,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
       <header className="rise mt-5 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            <span aria-hidden className={cn("flex size-14 shrink-0 items-center justify-center rounded-2xl font-semibold text-lg", accentSoft[leadStatusAccent[status]])}>
+            <span aria-hidden className={cn("flex size-14 shrink-0 items-center justify-center rounded-2xl font-heading text-2xl", accentSoft[leadStatusAccent[status]])}>
               {initialsOf(lead.clientName) || lead.clientName.slice(0, 1)}
             </span>
             <div className="min-w-0">
@@ -243,7 +243,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
             )}
             {canPropose && !openForSigning ? (
               <div id="write-proposal" className={cn("scroll-mt-6", rows.length ? "rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-6 sm:px-8" : "mt-5")}>
-                <h3 className="mb-3 text-base">{rows.length ? "Write Another Version" : "Write the Proposal"}</h3>
+                <h3 className="mb-3 font-heading text-[1.35rem]">{rows.length ? "Write Another Version" : "Write the Proposal"}</h3>
                 <StartProposal target={{ leadId: lead.id }} defaultType={isProposalType(type) ? type : null} label={rows.length ? "Write a New Version" : "Write the Proposal"} />
               </div>
             ) : openForSigning ? (

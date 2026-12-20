@@ -96,7 +96,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
       ) : null}
 
       <section className="rise" data-guide="orders.new" style={{ animationDelay: "60ms" }}>
-        <h2 className="mb-3 text-base">Selected Items by Supplier</h2>
+        <h2 className="mb-3 text-xl">Selected Items by Supplier</h2>
         {groups.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Nothing is selected yet.{" "}

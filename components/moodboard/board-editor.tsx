@@ -453,7 +453,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
 
       <aside aria-label="Board settings and things to add" className="grid content-start gap-5">
         <section className="rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <h2 className="text-base">Board</h2>
+          <h2 className="text-lg">Board</h2>
           <fieldset className="mt-3">
             <legend className="text-sm font-medium">Shape</legend>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -489,7 +489,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
 
         {one && (one.kind === "text" || one.kind === "swatch") ? (
           <section className="rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-            <h2 className="text-base">{one.kind === "text" ? "Text" : "Colour"}</h2>
+            <h2 className="text-lg">{one.kind === "text" ? "Text" : "Colour"}</h2>
             <label className="mt-3 grid gap-1.5 text-sm font-medium">
               {one.kind === "text" ? "Words" : "Colour Name"}
               <Textarea rows={one.kind === "text" ? 3 : 1} maxLength={400} value={one.text ?? ""} onChange={(e) => updateOne({ text: e.target.value }, false)} onBlur={(e) => updateOne({ text: e.target.value }, true)} />
@@ -510,7 +510,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
         ) : null}
 
         <section className="rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <h2 className="text-base">Add to the Board</h2>
+          <h2 className="text-lg">Add to the Board</h2>
           {full ? <p className="mt-2 text-sm text-muted-foreground">The board is full. Remove something to add more.</p> : null}
           <div role="tablist" aria-label="What to add" className="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
             {(

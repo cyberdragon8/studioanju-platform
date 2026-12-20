@@ -36,7 +36,7 @@ export function SupportForm({ email }: { email: string }) {
   if (reference) {
     return (
       <div role="status" className="rise max-w-3xl rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
-        <h2 className="text-base leading-tight">Request Sent</h2>
+        <h2 className="text-[1.75rem] leading-tight">Request Sent</h2>
         <p className="mt-3">
           Thanks. We will reply to <span className="font-medium">{email}</span>. Your reference is <span className="font-medium">{reference}</span>.
         </p>

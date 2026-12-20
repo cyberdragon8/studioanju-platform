@@ -68,7 +68,7 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, forSlot = 
           <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4 sm:px-8">
             <div className="min-w-0">
               <p className="eyebrow">Quick View</p>
-              <h2 id={titleId} className="mt-1 text-lg leading-tight">
+              <h2 id={titleId} className="mt-1 text-2xl leading-tight">
                 {card.name}
               </h2>
               <p className="mt-1 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
@@ -123,7 +123,7 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, forSlot = 
                   </dl>
                 ) : null}
 
-                <h3 className="mt-8 text-base">Prices</h3>
+                <h3 className="mt-8 text-xl">Prices</h3>
                 <ul className="mt-3 grid gap-3">
                   {product.variants.map((v) => (
                     <li key={v.id} className="rounded-xl bg-card p-4 ring-1 ring-foreground/[0.06]">
@@ -135,18 +135,18 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, forSlot = 
                       <dl className="mt-2 grid grid-cols-3 gap-3 text-sm">
                         <div>
                           <dt className="text-muted-foreground">Retail</dt>
-                          <dd className="mt-0.5 font-medium text-lg leading-none">{v.retail}</dd>
+                          <dd className="mt-0.5 font-heading text-xl leading-none">{v.retail}</dd>
                         </div>
                         {v.cost ? (
                           <div>
                             <dt className="text-muted-foreground">Costs You</dt>
-                            <dd className="mt-0.5 font-medium text-lg leading-none">{v.cost}</dd>
+                            <dd className="mt-0.5 font-heading text-xl leading-none">{v.cost}</dd>
                           </div>
                         ) : null}
                         {v.margin ? (
                           <div>
                             <dt className="text-muted-foreground">Margin</dt>
-                            <dd className="mt-0.5 font-medium text-lg leading-none text-brand">{v.margin}</dd>
+                            <dd className="mt-0.5 font-heading text-xl leading-none text-brand">{v.margin}</dd>
                           </div>
                         ) : null}
                       </dl>

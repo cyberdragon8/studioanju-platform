@@ -39,7 +39,7 @@ export const para = (html: string, last = false, top = 0) => `<p class="sa-text"
 export const note = (html: string) => `<p class="sa-muted" style="margin:28px 0 0;font-family:${sans};font-size:14px;line-height:1.6;color:${muted}">${html}</p>`;
 
 /** A short heading inside the body, such as a project's name in a summary. */
-export const subhead = (html: string) => `<p class="sa-ink" style="margin:32px 0 10px;font-family:${sans};font-size:17px;font-weight:600;line-height:1.4;color:${ink}">${html}</p>`;
+export const subhead = (html: string) => `<p class="sa-ink" style="margin:32px 0 10px;font-family:${serif};font-size:20px;line-height:1.3;color:${ink}">${html}</p>`;
 
 /** A link set in the body copy's colour, underlined. */
 export const link = (href: string, label: string) => `<a href="${escapeHtml(href)}" class="sa-ink" style="color:${ink};text-decoration:underline">${escapeHtml(label)}</a>`;

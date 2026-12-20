@@ -609,7 +609,7 @@ export function PlanEditor({
         {!selection && mode === "furniture" ? (
           <section aria-label="Furniture to place" className="grid gap-4">
             <div>
-              <h2 className="text-base leading-tight">Furniture</h2>
+              <h2 className="text-xl leading-tight">Furniture</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">The products selected for each room, at their real size. Drag one onto the plan, or choose Place.</p>
             </div>
             <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -666,7 +666,7 @@ export function PlanEditor({
 
         {!selection && mode === "plan" ? (
           <section className="grid gap-2">
-            <h2 className="text-base leading-tight">Plan</h2>
+            <h2 className="text-xl leading-tight">Plan</h2>
             <div className="grid gap-1">
               <label htmlFor={nameId} className="text-sm font-medium">
                 Plan Name
@@ -690,7 +690,7 @@ export function PlanEditor({
 
         {selectedWall ? (
           <section aria-label="Selected wall" className="grid gap-2">
-            <h2 className="text-base leading-tight">Wall, {metres(wallLength(selectedWall))}</h2>
+            <h2 className="text-xl leading-tight">Wall, {metres(wallLength(selectedWall))}</h2>
             <MmField label="Thickness (mm)" value={selectedWall.thickness} min={40} max={600} onCommit={(v) => updateWall(selectedWall.id, { thickness: v })} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={selectedWall.external} onChange={(e) => updateWall(selectedWall.id, { external: e.target.checked, thickness: e.target.checked ? Math.max(selectedWall.thickness, 230) : selectedWall.thickness })} />
@@ -734,7 +734,7 @@ export function PlanEditor({
 
         {selectedOpening && openingWall ? (
           <section aria-label="Selected door or window" className="grid gap-2">
-            <h2 className="text-base leading-tight">{selectedOpening.type === "door" ? "Door" : "Window"}</h2>
+            <h2 className="text-xl leading-tight">{selectedOpening.type === "door" ? "Door" : "Window"}</h2>
             <MmField label="Width (mm)" value={selectedOpening.width} min={200} max={Math.min(10_000, Math.max(200, wallLength(openingWall)))} onCommit={(v) => updateOpening(selectedOpening.id, { width: v })} />
             <MmField label="Distance From Wall Start (mm)" tip="plan.offset" value={selectedOpening.offset} min={0} max={Math.max(0, wallLength(openingWall) - selectedOpening.width)} onCommit={(v) => updateOpening(selectedOpening.id, { offset: v })} />
             <MmField label="Top of Opening Above Floor (mm)" value={selectedOpening.head} min={300} max={6000} onCommit={(v) => updateOpening(selectedOpening.id, { head: v })} />
@@ -756,7 +756,7 @@ export function PlanEditor({
 
         {selectedRoom ? (
           <section aria-label="Selected room" className="grid gap-2">
-            <h2 className="text-base leading-tight">Room</h2>
+            <h2 className="text-xl leading-tight">Room</h2>
             <div className="grid gap-1">
               <label htmlFor={`${nameId}-room`} className="text-sm font-medium">
                 Room Name
@@ -806,7 +806,7 @@ export function PlanEditor({
 
         {selectedPiece ? (
           <section aria-label="Selected furniture" className="grid gap-3">
-            <h2 className="text-base leading-tight">{selectedPiece.name}</h2>
+            <h2 className="text-xl leading-tight">{selectedPiece.name}</h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
               {selectedPiece.productName}.{" "}
               {selectedPiece.size.sized

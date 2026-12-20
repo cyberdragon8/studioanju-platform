@@ -131,7 +131,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <section aria-label="Studio setup">
       <details className="group overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
         <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
-            <h2 className="font-semibold text-base leading-tight">Set Up Your Studio</h2>
+            <h2 className="font-heading text-[1.2rem] leading-tight">Set Up Your Studio</h2>
             <span aria-hidden className="h-1.5 max-w-56 flex-1 overflow-hidden rounded-full bg-muted">
               <span className="block h-full rounded-full bg-sage" style={{ width: `${((steps.length - remaining) / steps.length) * 100}%` }} />
             </span>
