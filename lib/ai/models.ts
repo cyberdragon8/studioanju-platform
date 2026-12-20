@@ -14,6 +14,11 @@ export const models = {
   listingPhoto: "anthropic/claude-haiku-5.5",
   // Describing every catalogue product's photo. Run on thousands of products, so a fast low cost model.
   productLook: "anthropic/claude-haiku-5.5",
+  // Understanding every project picture (site photos, listing photos, floor plans, renders, photo tour pictures and
+  // inspiration): room, style, colours, materials, every piece with its look and rough size. What Shop This Photo and
+  // retrieval rely on, so a capable vision model. Pictures are shrunk to 1568 pixels first, which keeps each one to about
+  // US$0.015 (docs/features/site-photos-and-listings.md).
+  pictureUnderstanding: "anthropic/claude-sonnet-5.5",
   // Concept images from a written description.
   image: "bfl/flux-3-image",
   // Turning style descriptions into vectors for matching. Output size must equal EMBEDDING_DIMENSIONS.

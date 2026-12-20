@@ -19,6 +19,7 @@ import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { sourceLabels } from "@/lib/validation/inspiration";
+import { ShopThisPhoto } from "@/components/pictures/shop-this-photo";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -148,6 +149,9 @@ export default async function InspirationItemPage({ params }: { params: Promise<
         <figure className="rise min-w-0">
           <ImageViewer src={`/api/inspiration/${item.id}/image`} alt={a?.description ?? title} />
           {item.prompt ? <figcaption className="mt-2.5 text-sm leading-relaxed text-muted-foreground">Made from: {sentenceCase(item.prompt)}</figcaption> : null}
+          <div className="mt-2.5">
+            <ShopThisPhoto projectId={project.id} source="inspiration" id={item.id} className="text-sm" />
+          </div>
         </figure>
 
         <div className="rise grid content-start gap-5 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">

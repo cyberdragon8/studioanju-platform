@@ -21,6 +21,7 @@ import { createListing, getListing, getSitePhoto, listingFileType, listingPrefix
 import { applySuggestion, domainListingId, listingFacts, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES } from "@/lib/listings/tags";
 import { getProject, listRooms } from "@/lib/projects/queries";
 import { allowRequest } from "@/lib/security/rate-limit";
+import { setPictureRoom } from "@/lib/pictures/retrieve";
 import { readPrivateFile } from "@/lib/storage";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -284,6 +285,7 @@ export async function updateSitePhoto(projectId: string, photoId: string, input:
   const rooms = await roomsOf(s.ctx, projectId);
   const roomId = parsed.data.tag === "interior" && parsed.data.roomId && rooms.some((r) => r.id === parsed.data.roomId) ? parsed.data.roomId : null;
   await db.update(projectPhotos).set({ tag: parsed.data.tag, roomId }).where(and(eq(projectPhotos.studioId, s.ctx.studio.id), eq(projectPhotos.id, photoId)));
+  await setPictureRoom(s.ctx.studio.id, "site_photo", photoId, roomId);
   return { ok: true as const };
 }
 

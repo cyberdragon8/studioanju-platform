@@ -3,6 +3,8 @@ import { after } from "next/server";
 import { start } from "workflow/api";
 import type { PieceNeed } from "@/lib/schemes/propose";
 import { knowledgeSweepWorkflow } from "@/workflows/knowledge";
+import { pictureSweepWorkflow, picturesWorkflow } from "@/workflows/pictures";
+import type { PictureKey } from "@/lib/pictures/indexer";
 import { meetingNotesWorkflow, weeklySummariesWorkflow } from "@/workflows/assistants";
 import { analyseImagesWorkflow, photoTourWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
 
@@ -29,5 +31,10 @@ export const jobs = {
   weeklySummaries: (weekStart: string) => launch(weeklySummariesWorkflow, [weekStart]),
   // The assistant's knowledge index: every studio when studioId is null (nightly), or one studio (Rebuild Search Index).
   knowledgeSweep: (studioId: string | null) => launch(knowledgeSweepWorkflow, [studioId]),
+  // Project pictures: the named ones straight after they arrive, or every one of a project not yet understood.
+  understandPictures: (studioId: string, keys: PictureKey[]) => (keys.length ? launch(picturesWorkflow, [studioId, null, keys]) : Promise.resolve()),
+  understandProjectPictures: (studioId: string, projectId: string) => launch(picturesWorkflow, [studioId, projectId, null]),
+  // Nightly for every studio when studioId is null.
+  pictureSweep: (studioId: string | null) => launch(pictureSweepWorkflow, [studioId]),
   repickScheme: (studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) => launch(repickSchemeWorkflow, [studioId, schemeId, needs, steer]),
 };

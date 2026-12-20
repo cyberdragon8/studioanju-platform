@@ -36,6 +36,7 @@ export async function importStagedListing(who: Who, listing: Listing, choices: L
   const rooms = await projectRooms(studioId, projectId);
   const plan = planImport(listing.items, choices, new Set(rooms.map((r) => r.id)));
   const summary: ListingImportSummary = { photos: 0, floorPlans: 0, inspiration: 0, planIds: [] };
+  const photoIds: string[] = [];
   const roomName = (id: string | null) => rooms.find((r) => r.id === id)?.name ?? null;
 
   const [{ start }] = await db.select({ start: sql<number>`coalesce(max(${projectPhotos.sortOrder}), 0)::int` }).from(projectPhotos).where(and(eq(projectPhotos.studioId, studioId), eq(projectPhotos.projectId, projectId)));
@@ -45,6 +46,7 @@ export async function importStagedListing(who: Who, listing: Listing, choices: L
       .values({ studioId, projectId, listingId: listing.id, source: listing.source === "upload" && !listing.url ? "upload" : "listing", tag: photo.tag, roomId: photo.roomId, caption: photo.item.caption, blobPathname: photo.item.pathname, contentType: photo.item.contentType, sizeBytes: photo.item.sizeBytes, sortOrder: start + i + 1, createdBy: userId })
       .returning({ id: projectPhotos.id });
     summary.photos++;
+    photoIds.push(row.id);
     if (photo.inspiration && (await copyToInspiration(who, projectId, row.id, photo.item.pathname, photo.roomId, roomName(photo.roomId), listing.url))) summary.inspiration++;
   }
   for (const floor of plan.floorPlans) {
@@ -53,6 +55,8 @@ export async function importStagedListing(who: Who, listing: Listing, choices: L
   }
   for (const item of plan.discard) await removeStoredFile(item.pathname);
   if (summary.inspiration) await jobs.analyseImages(studioId, projectId);
+  // Each photo is understood in the background, so it can be searched and shopped. Floor plans follow their reading.
+  await jobs.understandPictures(studioId, photoIds.map((id) => ({ source: "site_photo" as const, id })));
 
   await db.update(propertyListings).set({ items: [], summary }).where(eq(propertyListings.id, listing.id));
   await audit({ studioId, userId, action: "listing.imported", targetType: "property_listing", targetId: listing.id, meta: { projectId, photos: summary.photos, floorPlans: summary.floorPlans, inspiration: summary.inspiration } });

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Lightbox } from "@/components/renders/lightbox";
 import { ChangeOneItem, DeleteRender, NewVersion, RenderWatcher } from "@/components/renders/render-forms";
+import { ShopThisPhoto, UseAsInspiration } from "@/components/pictures/shop-this-photo";
 import { SectionHeader } from "@/components/shell/page-header";
 import { DangerZone, Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
@@ -170,6 +171,15 @@ export default async function RenderPage({ params }: { params: Promise<{ project
               <Download aria-hidden className="size-4" />
               Download the Render
             </a>
+          ) : null}
+
+          {render.status === "ready" ? (
+            <Panel title="Use This Picture" description="Find products in your catalogue that match each piece in this render, or keep it as inspiration.">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <ShopThisPhoto projectId={project.id} source="render" id={render.id} className="text-sm" />
+                <UseAsInspiration projectId={project.id} source="render" id={render.id} className="text-sm" />
+              </div>
+            </Panel>
           ) : null}
 
           {render.status === "ready" && selected.length ? (

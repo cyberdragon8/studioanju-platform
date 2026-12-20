@@ -52,6 +52,7 @@ export default async function PhotoTourPage({ params }: { params: Promise<{ proj
       products: inputs.items.length,
       state: panoramaState(row, inputs.key),
       imageSrc: row?.resultPathname ? `/api/tour/${row.id}/image?v=${row.version}` : null,
+      pictureId: row?.resultPathname && row.status === "ready" ? row.id : null,
       error: row?.error ?? null,
       notes: row?.notes ?? "",
       chosen,

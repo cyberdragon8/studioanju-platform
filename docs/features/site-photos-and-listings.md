@@ -76,6 +76,31 @@ On staging, a PDF or a file named or captioned as a floor plan starts as Floor P
 
 Deleting a site photo keeps the file while a render still uses it as its starting image.
 
+## Project Pictures: Understanding, Search and Shop This Photo
+
+Every project picture is understood once and kept in one table, `project_pictures` (migration `0042_project_pictures`): site photos (`project_photos`), site visit photos, floor plan files, finished renders, photo tour pictures and inspiration images. Each row holds a detailed description (`understanding`: room type, summary, styles, palette with hex, materials, finishes, every piece with type, colour, material, rough size in mm and position, light, mood, and for floor plans each room's printed size and the openings), short `tags`, the embedded `text`, and a 1536 dimension `embedding` from the same model as the products' `look_embedding`, so pictures and products share one vector space. Indexes: HNSW on the embedding, GIN on the tags, trigram on the text.
+
+**One table, keyed by `(source, source_id)`, rather than a table or columns per kind.** Retrieval, Shop This Photo and the nightly sweep read one table through one vector index, scoped by `studio_id` and `project_id`, whatever the picture is. The source rows are not changed. The cost is no foreign key to the source row, so the nightly sweep removes rows whose source is gone, and a new file on the same row (a render made again) resets the row to pending.
+
+| What | Where |
+|---|---|
+| Schema and pure parsing | `lib/db/schema/pictures.ts`, `lib/pictures/understanding.ts`, `lib/pictures/refs.ts` |
+| The vision call (pictures shrunk to 1568 px, PDFs as they are) | `lib/ai/understand-picture.ts`, model `pictureUnderstanding` in `lib/ai/models.ts` |
+| Reading each kind of source | `lib/pictures/sources.ts` |
+| Understanding, retries (3 tries), nightly plan | `lib/pictures/indexer.ts`, `workflows/pictures.ts`, `/api/cron/pictures` (2:30am Brisbane) |
+| Scoping (studio team only, always the studio) | `lib/pictures/scope.ts` |
+| Search by words and meaning, similar pictures, room notes for schemes | `lib/pictures/retrieve.ts` |
+| Shop This Photo | `lib/pictures/shop.ts`, `lib/pictures/shop-rank.ts`, `components/pictures/shop-this-photo.tsx` |
+| Actions (Shop This Photo, Use as Inspiration) | `app/(app)/projects/picture-actions.ts` |
+
+**When pictures are understood.** Straight after a listing import (site photos), a site visit photo upload, a floor plan being read, a render finishing (including scheme renders), a photo tour room being made, and inspiration images being analysed (uploads, links, Pinterest, the Web Clipper). Each runs as a workflow step that never fails the job it follows. Nightly, the sweep lists anything missing or waiting for another try, up to 300 pictures, in batches of 8, and stops once the run has spent `PICTURE_SWEEP_BUDGET_USD` (default US$5) as reported by the AI Gateway (US$0.02 is assumed when no cost is reported).
+
+**Where it is used.** Ask has a `searchProjectPictures` tool (words, or pictures like another one, by project, room and kind). Scheme planning adds the room's site photo descriptions and the floor plan's size and openings to the room context; renders are left out so a past proposal does not steer a new one. Shop This Photo (site photos, renders, inspiration) embeds each detected piece's text, takes 24 candidates of the same product type from `findSchemeCandidates` (active suppliers, in stock, priced, nearest look first) and ranks them 60% look order, 25% size closeness, 15% colour and material words, dropping any whose size closeness is under 0.5. Use as Inspiration copies any project picture to Inspiration.
+
+**Access.** Studio members with `projects.manage` only. The client portal never reads `project_pictures`, and nothing here says AI to a client.
+
+**Cost.** Claude Sonnet 5.5 on the gateway is US$2 per million input tokens and US$10 per million output tokens. A picture shrunk to 1568 px is about 1,600 tokens, plus about 700 tokens of instructions and schema, so about US$0.005 in; the detailed answer is about 900 to 1,200 tokens, about US$0.010 out. The embedding is about US$0.00001. About US$0.015 a picture, so about US$15 per 1,000 pictures (US$12 to US$20 depending on how busy the room is). Shop This Photo adds only piece embeddings, a fraction of a cent.
+
 ## Related
 
 - [Floor Plans and 3D](floor-plans-and-3d.md)

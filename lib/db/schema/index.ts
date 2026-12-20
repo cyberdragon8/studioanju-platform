@@ -33,3 +33,4 @@ export * from "./learn";
 export * from "./knowledge";
 export * from "./tours";
 export * from "./listings";
+export * from "./pictures";

@@ -27,5 +27,7 @@ export const config: VercelConfig = {
     { path: "/api/cron/knowledge", schedule: "0 16 * * *" },
     // 1am Brisbane time: queue the ingest pipeline for any supplier with products not yet ready for search and look-alikes.
     { path: "/api/cron/ingest", schedule: "0 15 * * *" },
+    // 2:30am Brisbane time: understand any project picture missed during the day, within a nightly cost limit.
+    { path: "/api/cron/pictures", schedule: "30 16 * * *" },
   ],
 };

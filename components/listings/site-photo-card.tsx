@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { deleteSitePhoto, sitePhotoToInspiration, updateSitePhoto } from "@/app/(app)/projects/listing-actions";
+import { ShopThisPhoto } from "@/components/pictures/shop-this-photo";
 import { iconActionDanger, quiet, textAction } from "@/components/projects/workspace/ui";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +77,7 @@ export function SitePhotoCard({ projectId, photo, rooms }: { projectId: string; 
               {busy ? "Adding" : "Use as Inspiration"}
             </button>
           )}
+          <ShopThisPhoto projectId={projectId} source="site_photo" id={photo.id} />
           {tag === "interior" && roomId ? (
             <Link href={`/projects/${projectId}/renders?room=${roomId}&photo=${photo.id}`} className={cn(textAction, "text-[13px]")}>
               Start a Render

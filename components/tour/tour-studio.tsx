@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { getUploadPrefix } from "@/app/(app)/projects/actions";
 import { choosePlan, setStandingPoint, setStartRoom, startPanoramas } from "@/app/(app)/projects/tour-actions";
 import { FormError } from "@/components/form/field";
+import { UseAsInspiration } from "@/components/pictures/shop-this-photo";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Pill } from "@/components/ui/panel";
@@ -30,6 +31,8 @@ export type StudioTourRoom = {
   products: number;
   state: PanoramaState;
   imageSrc: string | null;
+  /** The finished picture's id, for Use as Inspiration. */
+  pictureId: string | null;
   error: string | null;
   notes: string;
   chosen: Point | null;
@@ -179,6 +182,7 @@ export function TourStudio({ projectId, planId, plans, plan, pieces, finishes, r
                 <Button type="button" size="sm" variant="outline" onClick={() => setPlacing(placing === room.planRoomId ? null : room.planRoomId)} aria-expanded={placing === room.planRoomId} disabled={busy}>
                   Choose Standing Point
                 </Button>
+                {room.pictureId ? <UseAsInspiration projectId={projectId} source="tour_room" id={room.pictureId} className="self-center" /> : null}
                 {room.state === "ready" || room.state === "out_of_date" ? (
                   <Button
                     type="button"

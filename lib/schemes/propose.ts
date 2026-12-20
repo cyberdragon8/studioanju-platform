@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { inspirationItems, roomSchemes, roomSlots, schemePieceOptions, schemePieces } from "@/lib/db/schema";
 import { formatDimensions } from "@/lib/format";
 import { getStyleProfile } from "@/lib/inspiration/queries";
+import { roomPictureNotes } from "@/lib/pictures/retrieve";
 import { formatMoney } from "@/lib/pricing/money";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { againstBudget } from "@/lib/selection/figures";
@@ -37,7 +38,7 @@ async function load(studioId: string, projectId: string, roomId: string): Promis
   const room = await getRoom(studioId, projectId, roomId);
   if (!found || !room) throw new Error("Project or room no longer exists");
   const { project } = found;
-  const [profile, listed, inspiration, rules] = await Promise.all([
+  const [profile, listed, inspiration, rules, pictureNotes] = await Promise.all([
     getStyleProfile(studioId, projectId, roomId).then(async (p) => p ?? (await getStyleProfile(studioId, projectId, null))),
     db.select({ name: roomSlots.name }).from(roomSlots).where(and(eq(roomSlots.studioId, studioId), eq(roomSlots.roomId, roomId))).orderBy(asc(roomSlots.sortOrder)),
     db
@@ -45,6 +46,8 @@ async function load(studioId: string, projectId: string, roomId: string): Promis
       .from(inspirationItems)
       .where(and(eq(inspirationItems.studioId, studioId), eq(inspirationItems.projectId, projectId), eq(inspirationItems.status, "analysed"))),
     loadPricingRules(studioId),
+    // The room's own site photos and floor plan, as the studio understands them: what is there now, its size, openings.
+    roomPictureNotes(studioId, projectId, roomId, room.name),
   ]);
   // Inspiration saved against this room first, then the rest of the project. Room photos describe what is there now.
   const described = inspiration
@@ -60,7 +63,7 @@ async function load(studioId: string, projectId: string, roomId: string): Promis
       budget: room.budgetCents != null ? `${formatMoney(room.budgetCents)} ${gstInclusive ? "including" : "before"} GST` : null,
       brief: project.brief,
       profile: profile?.content ?? null,
-      inspiration: described,
+      inspiration: [...pictureNotes, ...described],
       listedItems: listed.map((l) => l.name),
     },
     pricing: { rules, policy: { policy: project.sellPolicy === "markup" || project.sellPolicy === "discount" ? project.sellPolicy : "retail", adjustBps: project.sellAdjustBps ?? 0 } },
