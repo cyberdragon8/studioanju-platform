@@ -3,7 +3,7 @@ The **Clients** page lists everyone your studio works for. Choose **Clients** in
 <Flow label="Where client details are used" steps={[
   { title: "Add the Client", text: "Only a name is needed to start.", icon: "user-plus" },
   { title: "Link a Project", text: "Each project belongs to a client.", icon: "folder-kanban" },
-  { title: "Give Portal Access", text: "They sign in to follow their project.", icon: "key-round" },
+  { title: "Send an Invite", text: "They sign in to follow their project.", icon: "key-round" },
 ]} />
 
 ## The Clients Page
@@ -85,10 +85,19 @@ The client portal is where clients sign in to see where their project is up to, 
 
 Access is given on each project's **Portal** page, so there is one place to look.
 
+<ScreenMap label="The Portal page" items={[
+  { name: "Who Can Sign In", text: "Each person with their email, mobile, status and how they sign in. Choose a name to see recent sign ins and passkeys.", icon: "users" },
+  { name: "Give Someone Access", text: "Name, email and an optional mobile, with Preview Email and Send Invite.", icon: "user-plus" },
+  { name: "The Email They Get", text: "The invite exactly as it is sent. It changes as you type their name.", icon: "mail" },
+  { name: "What the Client Sees", text: "A short list of what the portal shows them.", icon: "eye" },
+  { name: "Preview as Client", text: "Opens the portal as that client sees it. Nothing on it can be clicked.", icon: "eye" },
+]} />
+
 <Flow label="Giving portal access" steps={[
   { title: "Open the Project", text: "Then open its Portal page.", icon: "folder-kanban" },
   { title: "Enter Their Details", text: "Name, email and an optional mobile.", icon: "user-plus" },
-  { title: "They Are Emailed", text: "How to sign in, with no password.", icon: "mail" },
+  { title: "Check the Email", text: "The preview shows what they will get.", icon: "mail" },
+  { title: "Send Invite", text: "They are emailed how to sign in.", icon: "send" },
 ]} />
 
 <Steps>
@@ -96,16 +105,33 @@ Access is given on each project's **Portal** page, so there is one place to look
 Open the project, then **Portal**.
 </Step>
 <Step title="Fill In Their Details">
-Under **Who Can Sign In**, enter their name, email and, if you like, a mobile for text messages. The client's details are filled in for the first person.
+Under **Give Someone Access**, enter their name, email and, if you like, a mobile for text messages. The client's details are filled in for the first person.
 </Step>
-<Step title="Choose Give Portal Access">
-They are emailed how to sign in.
+<Step title="Check the Email">
+**The Email They Get** shows the invite with your studio's name, the project and their name. Choose **Send Me a Test** to get a copy in your own inbox. It is only ever sent to you.
+</Step>
+<Step title="Choose Send Invite">
+They are emailed how to sign in, with a code and no password.
 </Step>
 </Steps>
 
-On the Portal page, each person shows when they last signed in or when they were invited. **Resend Invite** emails them how to sign in again. **Remove Access** stops them signing in to that project. Their comments and signatures are kept.
+### Each Person's Status
 
-The client's own page lists who can sign in and which projects each can see, to read. **Manage on the Portal** opens each project's Portal page. A client with several projects is given access on each project's Portal.
+<Compare
+  left={{ title: "Active", caption: "Green, with a tick", points: ["They have signed in", "Shows when and on what device, such as last signed in 3 days ago on iPhone"] }}
+  right={{ title: "Invited or Removed", caption: "Clay, or grey", points: ["Invited means they have not signed in yet. Choose Resend Invite", "Removed means their access was taken away in the last 90 days. Choose Give Access Again to undo it"] }}
+/>
+
+Beside the status, **Email Code** or **Passkey Added** says how they sign in. Choose a person's name to see their last five sign ins, with the time, device and rough place, and each passkey with the date it was added.
+
+### What You Can Do for Each Person
+
+- **Resend Invite** emails them how to sign in again.
+- **Remove Access** stops them signing in to this project. Their comments and signatures are kept.
+- **Sign Out Everywhere** ends every device they are signed in on. Studio admins only.
+- **Remove Passkeys** takes every passkey off their account, for a lost phone say. They can still sign in with an email code. Studio admins only.
+
+The client's own page lists who can sign in and which projects each can see, to read. **Manage on the Portal** opens each project's Portal page. To see every client's sign in across the studio, open **Settings**, **Team**, **Clients**. See [Managing Your Team](/help/team).
 
 <Callout type="tip" title="It Happens by Itself When a Lead Signs">
 When a lead signs their agreement online, the person who signed is given access to their new project straight away. See [Leads and Enquiries](/help/leads).

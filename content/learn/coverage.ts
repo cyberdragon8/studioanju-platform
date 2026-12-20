@@ -71,6 +71,7 @@ export const exemptRoutes: Record<string, string> = {
   "/settings/proposals/preview": "Preview of the proposal settings",
   "/settings/proposals/terms": "Part of the proposal settings",
   "/settings/team/[userId]": "Detail page, covered by its help article",
+  "/projects/[projectId]/portal/preview": "Read only preview of the client's portal, opened from the Portal step",
 
   // Project pages without their own step.
   "/projects/[projectId]/activity": "Covered by its help article",
