@@ -1,9 +1,7 @@
 import { getStepMetadata } from "workflow";
 import { buildScheme, planBatch, type PieceNeed } from "@/lib/schemes/propose";
 import { renderScheme } from "@/lib/schemes/render";
-import { describeMissingLooks } from "@/lib/catalogue/looks";
 import { analyseItem } from "@/lib/inspiration/analysis";
-import { copyProductImages, embedMissingProducts } from "@/lib/catalogue/upsert";
 import { runExtraction } from "@/lib/documents/extraction";
 import { listPendingItems } from "@/lib/inspiration/analysis";
 import { runPlanExtraction } from "@/lib/plans/queries";
@@ -94,27 +92,6 @@ export async function analyseImagesWorkflow(studioId: string, projectId: string)
   const ids = await pendingImagesStep(studioId, projectId);
   for (let i = 0; i < ids.length; i += 4) await Promise.all(ids.slice(i, i + 4).map((id) => analyseImageStep(studioId, id)));
   return { analysed: ids.length };
-}
-
-async function embedStep(studioId: string, supplierId: string | null) {
-  "use step";
-  return embedMissingProducts(studioId, supplierId, 100);
-}
-async function copyImagesStep(studioId: string, supplierId: string | null) {
-  "use step";
-  return copyProductImages(studioId, supplierId, 40);
-}
-async function describeStep(studioId: string, supplierId: string | null) {
-  "use step";
-  return describeMissingLooks(studioId, supplierId, 40);
-}
-// After products are added or changed: build style matching vectors, copy product images into our store,
-// then have AI describe each one from its photo so it can be proposed for rooms.
-export async function catalogueUpkeepWorkflow(studioId: string, supplierId: string | null) {
-  "use workflow";
-  for (let i = 0; i < 20; i++) if ((await embedStep(studioId, supplierId)) < 100) break;
-  for (let i = 0; i < 60; i++) if ((await copyImagesStep(studioId, supplierId)) < 40) break;
-  for (let i = 0; i < 60; i++) if ((await describeStep(studioId, supplierId)) < 40) break;
 }
 
 async function planSchemesStep(studioId: string, batchId: string) {

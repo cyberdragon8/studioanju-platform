@@ -6,6 +6,8 @@ import { start } from "workflow/api";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { catalogueRulesChanged, catalogueSuppliersChanged } from "@/lib/catalogue/cached";
+import { countPending } from "@/lib/catalogue/ingest";
+import { queueIngest } from "@/lib/catalogue/ingest-queue";
 import { getScrapeConfig, getSupplier, hasActiveRun } from "@/lib/catalogue/queries";
 import { encryptSecret } from "@/lib/crypto/secret-box";
 import { db } from "@/lib/db";
@@ -196,6 +198,26 @@ export async function startImport(supplierId: string) {
   }
   await log(s.ctx, "supplier.import_started", supplierId);
   return { ok: true as const };
+}
+
+// How many of the supplier's products are still being prepared for search and look-alikes. Polled by the
+// progress line on the supplier's page and the suppliers list while anything is waiting.
+export async function ingestProgress(supplierId: string) {
+  const s = await scope(supplierId);
+  if (!s) return { ok: false as const, pending: 0 };
+  const pending = await countPending(s.ctx.studio.id, { supplierId });
+  return { ok: true as const, pending: pending.products };
+}
+
+// Finish Processing: queues the ingest pipeline for this supplier's products still waiting. If a run already has
+// the supplier, it is left to finish.
+export async function finishProcessing(supplierId: string) {
+  const s = await scope(supplierId);
+  if (!s) return gone;
+  const result = await queueIngest(s.ctx.studio.id, { supplierId });
+  if (result === "failed") return fail("Processing could not be started. Try again in a minute.");
+  await log(s.ctx, "supplier.ingest_started", supplierId, { result });
+  return { ok: true as const, alreadyRunning: result === "running" };
 }
 
 const quickSchema = z.object({

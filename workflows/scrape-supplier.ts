@@ -1,4 +1,5 @@
 import { FatalError, sleep } from "workflow";
+import { queueIngest } from "@/lib/catalogue/ingest-queue";
 import { beginRun, finishRun, noteTaskFailure, PermanentScrapeError, processTask, type ScrapePlan, type ScrapeTask } from "@/lib/scraping/run";
 
 // A supplier import as a durable job. Each page is its own step, so the job can pause between pages,
@@ -27,6 +28,13 @@ async function noteFailure(runId: string, task: ScrapeTask, message: string) {
 async function finish(runId: string, plan: ScrapePlan, outcome: { failures: number; capped: boolean; seen: number }) {
   "use step";
   await finishRun(runId, plan, outcome);
+}
+
+// Every product the import added or changed is then prepared for search and look-alikes by its own job
+// (workflows/ingest.ts), so a long tail of pictures and looks never holds the import open.
+async function queueIngestStep(studioId: string, supplierId: string) {
+  "use step";
+  await queueIngest(studioId, { supplierId });
 }
 
 export async function scrapeSupplierWorkflow(runId: string) {
@@ -60,5 +68,6 @@ export async function scrapeSupplierWorkflow(runId: string) {
   }
 
   await finish(runId, plan, { failures, capped, seen });
+  await queueIngestStep(plan.studioId, plan.supplierId);
   return { started: true, seen, failures, capped };
 }

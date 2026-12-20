@@ -58,7 +58,8 @@ flowchart TD
 | `lib/catalogue/search-query.ts` | Pure parser for prices, sizes, shapes and types in a search, and the ranking rules |
 | `lib/catalogue/suggestions.ts` | Builds the suggestions shown under the search box |
 | `lib/catalogue/csv.ts` | CSV parser and row checks |
-| `lib/catalogue/upsert.ts` | `upsertProducts`, `embedMissingProducts`, `copyProductImages`, `markDiscontinued`, `productImageSrc` |
+| `lib/catalogue/upsert.ts` | `upsertProducts`, `embedMissingProducts`, `embedProductBatch`, `copyProductImages`, `copyImagesWhere`, `markDiscontinued`, `productImageSrc` |
+| `lib/catalogue/ingest.ts` | `ingestProducts`, `countPending`, `runIngestBatch`, `finishIngest`, `ingestInline` |
 | `lib/catalogue/looks.ts`, `lib/ai/describe-product.ts` | AI description of each product from its photo |
 | `lib/catalogue/product-types.ts` | The fixed list of product types |
 | `workflows/jobs.ts` | `catalogueUpkeepWorkflow` |
@@ -169,15 +170,17 @@ flowchart TD
 
 Nothing is saved on the first pass. The designer sees what would happen and confirms.
 
-### Catalogue Upkeep
+### Ingest Pipeline
 
-After a manual add, an edit or a CSV import, `jobs.catalogueUpkeep` starts `catalogueUpkeepWorkflow`. A website import does the same work at the end of its own run.
+After any import, a manual add, an edit, a clip or a refresh, the ingest pipeline (`lib/catalogue/ingest.ts`, durable as `ingestProductsWorkflow`) works through every product still missing an output, in batches, until none are left. A nightly cron (`/api/cron/ingest`) is the safety net. See `docs/architecture/scraping-pipeline.md`, Ingest Pipeline.
 
 | Step | Function | What It Does |
 |---|---|---|
-| 1 | `embedMissingProducts` | Builds the text vector from name, brand, category, materials, colour and description. 1,536 numbers per product |
-| 2 | `copyProductImages` | Copies each product picture into the private store at `studios/{studioId}/products/{productId}.{ext}`. Checked by content, 8 MB limit, retried after seven days when it fails |
-| 3 | `describeMissingLooks` | AI describes each product from its stored photo |
+| 1 | `refreshProductRollups` | Stored search figures: prices, codes and the words a search matches |
+| 2 | `copyImagesWhere` | Copies each product picture into the private store at `studios/{studioId}/products/{productId}.{ext}`. Checked by content, 8 MB limit, retried after seven days when it fails |
+| 3 | `embedProductBatch` | Builds the text vector from name, brand, category, materials, colour and description. 1,536 numbers per product |
+| 4 | `describeLookBatch` | AI describes each product from its stored photo, and builds the look vector |
+| 5 | `finishIngest` | Drops the cached Type list and reindexes the supplier's knowledge passage |
 
 ### Product Looks by AI
 

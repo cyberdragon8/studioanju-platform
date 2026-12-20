@@ -2,11 +2,11 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { catalogueSuppliersChanged } from "@/lib/catalogue/cached";
 import { getSupplier } from "@/lib/catalogue/queries";
+import { ingestAfterResponse } from "@/lib/catalogue/ingest-queue";
 import { upsertProducts } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { productClips, products, productVariants, slotOptions, suppliers } from "@/lib/db/schema";
-import { jobs } from "@/lib/jobs/start";
 import { parseMoney } from "@/lib/pricing/money";
 import { getSlot } from "@/lib/selection/queries";
 import { toInt } from "@/lib/validation/catalogue";
@@ -110,6 +110,7 @@ export async function saveClip(actor: ClipActor, d: ClipInput, via: ClipVia): Pr
     await audit({ studioId: actor.studioId, userId: actor.userId, action: "schedule.option_clipped", targetType: "project", targetId: slot.slot.projectId, meta: { slot: slot.slot.name, productId: product.id, via } });
   }
 
-  if (created) await jobs.catalogueUpkeep(actor.studioId, product.supplierId);
+  // Its vectors and look, and its picture if it was not copied above, are prepared in the background.
+  if (created) await ingestAfterResponse(actor.studioId, { productIds: [product.id] });
   return { ok: true, productId: product.id, variantId: variant.id, supplierId: product.supplierId, created, addedToItem: Boolean(slot), itemName: slot?.slot.name ?? null };
 }

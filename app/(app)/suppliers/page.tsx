@@ -7,6 +7,7 @@ import { SupplierList, type SupplierRowData } from "@/components/suppliers/suppl
 import { runCounts } from "@/components/suppliers/run-result";
 import { Panel } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
+import { pendingBySupplier } from "@/lib/catalogue/ingest";
 import { listSuppliers } from "@/lib/catalogue/queries";
 import { can } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
@@ -37,7 +38,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   const isAdmin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team");
   // One window for both weekly figures, so they describe the same seven days.
   const weekAgo = daysAgo(7);
-  const [rows, latestRuns, configs, logins, rules, [added], [changes]] = await Promise.all([
+  const [rows, latestRuns, configs, logins, rules, [added], [changes], preparing] = await Promise.all([
     listSuppliers(studioId),
     db
       .selectDistinctOn([scrapeRuns.supplierId], {
@@ -66,6 +67,8 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
     // Counted from the catalogue itself, so it can never exceed the products there are.
     db.select({ n: count() }).from(products).where(and(eq(products.studioId, studioId), gte(products.createdAt, weekAgo))),
     db.select({ n: sum(scrapeRuns.pricesChanged) }).from(scrapeRuns).where(and(eq(scrapeRuns.studioId, studioId), gte(scrapeRuns.startedAt, weekAgo))),
+    // Products still being prepared for search and look-alikes, per supplier.
+    pendingBySupplier(studioId),
   ]);
   const withLogin = new Set(logins.map((l) => l.supplierId));
 
@@ -87,6 +90,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       leadTimeDays: supplier.leadTimeDays,
       active: supplier.active,
       products: Number(productCount),
+      preparing: preparing.get(supplier.id) ?? 0,
       schedule: config?.schedule ?? "off",
       canImport: Boolean(config?.startUrls?.length),
       // Set to read a signed in trade portal, with no login saved to read it with.

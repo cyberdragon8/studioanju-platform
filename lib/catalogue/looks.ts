@@ -1,6 +1,6 @@
 import "server-only";
 import { embedMany } from "ai";
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { describeProduct, lookText, type ProductLook } from "@/lib/ai/describe-product";
 import { aiMocked, models } from "@/lib/ai/models";
 import { db } from "@/lib/db";
@@ -32,19 +32,27 @@ async function photoOf(row: { imageBlobPathname: string | null }) {
 // until fewer than `limit` come back stops when the AI is failing rather than retrying the same products.
 // A product waits until its photo has been copied, or copying has been tried, so the photo is used when there is one.
 export async function describeMissingLooks(studioId: string, supplierId: string | null, limit = 40): Promise<number> {
+  const where = and(
+    eq(products.studioId, studioId),
+    supplierId ? eq(products.supplierId, supplierId) : sql`true`,
+    isNull(products.lookedAt),
+    or(sql`${products.imageBlobPathname} is not null`, sql`${products.imageCheckedAt} is not null`, isNull(products.imageUrl)),
+  )!;
+  return (await describeLookBatch(where, limit)).done;
+}
+
+// One batch of looks for the products `where` picks, in id order so a caller can carry on from the last id tried
+// and never pays for the same product twice in one run. A product that fails is left for a later run.
+// Each look described is stamped with looked_at, which is what the AI Usage report counts.
+export async function describeLookBatch(where: SQL, limit = 40): Promise<{ tried: number; done: number; last: string | null }> {
   const rows = await db
     .select({ id: products.id, name: products.name, category: products.category, description: products.description, imageBlobPathname: products.imageBlobPathname, materials: products.materials, colour: products.colour })
     .from(products)
-    .where(
-      and(
-        eq(products.studioId, studioId),
-        supplierId ? eq(products.supplierId, supplierId) : sql`true`,
-        isNull(products.lookedAt),
-        or(sql`${products.imageBlobPathname} is not null`, sql`${products.imageCheckedAt} is not null`, isNull(products.imageUrl)),
-      ),
-    )
+    .where(where)
+    .orderBy(asc(products.id))
     .limit(limit);
-  if (!rows.length) return 0;
+  if (!rows.length) return { tried: 0, done: 0, last: null };
+  const last = rows.at(-1)!.id;
 
   const looks = new Map<string, ProductLook>();
   const queue = [...rows];
@@ -62,7 +70,7 @@ export async function describeMissingLooks(studioId: string, supplierId: string 
   );
 
   const done = rows.filter((r) => looks.has(r.id));
-  if (!done.length) return 0;
+  if (!done.length) return { tried: rows.length, done: 0, last };
   const texts = done.map((r) => lookText(looks.get(r.id)!, r.name));
   const vectors = aiMocked()
     ? texts.map((t) => Array.from({ length: EMBEDDING_DIMENSIONS }, (_, j) => (j === t.length % EMBEDDING_DIMENSIONS ? 1 : 0)))
@@ -89,5 +97,5 @@ export async function describeMissingLooks(studioId: string, supplierId: string 
   // The look's words are part of what a search matches. A new type reaches the Type filter within a minute or two,
   // when the cached list of types next refreshes (lib/catalogue/cached.ts).
   await refreshProductRollups(done.map((r) => r.id));
-  return done.length;
+  return { tried: rows.length, done: done.length, last };
 }

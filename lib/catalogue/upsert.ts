@@ -1,6 +1,6 @@
 import "server-only";
 import { put } from "@vercel/blob";
-import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { embedMany } from "ai";
 import { aiMocked, models } from "@/lib/ai/models";
 import { db } from "@/lib/db";
@@ -116,17 +116,24 @@ export const productText = (p: { name: string; brand: string | null; category: s
 
 // Builds style matching vectors for products that do not have one yet. Returns how many were done.
 export async function embedMissingProducts(studioId: string, supplierId: string | null, limit = 100): Promise<number> {
+  return (await embedProductBatch(and(eq(products.studioId, studioId), isNull(products.embedding), supplierId ? eq(products.supplierId, supplierId) : undefined)!, limit)).done;
+}
+
+// One batch of style matching vectors for the products `where` picks, in id order so a caller can carry on from
+// the last id. The ingest pipeline (lib/catalogue/ingest.ts) passes a condition that only picks products without one.
+export async function embedProductBatch(where: SQL, limit = 100): Promise<{ tried: number; done: number; last: string | null }> {
   const rows = await db
     .select({ id: products.id, name: products.name, brand: products.brand, category: products.category, description: products.description, materials: products.materials, colour: products.colour })
     .from(products)
-    .where(and(eq(products.studioId, studioId), isNull(products.embedding), supplierId ? eq(products.supplierId, supplierId) : sql`true`))
+    .where(where)
+    .orderBy(asc(products.id))
     .limit(limit);
-  if (!rows.length) return 0;
+  if (!rows.length) return { tried: 0, done: 0, last: null };
   const embeddings = aiMocked()
     ? rows.map((_, i) => Array.from({ length: EMBEDDING_DIMENSIONS }, (__, j) => (j === i % EMBEDDING_DIMENSIONS ? 1 : 0)))
     : (await embedMany({ model: models.embedding, values: rows.map(productText) })).embeddings;
   for (const [i, row] of rows.entries()) await db.update(products).set({ embedding: embeddings[i] }).where(eq(products.id, row.id));
-  return rows.length;
+  return { tried: rows.length, done: rows.length, last: rows.at(-1)!.id };
 }
 
 // Copies product images from supplier sites into our private store, a few at a time. Returns how many were tried.
@@ -134,20 +141,24 @@ export async function embedMissingProducts(studioId: string, supplierId: string 
 // Pass productIds to copy only those, for example the products a presentation is about to show.
 export async function copyProductImages(studioId: string, supplierId: string | null, limit = 40, productIds?: string[]): Promise<number> {
   if (productIds && !productIds.length) return 0;
-  const rows = await db
-    .select({ id: products.id, imageUrl: products.imageUrl })
-    .from(products)
-    .where(
-      and(
-        eq(products.studioId, studioId),
-        supplierId ? eq(products.supplierId, supplierId) : sql`true`,
-        productIds ? inArray(products.id, productIds) : undefined,
-        isNotNull(products.imageUrl),
-        isNull(products.imageBlobPathname),
-        sql`(${products.imageCheckedAt} is null or ${products.imageCheckedAt} < now() - interval '7 days')`,
-      ),
-    )
-    .limit(limit);
+  return copyImagesWhere(
+    studioId,
+    and(
+      eq(products.studioId, studioId),
+      supplierId ? eq(products.supplierId, supplierId) : sql`true`,
+      productIds ? inArray(products.id, productIds) : undefined,
+      isNotNull(products.imageUrl),
+      isNull(products.imageBlobPathname),
+      sql`(${products.imageCheckedAt} is null or ${products.imageCheckedAt} < now() - interval '7 days')`,
+    )!,
+    limit,
+  );
+}
+
+// Copies the pictures of the products `where` picks, a few at a time. Every product tried is stamped as checked,
+// so a caller looping until fewer than `limit` come back always finishes. Returns how many were tried.
+export async function copyImagesWhere(studioId: string, where: SQL, limit = 40): Promise<number> {
+  const rows = await db.select({ id: products.id, imageUrl: products.imageUrl }).from(products).where(where).limit(limit);
 
   const queue = [...rows];
   await Promise.all(

@@ -25,5 +25,7 @@ export const config: VercelConfig = {
     { path: "/api/cron/payment-reminders", schedule: "5 23 * * *" },
     // 2am Brisbane time: bring the assistant's knowledge index up to date for every studio. Only changed records are embedded.
     { path: "/api/cron/knowledge", schedule: "0 16 * * *" },
+    // 1am Brisbane time: queue the ingest pipeline for any supplier with products not yet ready for search and look-alikes.
+    { path: "/api/cron/ingest", schedule: "0 15 * * *" },
   ],
 };
