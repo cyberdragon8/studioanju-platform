@@ -10,6 +10,8 @@ import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
 import type { RenderReference } from "@/lib/db/schema";
+import { CheckDetails, CheckStatus } from "@/components/renders/render-check";
+import { checkPending, loadCheck } from "@/lib/renders/checks";
 import { getRender } from "@/lib/renders/generate";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import { loadSchedule } from "@/lib/selection/queries";
@@ -35,12 +37,14 @@ export default async function RenderPage({ params }: { params: Promise<{ project
     return chosen ? [{ slotId: slot.id, label: `${slot.name}: ${chosen.productName}` }] : [];
   });
   const isChange = Boolean(render.editOfPathname);
+  const check = render.status === "ready" ? await loadCheck(ctx.studio.id, render.id) : null;
+  const checking = checkPending(check);
   const shown = render.references.filter((r) => r.used);
   const described = render.references.filter((r) => !r.used);
 
   return (
     <>
-      {render.status === "generating" ? <RenderWatcher /> : null}
+      {render.status === "generating" || checking ? <RenderWatcher /> : null}
       <SectionHeader back={{ href: list, label: "Back to Renders" }} title={`${room?.name ?? "Room"} Render`} intro={`Made ${formatTimestamp(render.createdAt)}`} route="/projects/[projectId]/renders/[renderId]" />
 
       {render.status === "generating" ? (
@@ -92,6 +96,15 @@ export default async function RenderPage({ params }: { params: Promise<{ project
                   </figcaption>
                 </figure>
               </div>
+
+              {check || checking ? (
+                <Panel title="Product Check" description="After each render, AI compares the picture with each product's own photo and looks for anything that should not be there." className="mt-5">
+                  <div data-guide="renders.check" className="grid gap-3">
+                    <CheckStatus check={check} checking={checking} className="text-sm" />
+                    <CheckDetails projectId={project.id} renderId={render.id} check={check} open="render" />
+                  </div>
+                </Panel>
+              ) : null}
 
               <Panel title="What Went Into It" className="mt-5">
                 <dl className="grid gap-4 text-sm leading-relaxed">

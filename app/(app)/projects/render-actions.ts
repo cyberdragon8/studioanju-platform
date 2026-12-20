@@ -5,13 +5,15 @@ import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { renders } from "@/lib/db/schema";
+import { renders, schemePieces } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { getInspirationItem } from "@/lib/inspiration/queries";
 import { removeStoredFile } from "@/lib/inspiration/store";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { loadSchedule } from "@/lib/selection/queries";
 import { jobs } from "@/lib/jobs/start";
+import { extrasNote, redrawNote } from "@/lib/renders/check-rules";
+import { loadCheck } from "@/lib/renders/checks";
 import { getRender, NOTHING_TO_SHOW } from "@/lib/renders/generate";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 
@@ -166,4 +168,81 @@ export async function changeOneItem(projectId: string, renderId: string, input: 
   await log(s.ctx, "render.item_changed", row.id, projectId);
   await jobs.render(s.ctx.studio.id, row.id);
   return { ok: true as const, renderId: row.id };
+}
+
+// A new version of a finished render that changes it: either one piece redrawn (slotId is the room item or scheme
+// piece) or the extras taken out (slotId null). The finished render is kept as this version's "before".
+async function editRender(ctx: StudioContext, previous: NonNullable<Awaited<ReturnType<typeof getRender>>>, slotId: string | null, notesText: string) {
+  const [row] = await db
+    .insert(renders)
+    .values({
+      studioId: ctx.studio.id,
+      projectId: previous.projectId,
+      roomId: previous.roomId,
+      schemeId: previous.schemeId,
+      baseKind: "view",
+      basePathname: previous.resultPathname,
+      baseContentType: previous.resultContentType,
+      editOfPathname: previous.resultPathname,
+      editOfContentType: previous.resultContentType,
+      editSlotId: slotId,
+      notes: notesText,
+      parentId: previous.parentId ?? previous.id,
+      createdBy: ctx.user.id,
+    })
+    .returning({ id: renders.id });
+  return row.id;
+}
+
+// Loads a finished render and its product check for one of the Redraw buttons.
+async function checkedRender(projectId: string, renderId: string) {
+  const s = await scope(projectId);
+  const render = s && uuid.safeParse(renderId).success ? await getRender(s.ctx.studio.id, renderId) : null;
+  if (!s || !render || render.projectId !== projectId) return { refused: missing };
+  if (render.status !== "ready" || !render.resultPathname || !render.resultContentType) return { refused: fail("Only a finished render can be redrawn.") };
+  const check = await loadCheck(s.ctx.studio.id, render.id);
+  if (!check?.result) return { refused: fail("This render has not been checked yet.") };
+  if (await busy(s.ctx, render.roomId)) return { refused: fail("A render for this room is already being made. Wait for it to finish.") };
+  return { refused: null, s, render, check: check.result };
+}
+
+// Redraws one piece the check found does not match its product, using that product's photo, and leaves the rest.
+export async function redrawPiece(projectId: string, renderId: string, variantId: string) {
+  if (!uuid.safeParse(variantId).success) return missing;
+  const found = await checkedRender(projectId, renderId);
+  if (found.refused) return found.refused;
+  const { s, render, check } = found;
+  const verdict = check.pieces.find((p) => p.variantId === variantId);
+  const reference = render.references.find((r) => r.variantId === variantId);
+  if (!verdict || !reference) return fail("That piece is not in this render.");
+  // The item to redraw: the scheme piece with this product, or the room item with it selected.
+  let slotId: string | null = null;
+  if (render.schemeId) {
+    const [piece] = await db
+      .select({ id: schemePieces.id })
+      .from(schemePieces)
+      .where(and(eq(schemePieces.studioId, s.ctx.studio.id), eq(schemePieces.schemeId, render.schemeId), eq(schemePieces.variantId, variantId)))
+      .limit(1);
+    slotId = piece?.id ?? null;
+  } else {
+    const room = (await loadSchedule(s.ctx.studio.id, projectId)).rooms.find((r) => r.id === render.roomId);
+    slotId = room?.slots.find((x) => x.options.some((o) => o.selected && o.variantId === variantId))?.id ?? null;
+  }
+  if (!slotId) return fail("That product is no longer chosen for this room. Make a new render instead.");
+  const id = await editRender(s.ctx, render, slotId, redrawNote(verdict, reference.quantity ?? 1));
+  await log(s.ctx, "render.piece_redrawn", id, projectId);
+  await jobs.render(s.ctx.studio.id, id);
+  return { ok: true as const, renderId: id };
+}
+
+// Takes out everything the check found that is not one of the render's products.
+export async function redrawWithoutExtras(projectId: string, renderId: string) {
+  const found = await checkedRender(projectId, renderId);
+  if (found.refused) return found.refused;
+  const { s, render, check } = found;
+  if (!check.extras.length) return fail("Nothing extra was found in this render.");
+  const id = await editRender(s.ctx, render, null, extrasNote(check.extras));
+  await log(s.ctx, "render.extras_removed", id, projectId);
+  await jobs.render(s.ctx.studio.id, id);
+  return { ok: true as const, renderId: id };
 }

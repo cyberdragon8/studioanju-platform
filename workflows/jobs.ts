@@ -7,6 +7,7 @@ import { copyProductImages, embedMissingProducts } from "@/lib/catalogue/upsert"
 import { runExtraction } from "@/lib/documents/extraction";
 import { listPendingItems } from "@/lib/inspiration/analysis";
 import { runPlanExtraction } from "@/lib/plans/queries";
+import { checkFinishedRender } from "@/lib/renders/checks";
 import { generateRender } from "@/lib/renders/generate";
 import { generatePanorama, pendingTourRooms } from "@/lib/tour/generate";
 import { draftVisit, listUntranscribed, transcribeItem } from "@/lib/site-visits/process";
@@ -36,9 +37,28 @@ async function renderStep(studioId: string, renderId: string) {
   "use step";
   await generateRender(studioId, renderId);
 }
+// Whether this is the step's last try. Outside the job system there are no retries, so the first is also the last.
+function lastAttempt() {
+  try {
+    const { attempt, maxAttempts } = getStepMetadata();
+    return attempt >= maxAttempts;
+  } catch {
+    return true;
+  }
+}
+
+async function checkRenderStep(studioId: string, renderId: string) {
+  "use step";
+  await checkFinishedRender(studioId, renderId, lastAttempt());
+}
+// A failed check is usually the AI service being busy, so it is tried twice more before it is recorded as failed.
+checkRenderStep.maxRetries = 2;
+
+// Makes the render, then checks it against the products it should show.
 export async function renderWorkflow(studioId: string, renderId: string) {
   "use workflow";
   await renderStep(studioId, renderId);
+  await checkRenderStep(studioId, renderId);
 }
 
 async function pendingTourRoomsStep(studioId: string, tourId: string, only: string[] | null) {
@@ -48,16 +68,7 @@ async function pendingTourRoomsStep(studioId: string, tourId: string, only: stri
 }
 async function panoramaStep(studioId: string, tourRoomId: string) {
   "use step";
-  // Outside the job system (when it could not be reached and the work runs straight after the page responds) there
-  // are no retries, so the first attempt is also the last.
-  let last = true;
-  try {
-    const { attempt, maxAttempts } = getStepMetadata();
-    last = attempt >= maxAttempts;
-  } catch {
-    last = true;
-  }
-  await generatePanorama(studioId, tourRoomId, last);
+  await generatePanorama(studioId, tourRoomId, lastAttempt());
 }
 // Each room's picture takes about a minute. A failure is usually the image service being busy, so it is tried twice more.
 panoramaStep.maxRetries = 2;
@@ -116,14 +127,19 @@ async function buildSchemeStep(studioId: string, schemeId: string, needs: PieceN
 }
 async function renderSchemeStep(studioId: string, schemeId: string) {
   "use step";
-  await renderScheme(studioId, schemeId);
+  return renderScheme(studioId, schemeId);
+}
+// Renders a scheme, then checks the render against the scheme's products.
+async function renderAndCheckScheme(studioId: string, schemeId: string) {
+  const renderId = await renderSchemeStep(studioId, schemeId);
+  if (renderId) await checkRenderStep(studioId, renderId);
 }
 // Proposes a batch of room schemes: plans the room and its directions once, then builds and renders each scheme.
 export async function proposeSchemesWorkflow(studioId: string, batchId: string) {
   "use workflow";
   const { schemeIds, needs } = await planSchemesStep(studioId, batchId);
   await Promise.all(schemeIds.map((id) => buildSchemeStep(studioId, id, needs, null)));
-  await Promise.all(schemeIds.map((id) => renderSchemeStep(studioId, id)));
+  await Promise.all(schemeIds.map((id) => renderAndCheckScheme(studioId, id)));
   return { schemes: schemeIds.length };
 }
 
@@ -131,7 +147,7 @@ export async function proposeSchemesWorkflow(studioId: string, batchId: string) 
 export async function repickSchemeWorkflow(studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) {
   "use workflow";
   await buildSchemeStep(studioId, schemeId, needs, steer);
-  await renderSchemeStep(studioId, schemeId);
+  await renderAndCheckScheme(studioId, schemeId);
 }
 
 async function untranscribedStep(studioId: string, visitId: string) {

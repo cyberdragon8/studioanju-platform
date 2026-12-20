@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { renders, roomSchemes } from "@/lib/db/schema";
+import { checkPending, loadChecks } from "@/lib/renders/checks";
 import type { SchemeState } from "./compare";
 
 // Where the work on a scheme is up to, written as it goes so the page can show it live. Writes happen one at a
@@ -34,10 +35,15 @@ export async function schemeStates(studioId: string, projectId: string, schemeId
       .from(roomSchemes)
       .where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.projectId, projectId), inArray(roomSchemes.id, schemeIds))),
     db
-      .select({ schemeId: renders.schemeId, status: renders.status })
+      .select({ id: renders.id, schemeId: renders.schemeId, status: renders.status })
       .from(renders)
       .where(and(eq(renders.studioId, studioId), inArray(renders.schemeId, schemeIds)))
       .orderBy(desc(renders.createdAt)),
   ]);
-  return rows.map((r) => ({ ...r, rendering: renderRows.find((x) => x.schemeId === r.id)?.status === "generating" }));
+  const latest = rows.map((r) => renderRows.find((x) => x.schemeId === r.id));
+  const checks = await loadChecks(studioId, latest.flatMap((x) => (x?.status === "ready" ? [x.id] : [])));
+  return rows.map((r, i) => {
+    const render = latest[i];
+    return { ...r, rendering: render?.status === "generating", checking: render?.status === "ready" ? checkPending(checks.get(render.id)) : false };
+  });
 }
