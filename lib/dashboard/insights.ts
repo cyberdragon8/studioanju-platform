@@ -11,7 +11,8 @@ import { activeOn, delta, percentText } from "@/lib/reports/figures";
 import { addDays, previousPeriod, trendMonths } from "@/lib/reports/periods";
 import { wholeMoney } from "@/lib/reports/table";
 import type { Figure } from "@/lib/reports/types";
-import { stages } from "@/lib/validation/projects";
+import { installingIds } from "@/lib/projects/installation";
+import { phaseFor, phases } from "@/lib/projects/steps";
 import type { UpcomingEvent } from "./upcoming";
 
 // The dashboard's figures: a row of headline tiles with how each moved against the same days last month and a
@@ -153,7 +154,9 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
   });
 
   // ---------- Projects by stage ----------
-  const byStage = stages.filter((s) => s.value !== "complete").map((s) => ({ ...s, count: running.filter((p) => p.stage === s.value).length }));
+  // The six steps, less Handover. A project in Ordering counts under Installation once everything has arrived.
+  const arrived = await installingIds(studioId, running);
+  const byStage = phases.filter((s) => s.key !== "handover").map((s) => ({ value: s.key as string, label: s.label as string, count: running.filter((p) => phaseFor(p.stage, arrived.has(p.id)) === s.key).length }));
   const completeThisYear = projects.filter((p) => p.completedOn && p.completedOn >= resolvePeriod({}, today).from).length;
 
   // ---------- Coming up ----------

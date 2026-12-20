@@ -2,40 +2,10 @@
 // the studio. Pure, so each stage's next step and every count can be tested without a database.
 
 import type { ApprovalTally } from "./next-step";
+import { phaseFor } from "./steps";
 
-/** The six steps a project goes through, as the studio talks about them. */
-export const phases = [
-  { key: "brief", label: "Brief" },
-  { key: "design", label: "Design" },
-  { key: "presentation", label: "Presentation" },
-  { key: "ordering", label: "Ordering" },
-  { key: "installation", label: "Installation" },
-  { key: "handover", label: "Handover" },
-] as const;
-export type Phase = (typeof phases)[number]["key"];
-
-/**
- * The step a project is on, from its stage. Concept and Selection are both design work; Approved is the end of the
- * presentation. A project in Ordering moves on to Installation once everything on order has arrived.
- */
-export function phaseFor(stage: string, deliveriesComplete = false): Phase {
-  switch (stage) {
-    case "brief":
-      return "brief";
-    case "concept":
-    case "selection":
-      return "design";
-    case "presentation":
-    case "approved":
-      return "presentation";
-    case "ordering":
-      return deliveriesComplete ? "installation" : "ordering";
-    case "complete":
-      return "handover";
-    default:
-      return "brief";
-  }
-}
+// The six steps and how a stored stage maps onto them live in steps.ts, the one stage list the studio uses.
+export { phaseFor, phases, type Phase } from "./steps";
 
 export type OverviewRoom = { id: string; name: string; hasSize: boolean; hasChosenScheme: boolean; selectedCount: number };
 
@@ -126,7 +96,7 @@ export function overviewNextStep(f: OverviewFacts): OverviewStep | null {
     f.installBooked ? null : { key: "install", title: "Book the Installation", text: "Everything has arrived. Book a day to place the pieces, and let the client and trades know.", action: "Book Installation", href: `${base}/calendar`, learn: "orders" };
   const invoice = (): OverviewStep | null =>
     f.canSeeCosts && !f.finalInvoiceSent ? { key: "invoice", title: "Send the Final Invoice", text: "The project is handed over. Send the final invoice for the balance.", action: "Open Invoices", href: `${base}/money`, learn: "finance" } : null;
-  const handover = (): OverviewStep => ({ key: "handover", title: "Hand Over the Project", text: "When the pieces are in place and the client is happy, move the project to Complete.", action: "Open Settings", href: `${base}/settings`, learn: "project-setup" });
+  const handover = (): OverviewStep => ({ key: "handover", title: "Hand Over the Project", text: "When the pieces are in place and the client is happy, move the project to Handover.", action: "Open Settings", href: `${base}/settings`, learn: "project-setup" });
 
   const first = (...checks: (() => OverviewStep | null)[]) => {
     for (const check of checks) {

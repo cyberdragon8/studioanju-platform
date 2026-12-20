@@ -56,7 +56,7 @@ Each page has its own **Help for This Page** link next to its title, which opens
 The **Overview** is the project's front page. Read it from the top down.
 
 <ScreenMap label="The parts of the Overview" items={[
-  { name: "Stage Bar", text: "Brief, Design, Presentation, Ordering, Installation and Handover. The current stage is filled in dark. Change Stage sits at its end.", icon: "list-checks" },
+  { name: "Stage Bar", text: "Brief, Design, Presentation, Ordering, Installation and Handover. The current stage is filled in dark. Click a stage to move the project there.", icon: "list-checks" },
   { name: "Key Numbers", text: "Four tiles: the budget, what is selected so far with a bar, the margin (if you can see costs) and the target completion date with the days left.", icon: "wallet" },
   { name: "Next Step", text: "One thing to do now, with a big button. Show Me How opens a short lesson. Waiting on You sits beside it when something needs you.", icon: "circle-check" },
   { name: "Setup", text: "For a new project: six steps in one strip, such as Brief and Rooms. Each ticks itself as the work is added.", icon: "clipboard-list" },
@@ -159,45 +159,51 @@ In the menu, Progress says how many rooms have a render, such as **3 of 14 rende
 
 ## Stages
 
-The **Overview** shows six stages in a bar across the top: Brief, Design, Presentation, Ordering, Installation and Handover. The current stage is filled in dark. The stage moves on by itself as the work happens. To change it yourself, choose **Change Stage**, or open **Project**, then **Settings**.
+Every project moves through six stages: **Brief**, **Design**, **Presentation**, **Ordering**, **Installation** and **Handover**. The same six show everywhere in the studio: the stage bar, the project header, the projects list, the dashboard, reports and Studio Tasks.
 
 <UiMock caption="The stage bar on a project's Overview. Stages before the current one have a tick.">
   <MockStages stages={["Brief", "Design", "Presentation", "Ordering", "Installation", "Handover"]} current={1} />
 </UiMock>
 
-Behind the bar, a project has seven stages. Concept and Selection both show as Design. Presentation and Approved both show as Presentation. A project in Ordering shows as Installation once everything on order has arrived.
-
 | Stage | What It Means |
 | --- | --- |
 | Brief | Gathering the brief, budget and rooms |
-| Concept | Building inspiration and direction |
-| Selection | Choosing furniture and finishes |
-| Presentation | Presenting to the client |
-| Approved | The client has signed off |
+| Design | Building the look, then choosing furniture and finishes |
+| Presentation | Presenting to the client and collecting approvals |
 | Ordering | Orders are with suppliers |
-| Complete | Installed and finished |
+| Installation | Everything on order has arrived, ready to install |
+| Handover | Installed, handed over and finished |
+
+### Change the Stage
+
+The stage moves on by itself as the work happens. To move it yourself, click a stage on the bar. A small box asks, for example, **Move the Project to Design?** Click **Move to Design** to save it, or **Cancel**. The bar is on the **Overview**, and on **Project**, then **Settings**. You can also use the Tab and Enter keys.
+
+**Installation** starts by itself once everything on order has arrived, so you cannot pick it. Rest your mouse on it to see why. Click it for a link to **Deliveries**, where you can see what is still to come.
 
 ### Stages That Move On by Themselves
 
 <Steps>
+<Step title="Sign the Proposal">
+The project moves to **Design**.
+</Step>
 <Step title="Choose a Room Scheme">
-The project moves to **Selection**.
+The project stays in **Design**, with its first choices made.
 </Step>
 <Step title="Publish a Presentation">
 The project moves to **Presentation**.
 </Step>
-<Step title="The Client Approves Every Item">
-Once every item in a published presentation is approved, the project moves to **Approved**.
-</Step>
 <Step title="Send the First Order">
 When the first purchase order goes to a supplier, the project moves to **Ordering**.
 </Step>
+<Step title="Everything Arrives">
+Once everything on order has arrived, the project shows as **Installation**.
+</Step>
 </Steps>
 
-A stage only ever moves forward on its own. If you have already set a later stage by hand, it is left alone. Each automatic move shows in the project's activity, with the reason.
+A stage only ever moves forward on its own. If you have already set a later stage by hand, it is left alone. Each move shows in the project's activity, with the reason.
 
 <Callout type="note">
-The stage is a label for you and your team. It does not lock or unlock anything, so you can open any part of the project at any stage. Once a project is marked Complete, it leaves the list of projects in progress on your dashboard.
+The stage is a label for you and your team. It does not lock or unlock anything, so you can open any part of the project at any stage. Once a project reaches Handover, it leaves the list of projects in progress on your dashboard.
 </Callout>
 
 ## Messages

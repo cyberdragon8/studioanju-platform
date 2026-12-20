@@ -5,7 +5,7 @@ import { people, signIn } from "./fixtures";
 // the Search help article, so the source card and follow ups are always the same.
 
 const shown = { visible: true } as const;
-const question = { id: "q1", role: "user", parts: [{ type: "text", text: "Which projects are in the Selection stage?" }] };
+const question = { id: "q1", role: "user", parts: [{ type: "text", text: "Which projects are in the Design stage?" }] };
 
 test("assistant: one box finds records and answers questions with sources", async ({ page }) => {
   test.setTimeout(120_000);
@@ -43,15 +43,15 @@ test("assistant: one box finds records and answers questions with sources", asyn
     await page.keyboard.press("ControlOrMeta+k");
     await expect(panel).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15_000 });
-  await panel.getByRole("combobox").fill("Which projects are in the Selection stage?");
-  const ask = panel.getByRole("option", { name: "Ask the Assistant: Which projects are in the Selection stage?" });
+  await panel.getByRole("combobox").fill("Which projects are in the Design stage?");
+  const ask = panel.getByRole("option", { name: "Ask the Assistant: Which projects are in the Design stage?" });
   await expect(ask).toHaveAttribute("aria-selected", "true");
   await panel.getByRole("combobox").press("Enter");
 
   const log = panel.getByRole("log", { name: "Assistant conversation" });
-  await expect(log).toContainText("Which projects are in the Selection stage?");
+  await expect(log).toContainText("Which projects are in the Design stage?");
   await expect(log).toContainText("This is a sample answer, because AI is switched off here.");
-  await expect(log.locator("strong", { hasText: "Which projects are in the Selection stage?" })).toBeVisible();
+  await expect(log.locator("strong", { hasText: "Which projects are in the Design stage?" })).toBeVisible();
   await expect(log).not.toContainText("**");
   // The record the answer used shows as a source card, with its kind for screen readers.
   const sources = log.getByRole("list", { name: "Sources" });
@@ -64,7 +64,7 @@ test("assistant: one box finds records and answers questions with sources", asyn
   await followUp.fill("How do I add a supplier?");
   await followUp.press("Enter");
   await expect(log.locator("strong", { hasText: "How do I add a supplier?" })).toBeVisible();
-  await expect(log).toContainText("Which projects are in the Selection stage?");
+  await expect(log).toContainText("Which projects are in the Design stage?");
 
   // New Chat starts again, back at the empty panel.
   await panel.getByRole("button", { name: "New Chat" }).click();

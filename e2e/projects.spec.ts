@@ -105,19 +105,26 @@ test.describe("projects", () => {
 
   test("stage changes are saved", async ({ page }) => {
     await createProject(page, "Stage Check");
-    // The overview shows the stage; it is changed under Project, Settings.
-    await expect(page.locator("[data-guide='project.stage-bar'] [aria-current=step]").filter({ visible: true })).toContainText("Brief");
+    // The stage bar shows the six steps, and each step is also how the stage is changed.
+    const bar = page.locator("[data-guide='project.stage-bar']").filter({ visible: true });
+    await expect(bar.locator("[aria-current=step]")).toContainText("Brief");
+    await bar.getByRole("button", { name: /^Design/ }).click();
+    await expect(page.getByText("Move the Project to Design?").filter({ visible: true })).toBeVisible();
+    await page.getByRole("button", { name: "Move to Design" }).filter({ visible: true }).click();
+    await expect(page.getByText("Moved to Design").filter({ visible: true })).toBeVisible();
+    await page.reload();
+    await expect(bar.locator("[aria-current=step]")).toContainText("Design");
+    // Installation is never picked by hand: it explains itself and offers Deliveries.
+    await bar.getByRole("button", { name: /^Installation/ }).click();
+    await expect(page.getByText("Installation Starts by Itself").filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Deliveries" }).filter({ visible: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Settings shows the same six steps.
     await projectTab(page, "Settings").click();
     await page.waitForURL(/\/settings$/);
-    const stages = page.getByRole("radiogroup", { name: "Project stage" }).filter({ visible: true });
-    await stages.getByRole("radio", { name: /Selection/ }).click();
-    await expect(page.getByText("Stage updated").filter({ visible: true })).toBeVisible();
-    await page.reload();
-    await expect(stages.getByRole("radio", { name: /Selection/ })).toHaveAttribute("aria-checked", "true");
-    await projectTab(page, "Overview").click();
-    await expect(page.locator("[data-guide='project.stage-bar'] [aria-current=step]").filter({ visible: true })).toContainText("Design");
+    await expect(page.locator("[data-guide='project.stage-settings'] [aria-current=step]").filter({ visible: true })).toContainText("Design");
     await page.goto("/projects");
-    await expect(page.getByRole("link", { name: /Stage Check/ }).filter({ visible: true })).toContainText("Selection");
+    await expect(page.getByRole("link", { name: /Stage Check/ }).filter({ visible: true })).toContainText("Design");
   });
 
   test("the next step, room budget bars and activity follow the project", async ({ page }) => {

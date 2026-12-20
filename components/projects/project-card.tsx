@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { accentSolid, stageAccent } from "@/lib/ui/accents";
+import { phaseFor, phaseLabel } from "@/lib/projects/steps";
+import { accentSolid, phaseAccent } from "@/lib/ui/accents";
 import { formatMoney } from "@/lib/pricing/money";
-import { stageLabel } from "@/lib/validation/projects";
 
-export type ProjectCardData = { id: string; name: string; clientName: string | null; stage: string; budgetCents: number | null; rooms: number; cover: string | null; updated?: string };
+export type ProjectCardData = { id: string; name: string; clientName: string | null; stage: string; budgetCents: number | null; rooms: number; cover: string | null; updated?: string; /** Everything on order has arrived, so a project in Ordering shows as Installation. */ arrived?: boolean };
 
 /** A project as a picture card: its latest render or inspiration image, the stage, and the key facts. */
 export function ProjectCard({ p }: { p: ProjectCardData }) {
+  const phase = phaseFor(p.stage, p.arrived);
   return (
     <Link href={`/projects/${p.id}`} className="card-link group block h-full overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
       <div className="relative aspect-[4/3] bg-muted">
@@ -19,7 +20,7 @@ export function ProjectCard({ p }: { p: ProjectCardData }) {
             <span className="font-heading text-6xl italic text-foreground/25">{p.name.slice(0, 1)}</span>
           </div>
         )}
-        <span className={cn("absolute left-4 top-4 rounded-md px-3 py-1 text-xs font-medium shadow-sm", accentSolid[stageAccent[p.stage] ?? "slate"])}>{stageLabel(p.stage)}</span>
+        <span className={cn("absolute left-4 top-4 rounded-md px-3 py-1 text-xs font-medium shadow-sm", accentSolid[phaseAccent[phase] ?? "slate"])}>{phaseLabel(phase)}</span>
       </div>
       <div className="p-5">
         <p className="font-heading text-2xl leading-tight">{p.name}</p>

@@ -11,13 +11,14 @@ import { projectNameForTitle } from "@/lib/metadata/records";
 import { assessMargin, marginHealthLabels, marginPercent } from "@/lib/pricing/guardrail";
 import { formatMoney } from "@/lib/pricing/money";
 import { listDesigners } from "@/lib/projects/designers";
+import { deliveriesComplete } from "@/lib/projects/installation";
 import { loadProject } from "@/lib/projects/load";
 import { loadProjectNavigation } from "@/lib/projects/navigation-data";
+import { phaseFor, phaseLabel } from "@/lib/projects/steps";
 import { loadWorkspaceSummary, projectSchedule } from "@/lib/projects/workspace";
 import { scheduleMarginLines } from "@/lib/selection/margin-lines";
-import { accentSolid, stageAccent } from "@/lib/ui/accents";
+import { accentSolid, phaseAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
-import { stageLabel } from "@/lib/validation/projects";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -38,11 +39,14 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   // The words beside menu pages, such as "12 to choose", are extras: a problem reading one never stops the project showing.
-  const [summary, designers, groups] = await Promise.all([
+  const [summary, designers, groups, arrived] = await Promise.all([
     loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive),
     listDesigners(ctx.studio.id),
     loadProjectNavigation(ctx.studio.id, ctx.user.id, project.id, project.gstInclusive, showCosts),
+    project.stage === "ordering" ? deliveriesComplete(ctx.studio.id, project.id) : false,
   ]);
+  // The same step the stage bar shows, so Installation reads the same in the header.
+  const phase = phaseFor(project.stage, arrived);
   const base = `/projects/${project.id}`;
   // Margin health against the project's target and the studio's guardrails, for people allowed to see costs.
   const health = showCosts
@@ -70,7 +74,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
           <div className="min-w-0 max-w-3xl">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <ProjectTitle base={base} name={project.name} />
-              <span className={cn("inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", accentSolid[stageAccent[project.stage] ?? "slate"])}>{stageLabel(project.stage)} Stage</span>
+              <span className={cn("inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", accentSolid[phaseAccent[phase] ?? "slate"])}>{phaseLabel(phase)} Stage</span>
               {project.isPractice ? (
                 <span title="A made up project for trying things out. It is left out of reports, finance and the dashboard." className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-foreground ring-1 ring-foreground/25">
                   Practice

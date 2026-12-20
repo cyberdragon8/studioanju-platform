@@ -69,12 +69,19 @@ describe("the Projects section", () => {
     );
     expect(board.total).toBe(3);
     expect(board.atRisk).toBe(2);
-    expect(board.groups.map((g) => g.stage)).not.toContain("complete");
-    const selection = board.groups.find((g) => g.stage === "selection")!;
-    expect(selection.rows.map((r) => [r.name, r.statusLabel])).toEqual([
+    // Grouped by the six steps, less Handover. Concept and Selection are both Design.
+    expect(board.groups.map((g) => g.label)).toEqual(["Brief", "Design", "Presentation", "Ordering", "Installation"]);
+    const design = board.groups.find((g) => g.stage === "design")!;
+    expect(design.rows.map((r) => [r.name, r.statusLabel])).toEqual([
       ["Soon Job", "At Risk"],
       ["Calm Job", "On Track"],
+      ["Late Job", "Late"],
     ]);
-    expect(board.groups.find((g) => g.stage === "concept")!.rows[0].statusLabel).toBe("Late");
+  });
+
+  it("puts a project in Ordering under Installation once everything has arrived", () => {
+    const board = boardGroups([project("Waiting Job", "ordering"), { ...project("Arrived Job", "ordering"), arrived: true }], today);
+    expect(board.groups.find((g) => g.stage === "ordering")!.rows.map((r) => r.name)).toEqual(["Waiting Job"]);
+    expect(board.groups.find((g) => g.stage === "installation")!.rows.map((r) => r.name)).toEqual(["Arrived Job"]);
   });
 });

@@ -41,7 +41,7 @@ export function starterQuestions(page: AskPage): string[] {
   if (page.kind === "suppliers") {
     return ["Which suppliers have the shortest lead times?", "Which supplier has the most products?", "How do trade discounts work?", "Find oak dining chairs under $600"];
   }
-  return ["Which projects are in the Selection stage?", "Which projects are due to finish first?", "Find oak dining chairs under $600", "How do I propose schemes for a room?"];
+  return ["Which projects are in the Design stage?", "Which projects are due to finish first?", "Find oak dining chairs under $600", "How do I propose schemes for a room?"];
 }
 
 /**

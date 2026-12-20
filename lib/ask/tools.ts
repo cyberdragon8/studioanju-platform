@@ -24,7 +24,9 @@ import { getProject as getProjectRow, listProjects as listProjectRows } from "@/
 import { againstBudget } from "@/lib/selection/figures";
 import { arrivalCheck, todayInBrisbane } from "@/lib/selection/lead-time";
 import { loadSchedule, type ScheduleRoom } from "@/lib/selection/queries";
-import { stageLabel, stages } from "@/lib/validation/projects";
+import { deliveriesComplete, installingIds } from "@/lib/projects/installation";
+import { phaseFor, phases, type Phase } from "@/lib/projects/steps";
+import { stageLabel } from "@/lib/validation/projects";
 import { viewerFor } from "@/lib/knowledge/access";
 import { searchKnowledge } from "@/lib/knowledge/retrieve";
 import { SOURCE_TYPES, type SourceType } from "@/lib/knowledge/types";
@@ -42,7 +44,8 @@ import { forViewer, hrefs, matchHelp, mdxToText, shapeBudget, shapeFigures, shap
 
 const like = (term: string) => `%${term.replace(/[%_\\]/g, "\\$&")}%`;
 const isUuid = (v: string) => z.uuid().safeParse(v).success;
-const stageValues = stages.map((s) => s.value) as [string, ...string[]];
+// The six steps the studio sees. The stored stages behind them are never named to the assistant.
+const stageValues = phases.map((s) => s.key) as [Phase, ...Phase[]];
 
 // A project by its id, or by its name: an exact name first, then the most recently worked on partial match.
 async function findProject(studioId: string, ref: string) {
@@ -128,12 +131,14 @@ export function askTools(ctx: StudioContext) {
     }),
 
     listProjects: tool({
-      description: "List the studio's projects, most recently worked on first, with stage, client, budget, target date and links. Optionally only one stage.",
-      inputSchema: z.object({ stage: z.enum(stageValues).optional().describe(`One of: ${stages.map((s) => `${s.value} (${s.label})`).join(", ")}`) }),
+      description:
+        "List the studio's projects, most recently worked on first, with stage, client, budget, target date and links. Optionally only one stage. A project has six stages: Brief, Design, Presentation, Ordering, Installation and Handover. Installation starts by itself once everything on order has arrived.",
+      inputSchema: z.object({ stage: z.enum(stageValues).optional().describe(`One of: ${phases.map((s) => `${s.key} (${s.label})`).join(", ")}`) }),
       execute: async ({ stage }) => {
         if (!canProjects) return noAccess("projects");
         const rows = await listProjectRows(studioId);
-        const list = rows.filter((r) => !stage || r.project.stage === stage);
+        const arrived = await installingIds(studioId, rows.map((r) => r.project));
+        const list = rows.filter((r) => !stage || phaseFor(r.project.stage, arrived.has(r.project.id)) === stage);
         return out({
           total: list.length,
           projects: list.slice(0, 40).map(({ project: p, clientName }) => ({
@@ -141,7 +146,7 @@ export function askTools(ctx: StudioContext) {
             name: p.name,
             href: hrefs.project(p.id),
             client: clientName,
-            stage: stageLabel(p.stage),
+            stage: stageLabel(p.stage, arrived.has(p.id)),
             budget: p.budgetCents == null ? "Not set" : `${formatMoney(p.budgetCents)} ${p.gstInclusive ? "including" : "before"} GST`,
             targetDate: formatDate(p.targetDate),
             updated: formatTimestamp(p.updatedAt),
@@ -186,7 +191,7 @@ export function askTools(ctx: StudioContext) {
           id: project.id,
           name: project.name,
           href: hrefs.project(project.id),
-          stage: stageLabel(project.stage),
+          stage: stageLabel(project.stage, project.stage === "ordering" && (await deliveriesComplete(studioId, project.id))),
           dates: { start: formatDate(project.startDate), target: formatDate(project.targetDate) },
           budget: shapeBudget(budget, canSeeCosts),
           budgetBasis: project.gstInclusive ? "Budgets include GST" : "Budgets are before GST",

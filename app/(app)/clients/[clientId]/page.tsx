@@ -19,6 +19,7 @@ import { formatDate, formatTimestamp } from "@/lib/format";
 import { leadStatusAccent, leadStatusLabels, proposalState, proposalStateDetail, proposalStateLabels, proposalStateTones } from "@/lib/leads/pipeline";
 import { leadsForClient } from "@/lib/leads/queries";
 import { formatMoney } from "@/lib/pricing/money";
+import { installingIds } from "@/lib/projects/installation";
 import { projectCovers } from "@/lib/projects/covers";
 import { findClient, recordTitle } from "@/lib/metadata/records";
 import { listProjects } from "@/lib/projects/queries";
@@ -116,6 +117,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
   }));
 
   const active = projects.filter((p) => p.project.stage !== "complete").length;
+  const arrived = await installingIds(ctx.studio.id, projects.map((p) => p.project));
   const budget = projects.reduce((sum, p) => sum + (p.project.budgetCents ?? 0), 0);
   const invoiced = billed.reduce((sum, i) => sum + i.total, 0);
   const paid = billed.reduce((sum, i) => sum + i.paid, 0);
@@ -220,6 +222,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
                         name: project.name,
                         clientName,
                         stage: project.stage,
+                        arrived: arrived.has(project.id),
                         budgetCents: project.budgetCents,
                         rooms: covers.get(project.id)?.rooms ?? 0,
                         cover: covers.get(project.id)?.cover ?? null,

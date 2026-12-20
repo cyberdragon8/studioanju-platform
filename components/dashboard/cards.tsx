@@ -14,7 +14,8 @@ import { formatMoney } from "@/lib/pricing/money";
 import { percentText } from "@/lib/reports/figures";
 import { wholeMoney } from "@/lib/reports/table";
 import { attentionCounts, attentionKinds, attentionLabels, type AttentionItem } from "@/lib/tasks/attention-items";
-import { accentSoft, accentSolid, stageAccent, type Accent } from "@/lib/ui/accents";
+import { phaseFor } from "@/lib/projects/steps";
+import { accentSoft, accentSolid, phaseAccent, type Accent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/lib/validation/projects";
 import { DashCard, DashFigure, FigureRow, Quiet, QuietLink } from "./parts";
@@ -302,7 +303,7 @@ export function StagesCard({ byStage, completeThisYear, seesCosts }: { byStage: 
       {byStage.some((s) => s.count) ? (
         <BarList
           label="Running projects at each stage"
-          bars={byStage.map((s) => ({ key: s.value, label: s.label, value: s.count, display: String(s.count), accent: stageAccent[s.value] ?? "slate", href: seesCosts ? `/reports/projects?stage=${s.value}` : "/projects" }))}
+          bars={byStage.map((s) => ({ key: s.value, label: s.label, value: s.count, display: String(s.count), accent: phaseAccent[s.value] ?? "slate", href: seesCosts ? `/reports/projects?stage=${s.value}` : `/projects?stage=${s.value}` }))}
         />
       ) : (
         <p className="py-3 text-sm text-muted-foreground">No projects are running. Start one with New Project.</p>
@@ -314,7 +315,7 @@ export function StagesCard({ byStage, completeThisYear, seesCosts }: { byStage: 
   );
 }
 
-export type ProjectCardData = { id: string; name: string; clientName: string | null; stage: string; budgetCents: number | null; rooms: number; cover: string | null };
+export type ProjectCardData = { id: string; name: string; clientName: string | null; stage: string; budgetCents: number | null; rooms: number; cover: string | null; arrived?: boolean };
 
 /** The most recently worked on projects, each with its latest render or inspiration picture. */
 export function ProjectCards({ projects }: { projects: ProjectCardData[] }) {
@@ -340,7 +341,7 @@ export function ProjectCards({ projects }: { projects: ProjectCardData[] }) {
                   )}
                 </span>
                 <span className="flex min-w-0 flex-col justify-center py-1 pr-1">
-                  <span className={cn("self-start rounded-md px-2.5 py-0.5 text-[11px] font-medium", accentSolid[stageAccent[p.stage] ?? "slate"])}>{stageLabel(p.stage)}</span>
+                  <span className={cn("self-start rounded-md px-2.5 py-0.5 text-[11px] font-medium", accentSolid[phaseAccent[phaseFor(p.stage, p.arrived)] ?? "slate"])}>{stageLabel(p.stage, p.arrived)}</span>
                   <span className="mt-1.5 truncate font-heading text-[1.3rem] leading-tight">{p.name}</span>
                   <span className="mt-0.5 truncate text-sm text-muted-foreground">
                     {[p.clientName, `${p.rooms} ${p.rooms === 1 ? "room" : "rooms"}`, p.budgetCents != null ? `${formatMoney(p.budgetCents)} budget` : null].filter(Boolean).join(", ")}

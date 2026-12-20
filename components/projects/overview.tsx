@@ -1,11 +1,10 @@
 import { Activity, ArrowRight, CalendarClock, Check, ChevronRight, Images, ListChecks, Mail, PlayCircle, Presentation, Receipt, Ruler, ShoppingCart, Sofa, Truck, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { phases, type OverviewStep, type Phase, type WaitingRow } from "@/lib/projects/overview";
+import { type OverviewStep, type Phase, type WaitingRow } from "@/lib/projects/overview";
 import type { RoomJourney } from "@/lib/projects/room-journey";
-import type { Stage } from "@/lib/validation/projects";
 import { cn } from "@/lib/utils";
-import { ChangeStageMenu } from "./change-stage-menu";
+import { StageSteps } from "./stage-steps";
 
 // The parts of a project's front page, read top to bottom: stage and key numbers, what to do next, setup, then the
 // rooms, the brief and the activity, with a slim rail of the weekly summary, team, dates and links beside them.
@@ -33,34 +32,11 @@ export function OverviewBlock({ title, icon: Icon, action, children, className, 
   );
 }
 
-/** The six steps of a project, with the current one filled and earlier ones ticked, and Change Stage at the end. */
-export function StageBar({ phase, projectId, stage }: { phase: Phase; projectId: string; stage: Stage }) {
-  const at = phases.findIndex((p) => p.key === phase);
+/** The six steps of a project, with the current one filled and earlier ones ticked. Click a step to move the project there. */
+export function StageBar({ phase, projectId }: { phase: Phase; projectId: string }) {
   return (
-    <section aria-label="Project stage" data-guide="project.stage-bar" className="rise flex flex-wrap items-center gap-2 sm:flex-nowrap">
-      <ol className="grid min-w-0 flex-1 grid-cols-3 gap-1.5 sm:grid-cols-6">
-        {phases.map((p, i) => {
-          const done = i < at;
-          const now = i === at;
-          return (
-            <li
-              key={p.key}
-              aria-current={now ? "step" : undefined}
-              className={cn(
-                "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px]",
-                now && "bg-foreground font-semibold text-background shadow-[var(--shadow-soft)]",
-                done && "bg-sage/12 text-foreground",
-                !now && !done && "text-muted-foreground ring-1 ring-inset ring-border",
-              )}
-            >
-              {done ? <Check aria-hidden className="size-3.5 shrink-0 text-sage" strokeWidth={2.4} /> : null}
-              <span className="truncate">{p.label}</span>
-              <span className="sr-only">{now ? ", current stage" : done ? ", done" : ", still to come"}</span>
-            </li>
-          );
-        })}
-      </ol>
-      <ChangeStageMenu projectId={projectId} stage={stage} />
+    <section aria-label="Project stage" data-guide="project.stage-bar" className="rise">
+      <StageSteps key={phase} projectId={projectId} phase={phase} />
     </section>
   );
 }

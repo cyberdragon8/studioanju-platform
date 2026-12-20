@@ -2,6 +2,7 @@ import { splitGst } from "@/lib/pricing/money";
 import type { PricingRule } from "@/lib/pricing/trade";
 import { optionFigures, type SellPolicy } from "@/lib/selection/figures";
 import { daysBetween, inRange, type DateRange } from "@/lib/finance/periods";
+import { daysByPhase, phases, type Phase } from "@/lib/projects/steps";
 import { stages } from "@/lib/validation/projects";
 
 // The sums behind Reports and the dashboard. Pure, integer cents, unit tested in tests/reports.test.ts.
@@ -210,6 +211,26 @@ export function averageStageDays(times: StageTime[]): Record<string, number | nu
   for (const stage of stageOrder) {
     const spent = times.map((t) => t.days[stage]).filter((d): d is number => d != null);
     out[stage] = spent.length ? spent.reduce((s, d) => s + d, 0) / spent.length : null;
+  }
+  return out;
+}
+
+/**
+ * The steps a report shows time for: every step but Installation. Installation is never saved as a stage, so its
+ * days are counted in Ordering.
+ */
+export const timedPhases = phases.filter((p) => p.key !== "installation");
+
+/** Days a project spent at each step, adding up its stored stages (Concept and Selection both count as Design). */
+export const phaseDays = (time: StageTime): Partial<Record<Phase, number>> => daysByPhase(time.days);
+
+/** The average days spent at each step, over the projects that have spent time at it. */
+export function averagePhaseDays(times: StageTime[]): Partial<Record<Phase, number | null>> {
+  const each = times.map(phaseDays);
+  const out: Partial<Record<Phase, number | null>> = {};
+  for (const { key } of timedPhases) {
+    const spent = each.map((d) => d[key]).filter((d): d is number => d != null);
+    out[key] = spent.length ? spent.reduce((s, d) => s + d, 0) / spent.length : null;
   }
   return out;
 }

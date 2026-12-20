@@ -381,7 +381,7 @@ export const howTos: HowTo[] = [
     ],
     problems: [
       { q: "I cannot find a page.", a: "Open the area in the project menu to see all its pages." },
-      { q: "How do I change the stage?", a: "Open Project Settings and pick the new stage." },
+      { q: "How do I change the stage?", a: "Click a stage on the stage bar at the top of the Overview, then confirm the move." },
     ],
     related: ["project-setup", "budgets-and-margin", "tasks"],
   },

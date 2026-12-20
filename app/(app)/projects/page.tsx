@@ -8,7 +8,9 @@ import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
 import { projectCovers } from "@/lib/projects/covers";
 import { listDesigners } from "@/lib/projects/designers";
+import { installingIds } from "@/lib/projects/installation";
 import { listProjects } from "@/lib/projects/queries";
+import { phaseFor, phaseFromParam, phaseLabel } from "@/lib/projects/steps";
 import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -22,7 +24,11 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
   // Filter by the designer in charge: "me", "none" for unassigned, or one person's id.
   const picked = typeof query.designer === "string" ? query.designer : "";
   const who = picked === "me" ? ctx.user.id : picked;
-  const rows = !who ? all : who === "none" ? all.filter((r) => !r.project.assignedTo) : all.filter((r) => r.project.assignedTo === who);
+  const byDesigner = !who ? all : who === "none" ? all.filter((r) => !r.project.assignedTo) : all.filter((r) => r.project.assignedTo === who);
+  // Filter by one of the six steps, such as ?stage=design from the dashboard. Old links naming a stored stage still work.
+  const step = phaseFromParam(query.stage);
+  const arrived = await installingIds(ctx.studio.id, all.map((r) => r.project));
+  const rows = step ? byDesigner.filter((r) => phaseFor(r.project.stage, arrived.has(r.project.id)) === step) : byDesigner;
   const names = new Map(designers.map((d) => [d.id, d.name]));
   const filters = [
     { key: "", label: "All", count: all.length },
@@ -46,7 +52,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
           {filters.map((f) => (
             <Link
               key={f.key || "all"}
-              href={f.key ? `/projects?designer=${f.key}` : "/projects"}
+              href={f.key ? `/projects?designer=${f.key}${step ? `&stage=${step}` : ""}` : step ? `/projects?stage=${step}` : "/projects"}
               aria-current={picked === f.key ? "page" : undefined}
               className={cn(
                 "inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset transition-colors pointer-coarse:h-11",
@@ -59,7 +65,15 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
           ))}
         </nav>
       ) : null}
-      {all.length > 0 && rows.length === 0 ? <p className="rise text-sm text-muted-foreground">No projects for this designer yet.</p> : null}
+      {step ? (
+        <p data-guide="projects.stage-filter" className="rise -mt-3 mb-5 text-sm text-muted-foreground">
+          Showing projects at {phaseLabel(step)}.{" "}
+          <Link href={picked ? `/projects?designer=${picked}` : "/projects"} className="font-medium text-foreground underline underline-offset-4">
+            Show Every Stage
+          </Link>
+        </p>
+      ) : null}
+      {all.length > 0 && rows.length === 0 ? <p className="rise text-sm text-muted-foreground">{step ? `No projects at ${phaseLabel(step)} for this designer.` : "No projects for this designer yet."}</p> : null}
       {all.length === 0 ? (
         <EmptyState
           icon={FolderKanban}
@@ -83,6 +97,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
                   name: project.name,
                   clientName,
                   stage: project.stage,
+                  arrived: arrived.has(project.id),
                   budgetCents: project.budgetCents,
                   rooms: covers.get(project.id)?.rooms ?? 0,
                   cover: covers.get(project.id)?.cover ?? null,
