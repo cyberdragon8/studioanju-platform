@@ -3,6 +3,8 @@ export type HelpAudience = "studio" | "client" | "everyone";
 export type HelpArticle = {
   slug: string;
   title: string;
+  /** A two or three word name for lists, tiles and topic pages. The full title stays on the article. */
+  shortTitle?: string;
   summary: string;
   category: string;
   audience: HelpAudience;
@@ -13,6 +15,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "getting-started",
     title: "Getting Started With Studio Anju",
+    shortTitle: "Getting Started",
     summary: "A short tour of the workspace and where to find things.",
     category: "Basics",
     audience: "studio",
@@ -21,6 +24,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "dashboard",
     title: "Your Dashboard",
+    shortTitle: "Dashboard",
     summary: "The tabs across the top: what needs doing today, your projects by stage, this month's money and the studio at a glance.",
     category: "Basics",
     audience: "studio",
@@ -29,6 +33,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "inbox",
     title: "Your Inbox and Notifications",
+    shortTitle: "Inbox",
     summary: "Needs You, Activity and Email in one place: what is waiting on you, everything that happened, and project email.",
     category: "Basics",
     audience: "studio",
@@ -37,6 +42,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "signing-in",
     title: "Signing In With an Email Code",
+    shortTitle: "Sign In Codes",
     summary: "How one time codes work and what to do if a code does not arrive.",
     category: "Basics",
     audience: "everyone",
@@ -45,6 +51,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "passkeys",
     title: "Signing In With a Passkey",
+    shortTitle: "Passkeys",
     summary: "Use your fingerprint, face or device PIN instead of an email code.",
     category: "Basics",
     audience: "everyone",
@@ -53,6 +60,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "search",
     title: "Search and Quick Actions",
+    shortTitle: "Search",
     summary: "Find anything from one box with Cmd K or Ctrl K, or ask the assistant a question about your studio's records.",
     category: "Basics",
     audience: "studio",
@@ -69,6 +77,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "learn",
     title: "Learn: Picture Lessons for the Studio",
+    shortTitle: "Learn",
     summary: "Short visual lessons for every part of the platform, a Show Me tour on the real page, and help when you are stuck.",
     category: "Basics",
     audience: "studio",
@@ -85,6 +94,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "roles-and-permissions",
     title: "Roles and Permissions",
+    shortTitle: "Roles",
     summary: "What studio admins, designers and clients can each see and do.",
     category: "Your Studio",
     audience: "studio",
@@ -93,6 +103,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "team",
     title: "Managing Your Team",
+    shortTitle: "Your Team",
     summary: "Add designers and studio admins, change roles, see who signed in from where, sign devices out and remove access.",
     category: "Your Studio",
     audience: "studio",
@@ -101,6 +112,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "client-pricing",
     title: "Setting Client Prices",
+    shortTitle: "Client Prices",
     summary: "Sell at retail, at your cost plus a markup, at a discount off retail, or set an exact price per item.",
     category: "Selections",
     audience: "studio",
@@ -109,6 +121,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "studio-branding",
     title: "Studio Branding",
+    shortTitle: "Branding",
     summary: "Set the logo and colours used on presentations, proposals and emails.",
     category: "Your Studio",
     audience: "studio",
@@ -117,6 +130,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "projects",
     title: "Projects, Rooms and Stages",
+    shortTitle: "Projects and Rooms",
     summary: "Create a project, find your way around its tabs, add its rooms and track it from brief to complete.",
     category: "Projects",
     audience: "studio",
@@ -125,6 +139,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "importing-a-document",
     title: "Importing a Proposal or Specification",
+    shortTitle: "Import a Document",
     summary: "Upload or paste a client document and let AI draft the project details for you to check.",
     category: "Projects",
     audience: "studio",
@@ -133,6 +148,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "site-visits",
     title: "Site Visits on a Phone or iPad",
+    shortTitle: "Site Visits",
     summary: "Capture photos, voice notes, notes and measurements at the client's home, then have AI draft the brief and rooms.",
     category: "Projects",
     audience: "studio",
@@ -157,6 +173,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "timeline",
     title: "The Project Timeline",
+    shortTitle: "Timeline",
     summary: "See a project's phases and tasks against the calendar, drag bars to change dates, and move the tasks that follow.",
     category: "Projects",
     audience: "studio",
@@ -181,6 +198,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "weekly-summary",
     title: "Weekly Project Summary",
+    shortTitle: "Weekly Summary",
     summary: "Every Monday, what moved on each project, what is stuck and for how long, and three things to chase next.",
     category: "Projects",
     audience: "studio",
@@ -189,6 +207,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "budgets-and-margin",
     title: "Budgets, GST and Margin",
+    shortTitle: "Budgets and Margin",
     summary: "How the client budget, GST, room budgets and your target margin fit together.",
     category: "Projects",
     audience: "studio",
@@ -197,6 +216,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "project-setup",
     title: "Setting Up a New Project",
+    shortTitle: "New Project",
     summary: "Use the Project Setup Wizard to turn a lead, a document or a fresh idea into a project, one step at a time.",
     category: "Projects",
     audience: "studio",
@@ -205,6 +225,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "leads",
     title: "Leads and Enquiries",
+    shortTitle: "Leads",
     summary: "Keep enquiries as leads, track them from new to signed, and turn a signed lead into a client and a project.",
     category: "Projects",
     audience: "studio",
@@ -213,6 +234,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "proposals",
     title: "Proposals and Interior Design Agreements",
+    shortTitle: "Proposals",
     summary: "Write an interior design agreement with AI, set the fee and terms, send it to sign online, and set your standard wording.",
     category: "Projects",
     audience: "studio",
@@ -221,6 +243,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "inspiration",
     title: "Collecting Inspiration",
+    shortTitle: "Inspiration",
     summary: "Add images from links, uploads, Pinterest and AI concepts, and see what AI reads from each one.",
     category: "Inspiration",
     audience: "studio",
@@ -229,6 +252,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "pinterest-boards",
     title: "Linking a Pinterest Board",
+    shortTitle: "Pinterest Boards",
     summary: "Bring a client's Pinterest board into a project and keep it up to date.",
     category: "Inspiration",
     audience: "studio",
@@ -237,6 +261,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "style-profiles-and-moodboards",
     title: "Style Profiles and Moodboards",
+    shortTitle: "Moodboards",
     summary: "Turn inspiration into a written design direction and a moodboard you can show.",
     category: "Inspiration",
     audience: "studio",
@@ -245,6 +270,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "suppliers",
     title: "Setting Up Suppliers",
+    shortTitle: "Suppliers",
     summary: "Record each trade supplier, their discount, contacts and lead times.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -253,6 +279,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "trade-pricing",
     title: "Trade Pricing and Discount Rules",
+    shortTitle: "Trade Pricing",
     summary: "How Studio Anju works out what each product costs you and what you keep.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -261,6 +288,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "importing-products",
     title: "Importing Products From a Supplier's Website",
+    shortTitle: "Import From a Website",
     summary: "Bring products and prices in automatically and keep them up to date.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -269,6 +297,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "price-lists",
     title: "Importing a Price List",
+    shortTitle: "Price Lists",
     summary: "Upload a supplier's price list as a CSV file.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -277,6 +306,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "catalogue",
     title: "Using the Catalogue",
+    shortTitle: "Catalogue",
     summary: "Search every supplier's products by description and price, add one to a room from Quick View, and set prices.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -285,6 +315,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "add-from-a-link",
     title: "Adding a Product From a Link",
+    shortTitle: "Add From a Link",
     summary: "Paste a product page's link, check what was found, and save it to the catalogue or straight onto a project item.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -293,6 +324,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "web-clipper",
     title: "The Web Clipper Browser Extension",
+    shortTitle: "Web Clipper",
     summary: "Save a product from any website while you look at it, into the catalogue or onto a project item, from Chrome or Edge.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -309,6 +341,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "selections",
     title: "Choosing Products for Each Room",
+    shortTitle: "Selections",
     summary: "The schedule for every room: what it needs, the products being considered, what is chosen, and what it means for the budget.",
     category: "Selections",
     audience: "studio",
@@ -317,6 +350,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "schedule-views",
     title: "Views, Grouping and Columns",
+    shortTitle: "Schedule Views",
     summary: "Switch between schedules and layouts, group and filter, choose columns, and save a view for yourself or the project team.",
     category: "Selections",
     audience: "studio",
@@ -325,6 +359,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "schedule-fields-and-codes",
     title: "Custom Fields and Document Codes",
+    shortTitle: "Fields and Codes",
     summary: "Codes such as FF-01 that number themselves, specification fields for lighting, fabric and rugs, and your studio's own fields.",
     category: "Selections",
     audience: "studio",
@@ -333,6 +368,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "schedule-components",
     title: "Components and Quantities by Room",
+    shortTitle: "Components",
     summary: "Cost a made to order piece from its fabric, frame, hardware and making, and use one item in several rooms without counting it twice.",
     category: "Selections",
     audience: "studio",
@@ -341,6 +377,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "schedule-import-export",
     title: "Importing and Exporting a Schedule",
+    shortTitle: "Import and Export",
     summary: "Bring a schedule in from Excel or CSV with a check of every row, and send it out as an Excel workbook or a PDF with a cover page.",
     category: "Selections",
     audience: "studio",
@@ -349,6 +386,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "schedules",
     title: "Schedules and Spec Sheets",
+    shortTitle: "Spec Sheets",
     summary: "Download a branded furniture and finishes schedule for the client, the studio or the builder.",
     category: "Selections",
     audience: "studio",
@@ -381,6 +419,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "samples",
     title: "Tracking Samples",
+    shortTitle: "Samples",
     summary: "Request samples, move them from Requested to Returned, and track the physical samples your studio holds in and out with clients.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -397,6 +436,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "favourites-and-templates",
     title: "Favourites and Room Templates",
+    shortTitle: "Favourites",
     summary: "Star the products you come back to, group them into collections, and save whole rooms as templates to apply to other projects.",
     category: "Suppliers and Products",
     audience: "studio",
@@ -405,6 +445,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "price-alerts",
     title: "Price and Stock Alerts",
+    shortTitle: "Price Alerts",
     summary: "Be told when a selected product changes price, goes out of stock or is discontinued, and accept, swap or dismiss it.",
     category: "Selections",
     audience: "studio",
@@ -413,6 +454,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "fit-check",
     title: "Fit Check: Will It Fit",
+    shortTitle: "Fit Check",
     summary: "Record doors, hallways, stairs, lifts and ceilings, and see whether each selected piece can be brought in.",
     category: "Selections",
     audience: "studio",
@@ -429,6 +471,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "viewing-in-3d",
     title: "Walking Through a Plan in 3D",
+    shortTitle: "View in 3D",
     summary: "Walk through the home in 3D with its finishes, furniture and daylight, on a computer or an iPad.",
     category: "Plans and 3D",
     audience: "studio",
@@ -453,6 +496,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "presentations",
     title: "Presenting to Clients",
+    shortTitle: "Presentations",
     summary: "Build a presentation, invite the client, publish it and collect comments and approvals.",
     category: "Presenting",
     audience: "studio",
@@ -469,6 +513,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "client-home",
     title: "Your Home Page and Messages",
+    shortTitle: "Home and Messages",
     summary: "Where your project is up to, what is waiting on you, your pictures, invoices and messages with your designer.",
     category: "Your Designs",
     audience: "client",
@@ -477,6 +522,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "viewing-a-presentation",
     title: "Viewing Your Presentation",
+    shortTitle: "Your Presentation",
     summary: "How to look through your designer's presentation, comment, and approve or ask for changes.",
     category: "Your Designs",
     audience: "client",
@@ -485,6 +531,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "email",
     title: "Project Mail, Templates and AI Drafts",
+    shortTitle: "Project Mail",
     summary: "Send and receive every project email in the Email tab of the Inbox, filed by project code, with templates, signatures and AI drafts you approve.",
     category: "Projects",
     audience: "studio",
@@ -493,6 +540,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "ordering",
     title: "Stock Checks and Orders",
+    shortTitle: "Orders",
     summary: "Ask suppliers about stock, send purchase orders and track them to delivery.",
     category: "Ordering",
     audience: "studio",
@@ -501,6 +549,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "delivery-calendar",
     title: "The Delivery and Install Calendar",
+    shortTitle: "Delivery Calendar",
     summary: "Supplier dates, booked deliveries, install days and trade bookings in one calendar, with emails and a link for Google or Outlook.",
     category: "Ordering",
     audience: "studio",
@@ -509,6 +558,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "receiving",
     title: "Receiving Goods and Claims",
+    shortTitle: "Receiving Goods",
     summary: "Tick goods off as they arrive, raise a claim for anything damaged or wrong, and see how much of a project has been received.",
     category: "Ordering",
     audience: "studio",
@@ -517,6 +567,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "supplier-deposits",
     title: "Supplier Deposits and Payments",
+    shortTitle: "Supplier Deposits",
     summary: "Track the deposit and balance each supplier needs, check the client has paid before ordering, and see what is due this week.",
     category: "Ordering",
     audience: "studio",
@@ -541,6 +592,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "connecting-xero",
     title: "Connecting Xero",
+    shortTitle: "Xero",
     summary: "Link your Xero organisation and choose the accounts and tax rates to use.",
     category: "Your Studio",
     audience: "studio",
@@ -549,6 +601,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "finance",
     title: "Finance: Profit, GST and Payments",
+    shortTitle: "Finance",
     summary: "Profit and loss by project, GST for your BAS, who owes what, and every payment in and out, for any period.",
     category: "Your Studio",
     audience: "studio",
@@ -557,6 +610,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "cash-flow",
     title: "Cash Flow Forecast",
+    shortTitle: "Cash Flow",
     summary: "What you expect to be paid and to pay, week by week, with a running balance, the lowest point, and late and undated amounts called out.",
     category: "Your Studio",
     audience: "studio",
@@ -581,6 +635,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "reports",
     title: "Reports: How the Studio Is Doing",
+    shortTitle: "Reports",
     summary: "Studio performance, projects, suppliers, products, client decisions, team workload and AI usage for any period, with downloads and a monthly summary email.",
     category: "Your Studio",
     audience: "studio",
@@ -597,6 +652,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "time-tracking",
     title: "Time Tracking and Fee Burn",
+    shortTitle: "Time Tracking",
     summary: "Log time on a project, see how much of the design fee it has used, count revision rounds and invoice work outside the fee.",
     category: "Projects",
     audience: "studio",
@@ -613,6 +669,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "signatures",
     title: "Signing Proposals and Selections Online",
+    shortTitle: "Signing Online",
     summary: "Send a proposal or final selections for the client to sign with their name, and see when it is signed.",
     category: "Projects",
     audience: "everyone",
@@ -665,6 +722,7 @@ export const routeHelp: Record<string, string> = {
   "/help": "getting-started",
   "/help/support": "contacting-support",
   "/help/[slug]": "getting-started",
+  "/help/topic/[slug]": "getting-started",
   "/sign-in": "signing-in",
   "/privacy": "getting-started",
   "/terms": "getting-started",
@@ -776,3 +834,6 @@ export function articlesFor(role: "studio_admin" | "designer" | "client") {
   // Clients see only what is written for them. The studio sees everything, including what clients are told.
   return helpArticles.filter((a) => role !== "client" || a.audience !== "studio");
 }
+
+/** The name to use in lists and tiles. */
+export const shortTitleOf = (a: Pick<HelpArticle, "title" | "shortTitle">) => a.shortTitle ?? a.title;
