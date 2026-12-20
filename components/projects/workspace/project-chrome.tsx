@@ -11,7 +11,6 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
-  CircleAlert,
   ClipboardCheck,
   Clock,
   FileInput,
@@ -52,7 +51,7 @@ import {
 import { Menu } from "@base-ui/react/menu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -244,70 +243,71 @@ function ScrollRow({ label, children, className, listClassName, watch }: { label
   );
 }
 
-// The second row's buttons are as tall as the area tabs, with 15px words, so every page name is easy to read.
-const pill = "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[15px] transition-colors pointer-coarse:h-10";
+// The second row's buttons match the area tabs: 36px high with 14px words, sized to their content.
+const pill = "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[14px] transition-colors pointer-coarse:h-10";
 const quietPill = "bg-card text-muted-foreground ring-1 ring-inset ring-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground";
 const herePill = "bg-foreground font-medium text-background";
-// The second row is 56px on every area: set buttons carry two lines, and page buttons and the Overview's next step
-// are the same height, so nothing moves between areas.
-const rowHeight = "flex min-h-14 items-center py-1";
-const twoLine = "flex h-12 min-w-0 items-center gap-2.5 rounded-lg px-3 transition-colors";
+// The second row is 44px on every area: set buttons, page buttons and the Overview's next step are all 36px high, so
+// nothing moves between areas.
+const rowHeight = "flex min-h-11 items-center py-1";
 
-// Each small set keeps one soft colour, used for its pages' icon tiles and the thin line along its top, so the sets
-// read apart at a glance. Areas with no sets use slate. Whole class names, so Tailwind finds them.
-type SetLook = { tile: string; edge: string; about: string };
+// Each small set keeps one soft colour, used only for its pages' small icon tiles and the 2px line along its top, so
+// the sets read apart at a glance. Areas with no sets use slate. Whole class names, so Tailwind finds them.
+type SetLook = { tile: string; line: string };
 const setLooks: Record<string, SetLook> = {
-  "The Space": { tile: "bg-slate/12 text-slate", edge: "shadow-[inset_0_2px_0_var(--slate)]", about: "Measure and plan" },
-  "The Look": { tile: "bg-plum/12 text-plum", edge: "shadow-[inset_0_2px_0_var(--plum)]", about: "Ideas and schemes" },
-  "The Products": { tile: "bg-ochre/12 text-ochre", edge: "shadow-[inset_0_2px_0_var(--ochre)]", about: "Choose and check" },
-  "See It": { tile: "bg-olive/12 text-olive", edge: "shadow-[inset_0_2px_0_var(--olive)]", about: "Pictures and 3D" },
-  Share: { tile: "bg-sage/12 text-sage", edge: "shadow-[inset_0_2px_0_var(--sage)]", about: "Send and sign" },
-  Talk: { tile: "bg-clay/12 text-clay", edge: "shadow-[inset_0_2px_0_var(--clay)]", about: "Talk to the client" },
-  Order: { tile: "bg-ochre/12 text-ochre", edge: "shadow-[inset_0_2px_0_var(--ochre)]", about: "Order and track prices" },
-  "On Site": { tile: "bg-olive/12 text-olive", edge: "shadow-[inset_0_2px_0_var(--olive)]", about: "Arrivals and visits" },
+  "The Space": { tile: "bg-slate/12 text-slate", line: "bg-slate" },
+  "The Look": { tile: "bg-plum/12 text-plum", line: "bg-plum" },
+  "The Products": { tile: "bg-ochre/12 text-ochre", line: "bg-ochre" },
+  "See It": { tile: "bg-olive/12 text-olive", line: "bg-olive" },
+  Share: { tile: "bg-sage/12 text-sage", line: "bg-sage" },
+  Talk: { tile: "bg-clay/12 text-clay", line: "bg-clay" },
+  Order: { tile: "bg-ochre/12 text-ochre", line: "bg-ochre" },
+  "On Site": { tile: "bg-olive/12 text-olive", line: "bg-olive" },
 };
-const plainLook: SetLook = { tile: "bg-slate/12 text-slate", edge: "shadow-[inset_0_2px_0_var(--slate)]", about: "" };
+const plainLook: SetLook = { tile: "bg-slate/12 text-slate", line: "bg-slate" };
 const lookFor = (name?: string) => (name && setLooks[name]) || plainLook;
 
 /**
- * One page as a row, about 52px high: its icon in a 32px tile in its set's soft colour, its name, and under it what is
- * waiting on it (in clay, with an icon) or, when nothing is, a short line on what it is for. The same row is used in a
- * set's dropdown and in the big panel, so both read alike. Lines are short enough to fit the panel's width, and the
- * whole of each is a tooltip in case a narrow window cuts one.
+ * One page as a compact 36px row: its icon in a 24px tile in its set's soft colour, its name, and right after it what
+ * is waiting on it in small clay words. What the page is for is in the tooltip. The same row is used in a set's
+ * dropdown and in the area's panel, so both read alike.
  */
-const pageRowClass = "grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3";
+const pageRowClass = "grid h-9 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2";
 
 function PageLine({ tab, here, needs }: { tab: ProjectTab; here: boolean; needs: NeedsWords }) {
   const look = lookFor(tab.section);
   return (
     <>
-      <span aria-hidden className={cn("flex size-8 items-center justify-center rounded-lg", here ? "bg-foreground text-background" : look.tile)}>
-        <ProjectIcon name={tab.icon} className="size-4" />
+      <span aria-hidden className={cn("flex size-6 items-center justify-center rounded-md", here ? "bg-foreground text-background" : look.tile)}>
+        <ProjectIcon name={tab.icon} className="size-3.5" />
       </span>
-      <span className="grid min-w-0 gap-0.5" title={`${tab.label}. ${needs.text ?? tab.clearText ?? tab.description}${tab.countHint ? ` ${tab.countHint}` : ""}`}>
-        <span className="truncate text-[14px] font-medium leading-tight text-foreground">{tab.label}</span>
-        {needs.short ? (
-          <span className="flex min-w-0 items-center gap-1 text-[12px] font-medium leading-snug text-clay">
-            <CircleAlert aria-hidden className="size-3 shrink-0" strokeWidth={2} />
-            <span aria-hidden className="truncate">{needs.short}</span>
-            {needs.text ? <span className="sr-only">, {needs.text}</span> : null}
-          </span>
-        ) : (
-          <span className="block min-w-0 truncate text-[12px] leading-snug text-muted-foreground">{tab.description}</span>
-        )}
+      <span className="flex min-w-0 items-baseline gap-2" title={`${tab.label}. ${needs.text ?? tab.clearText ?? tab.description}${tab.countHint ? ` ${tab.countHint}` : ""}`}>
+        <span className={cn("shrink-0 text-[14px] leading-tight text-foreground", here && "font-medium")}>{tab.label}</span>
+        <Needs short={needs.short} text={needs.text} className="min-w-0 truncate font-medium text-clay" />
       </span>
-      {here ? <Check aria-hidden className="size-4 text-foreground/70" strokeWidth={2} /> : <span aria-hidden />}
+      {here ? <Check aria-hidden className="size-3.5 text-foreground/70" strokeWidth={2} /> : <span aria-hidden />}
     </>
+  );
+}
+
+// A set's or column's small heading: its name in 12px quiet words and how many pages it has.
+function SetHeading({ name, count }: { name: string; count: number }) {
+  return (
+    <span className="flex items-baseline gap-1.5 text-[12px] font-medium text-muted-foreground">
+      {name}
+      <span aria-hidden className="font-normal text-muted-foreground/70">{count}</span>
+      <span className="sr-only">, {count} pages</span>
+    </span>
   );
 }
 
 type RowProps = { isActive: (t: ProjectTab) => boolean; current: (t: ProjectTab) => "page" | "true" | undefined; needsFor: (t: ProjectTab) => NeedsWords };
 
 /**
- * One small set of pages, such as The Look, as a two line button that opens a dropdown of its pages, on hover (after
- * a short wait), click or keyboard. The first line is the set's name with what in it needs attention, such as "54 of
- * 66 items chosen". The second, in small quiet words, lists its pages so nothing is hidden behind a cryptic name; the
- * full list is in the tooltip. When the current page is in the set, the button is filled and that page's name is bold.
+ * One small set of pages, such as The Look, as a one line button as wide as its words, that opens a dropdown of its
+ * pages on hover (after a short wait), click or keyboard. It shows the set's name and how many pages it has, or, when
+ * the current page is in the set, that page's name ("The Space · Brief") on a filled button. What needs attention in
+ * another set shows after its name, such as "54 of 66 items chosen". The full list of pages is in the tooltip.
  */
 function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps & { name: string; pages: ProjectTab[]; needs: NeedsWords }) {
   const here = pages.find(isActive);
@@ -322,37 +322,35 @@ function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps &
         data-set-opener
         data-current-set={here ? "" : undefined}
         title={`${name}: ${list}`}
-        className={cn(twoLine, focusRing, "w-full", here ? herePill : quietPill)}
+        className={cn(pill, "max-w-full gap-2", focusRing, here ? herePill : quietPill)}
       >
         <ProjectIcon name={icon} className={cn("size-4 shrink-0", here ? "opacity-90" : "opacity-80")} />
-        <span className="grid min-w-0 flex-1 text-left">
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span className="shrink-0 text-[14px] font-medium">{name}</span>
-            {here ? null : <Needs short={needs.short} text={needs.text} hint={needs.hint} className="min-w-0 truncate text-[12px] font-medium text-clay" />}
+        <span className="font-medium">{name}</span>
+        {here ? (
+          <span className="min-w-0 truncate text-background/80">
+            <span aria-hidden>· </span>
+            {here.label}
           </span>
-          <span className={cn("block truncate text-[12px] leading-snug", here ? "text-background/75" : "text-muted-foreground")}>
-            {pages.map((p, i) => (
-              <Fragment key={p.key}>
-                {i ? ", " : null}
-                <span className={p === here ? "font-semibold text-background" : undefined}>{p.label}</span>
-              </Fragment>
-            ))}
-          </span>
-        </span>
+        ) : (
+          <>
+            <span aria-hidden className="text-[12px] text-muted-foreground/80">{pages.length}</span>
+            <span className="sr-only">, {pages.length} pages</span>
+            <Needs short={needs.short} text={needs.text} hint={needs.hint} className="min-w-0 truncate font-medium text-clay" />
+          </>
+        )}
         <ChevronDown aria-hidden className="size-3.5 shrink-0 opacity-70" strokeWidth={2} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={6} className="w-80 max-w-[calc(100vw-1.5rem)] p-1.5">
+      <DropdownMenuContent align="start" sideOffset={6} className="w-auto min-w-56 max-w-[min(20rem,calc(100vw-1.5rem))] p-1.5">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="grid gap-0.5 px-2.5 pb-2 pt-1.5">
-            <span className="text-[13px] font-medium text-foreground">{name}</span>
-            {lookFor(name).about ? <span className="text-[12px] font-normal">{lookFor(name).about}</span> : null}
+          <DropdownMenuLabel className="px-2 pb-1 pt-1">
+            <SetHeading name={name} count={pages.length} />
           </DropdownMenuLabel>
           {pages.map((tab) => (
             <Menu.LinkItem
               key={tab.key}
               closeOnClick
               render={<Link href={tab.href} scroll={false} aria-current={current(tab)} />}
-              className={cn(pageRowClass, "h-13 rounded-lg px-2.5 outline-none transition-colors hover:bg-muted focus:bg-muted", isActive(tab) && "bg-muted/70")}
+              className={cn(pageRowClass, "outline-none transition-colors hover:bg-muted focus:bg-muted", isActive(tab) && "bg-muted/70")}
             >
               <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
             </Menu.LinkItem>
@@ -363,12 +361,12 @@ function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps &
   );
 }
 
-// The big panel lays an area out in equal columns: one for each small set, or, for an area with no sets, its pages
-// spread evenly over two or three. A column is 272px wide when there is room and never under 184px; when the
-// window is too narrow for every column, they go two (then one) across.
-const panelColumn = { wide: 316, least: 200 };
-const panelPad = 20;
-const panelGap = 12;
+// The panel lays an area out in 200px columns split by thin lines: one for each small set, or, for an area with no
+// sets, its pages spread over two or three. It is never wider than 880px; when the window is too narrow for every
+// column, they go two (then one) across.
+const panelColumn = 200;
+const panelPad = 16;
+const panelMax = 880;
 type PanelColumn = { name?: string; pages: ProjectTab[] };
 type PanelSize = { cols: number; width: number };
 
@@ -381,53 +379,53 @@ function panelColumns(group: ProjectGroup): PanelColumn[] {
 
 /** How many columns go across and how wide the panel is, kept 16px inside each side of the window. */
 function panelSize(group: ProjectGroup, viewport: number): PanelSize {
-  const room = viewport - 32;
+  const room = Math.min(viewport - 32, panelMax);
   let cols = panelColumns(group).length;
-  const across = (n: number, each: number) => n * each + (n - 1) * panelGap + 2 * panelPad;
-  while (cols > 1 && across(cols, panelColumn.least) > room) cols = cols > 2 ? 2 : 1;
-  return { cols, width: Math.min(across(cols, panelColumn.wide), room) };
+  const across = (n: number) => n * panelColumn + 2 * panelPad;
+  while (cols > 1 && across(cols) > room) cols = cols > 2 ? 2 : 1;
+  return { cols, width: Math.min(across(cols), room) };
 }
 
 /**
- * The big menu: every page of an area in one panel. Each small set is a soft rounded card of equal width, with a thin
- * line in its colour along the top, its name and a few words on what it is for, then its pages as rows of the same
- * height, so rows line up across the cards. The header has the area's icon and name, and a small button to open the
- * area's own page of picture tiles. Opened by hovering an area's tab, or on a touch screen by All Pages at the end of
- * the second row.
+ * The area's panel: every page of an area at a glance. Each small set is a 200px column with a thin line between
+ * columns, a 2px line in its colour along the top, its name and page count, then its pages as compact rows. The header
+ * has the area's name and a small button to open the area's own page of picture tiles. Opened by hovering an area's
+ * tab, or on a touch screen by All Pages at the end of the second row.
  */
 function AreaPanel({ group, size, onLanding, onPick, title, isActive, current, needsFor }: RowProps & { group: ProjectGroup; size: PanelSize; onLanding: boolean; onPick: () => void; title?: ReactNode }) {
   const columns = panelColumns(group);
   const named = columns.some((c) => c.name);
   return (
-    <div className="grid gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2">
-          <ProjectIcon name={group.icon} className="size-4 text-muted-foreground" />
-          {title ?? <p className="text-[15px] font-semibold">{group.label}</p>}
-        </span>
+    <div className="grid gap-2.5">
+      <div className="flex h-7 items-center justify-between gap-3">
+        {title ?? <p className="min-w-0 truncate text-[13px] font-medium">{group.label}</p>}
         <Link
           href={group.href}
           scroll={false}
           onClick={onPick}
           aria-current={onLanding ? "page" : undefined}
-          className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-card px-3 text-[13px] font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30", focusRing)}
+          className={cn("inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[12px] font-medium text-muted-foreground ring-1 ring-inset ring-border transition-colors hover:bg-muted hover:text-foreground", focusRing)}
         >
           {group.primary ? `All ${group.label} Pages` : `Open the ${group.label} Page`}
-          <ArrowRight aria-hidden className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+          <ArrowRight aria-hidden className="size-3" strokeWidth={1.8} />
         </Link>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: `repeat(${size.cols}, minmax(0, 1fr))`, gap: panelGap }}>
+      <div className="grid gap-y-3" style={{ gridTemplateColumns: `repeat(${size.cols}, minmax(0, 1fr))` }}>
         {columns.map((column, i) => {
           const look = lookFor(column.name);
           return (
-            <section key={column.name ?? i} aria-label={column.name ?? `${group.label} pages`} className={cn("min-w-0 overflow-hidden rounded-xl bg-muted/45 p-1.5 ring-1 ring-inset ring-border/60", named && look.edge)}>
+            <section
+              key={column.name ?? i}
+              aria-label={column.name ?? `${group.label} pages`}
+              className={cn("min-w-0 px-1.5", i % size.cols ? "border-l border-border/70" : "")}
+            >
               {named ? (
-                <p className="grid gap-0.5 px-2.5 pb-1.5 pt-2">
-                  <span className="text-[13px] font-medium text-foreground">{column.name}</span>
-                  {look.about ? <span className="text-[12px] text-muted-foreground">{look.about}</span> : null}
-                </p>
+                <div className="mb-1 grid gap-1.5 px-2">
+                  <span aria-hidden className={cn("block h-0.5 w-8 rounded-full", look.line)} />
+                  <SetHeading name={column.name ?? group.label} count={column.pages.length} />
+                </div>
               ) : null}
-              <ul className="grid auto-rows-[3.25rem] grid-cols-[minmax(0,1fr)] gap-0.5">
+              <ul className="grid grid-cols-[minmax(0,1fr)]">
                 {column.pages.map((tab) => (
                   <li key={tab.key} className="flex min-w-0">
                     <Link
@@ -435,7 +433,7 @@ function AreaPanel({ group, size, onLanding, onPick, title, isActive, current, n
                       scroll={false}
                       aria-current={current(tab)}
                       onClick={onPick}
-                      className={cn(pageRowClass, "min-w-0 flex-1 rounded-lg px-2.5 transition-colors hover:bg-card hover:shadow-[var(--shadow-soft)]", focusRing, isActive(tab) && "bg-card ring-1 ring-inset ring-foreground/10")}
+                      className={cn(pageRowClass, "min-w-0 flex-1 transition-colors hover:bg-muted", focusRing, isActive(tab) && "bg-muted/70")}
                     >
                       <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
                     </Link>
@@ -459,32 +457,28 @@ function AllPages({ group, onLanding, ...row }: RowProps & { group: ProjectGroup
         <LayoutGrid aria-hidden className="size-3.5 opacity-80" strokeWidth={1.7} />
         All Pages
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} style={{ width: size?.width }} className="max-h-(--available-height) max-w-none overflow-y-auto overflow-x-hidden p-5">
-        {size ? <AreaPanel group={group} size={size} onLanding={onLanding} onPick={() => setSize(null)} title={<PopoverTitle className="text-[15px] font-semibold">{group.label}: All Pages</PopoverTitle>} {...row} /> : null}
+      <PopoverContent align="end" sideOffset={6} style={{ width: size?.width }} className="max-h-(--available-height) max-w-none overflow-y-auto overflow-x-hidden p-4">
+        {size ? <AreaPanel group={group} size={size} onLanding={onLanding} onPick={() => setSize(null)} title={<PopoverTitle className="min-w-0 truncate text-[13px] font-medium">{group.label}: All Pages</PopoverTitle>} {...row} /> : null}
       </PopoverContent>
     </Popover>
   );
 }
 
 /**
- * The second row: the current area's pages. An area with small sets, such as Design, shows each set as a dropdown
- * button (The Space, The Look, The Products, See It). An area with one set, or four pages or fewer, shows its pages as
- * buttons. All Pages sits at the end on touch screens. Nothing scrolls sideways: on a phone the buttons go onto a
- * second line.
+ * The second row: the current area's pages, left aligned with 8px between buttons. An area with small sets, such as
+ * Design, shows each set as a compact dropdown button (The Space, The Look, The Products, See It). An area with one
+ * set, or four pages or fewer, shows its pages as buttons of the same height. All Pages sits at the end on touch
+ * screens. Nothing scrolls sideways: on a phone the buttons go onto a second line.
  */
 function PageRow({ group, onLanding, setNeeds, ...row }: RowProps & { group: ProjectGroup; onLanding: boolean; setNeeds: (pages: ProjectTab[]) => NeedsWords }) {
   const sets = pageSections(group.pages);
   const asMenus = showsSetMenus(group.pages);
   return (
-    <div data-page-row data-guide="project.page-menu" className={cn(rowHeight, "flex-wrap gap-1.5")}>
-      <ul
-        aria-label={`${group.label} pages`}
-        style={asMenus ? ({ "--sets": sets.length } as CSSProperties) : undefined}
-        className={cn("min-w-0 flex-1 gap-1.5", asMenus ? "grid grid-cols-2 sm:grid-cols-[repeat(var(--sets),minmax(0,1fr))]" : "flex flex-wrap items-center")}
-      >
+    <div data-page-row data-guide="project.page-menu" className={cn(rowHeight, "flex-wrap gap-2")}>
+      <ul aria-label={`${group.label} pages`} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         {asMenus
           ? sets.map((set) => (
-              <li key={set.name ?? "pages"} className="flex min-w-0">
+              <li key={set.name ?? "pages"} className="flex min-w-0 max-w-full">
                 <SetMenu name={set.name ?? group.label} pages={set.pages} needs={setNeeds(set.pages)} {...row} />
               </li>
             ))
@@ -493,10 +487,10 @@ function PageRow({ group, onLanding, setNeeds, ...row }: RowProps & { group: Pro
               const needs = row.needsFor(tab);
               return (
                 <li key={tab.key} className="flex">
-                  <Link href={tab.href} scroll={false} aria-current={row.current(tab)} className={cn(pill, "h-12 pointer-coarse:h-12", focusRing, here ? herePill : quietPill)}>
+                  <Link href={tab.href} scroll={false} aria-current={row.current(tab)} className={cn(pill, focusRing, here ? herePill : quietPill)}>
                     <ProjectIcon name={tab.icon} className={cn("size-4", here ? "opacity-90" : "opacity-80")} />
                     {tab.label}
-                    <Needs short={needs.short} text={needs.text} hint={needs.hint} className={cn("text-[13px]", here ? "text-background/80" : "font-medium text-clay")} />
+                    <Needs short={needs.short} text={needs.text} hint={needs.hint} className={here ? "text-background/80" : "font-medium text-clay"} />
                   </Link>
                 </li>
               );
@@ -516,7 +510,7 @@ function PageRow({ group, onLanding, setNeeds, ...row }: RowProps & { group: Pro
  * The first row has the project's areas as single tabs, each with an icon and what is waiting in it. The current area
  * has a filled background, and the row scrolls sideways on a phone. The second row holds the current area's pages:
  * each small set as a dropdown button, or the pages themselves when the area is small, then All Pages, which opens
- * every page of the area in one big panel. On the Overview it holds `overviewRow`, the next step and Activity, which
+ * every page of the area in one compact panel. On the Overview it holds `overviewRow`, the next step and Activity, which
  * the layout gets from its @menurow slot so it is drawn on the server with the page.
  * The second row never scrolls sideways.
  */
@@ -568,7 +562,7 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
   // On an area with one page, such as Overview, it holds the project's next step.
   const rowGroup = activeGroup.pages.length > 1 ? activeGroup : null;
 
-  // The big panel of an area's pages, opened by resting the mouse on its tab or by the Down arrow on it. It sits under
+  // The panel of an area's pages, opened by resting the mouse on its tab or by the Down arrow on it. It sits under
   // the tab, inside the bar, so it is never cut off by the row of tabs scrolling sideways on a narrow window.
   const [panel, setPanel] = useState<{ key: string; left: number; top: number; arrow: number; size: PanelSize } | null>(null);
   const panelBox = useRef<HTMLDivElement>(null);
@@ -583,7 +577,7 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
     setPanel(null);
   }, []);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
-  // The panel lines up with the left edge of the row of areas, moving left only as far as it must to stay 16px inside
+  // The panel lines up with the left edge of the hovered tab, moving left only as far as it must to stay 16px inside
   // the window. A small arrow points up at the tab it belongs to.
   const openPanel = (key: string, tab: HTMLElement) => {
     const nav = bar.current;
@@ -593,8 +587,7 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
     const size = panelSize(group, viewport);
     const from = nav.getBoundingClientRect();
     const at = tab.getBoundingClientRect();
-    const rowLeft = nav.querySelector('[aria-label="Project areas"]')?.getBoundingClientRect().left ?? from.left;
-    const left = Math.max(16, Math.min(rowLeft, viewport - 16 - size.width));
+    const left = Math.max(16, Math.min(at.left, viewport - 16 - size.width));
     const arrow = Math.max(20, Math.min(at.left + at.width / 2 - left, size.width - 20));
     setPanel({ key, left: left - from.left, top: at.bottom - from.top, arrow, size });
   };
@@ -669,7 +662,7 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
       className="sticky top-(--tabs-top) z-20 -mx-5 mb-6 mt-4 border-b border-border/80 bg-background/90 px-5 backdrop-blur-md supports-[backdrop-filter]:bg-background/85 sm:-mx-10 sm:px-10 xl:-mx-14 xl:px-14"
     >
       {/* The areas, one tab each. A tab opens its area's own page, and the row under it shows the area's pages.
-          Resting the mouse on a tab, or Down on it, opens the big panel of the area's pages. */}
+          Resting the mouse on a tab, or Down on it, opens the panel of the area's pages. */}
       <ScrollRow label="Project areas" className="h-13" listClassName="gap-1">
         {groups.map((group) => {
           const active = group === activeGroup;
@@ -744,7 +737,7 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
           className="absolute z-30 pt-2 duration-100 animate-in fade-in-0 slide-in-from-top-1"
         >
           <span aria-hidden style={{ left: panel.arrow - 6 }} className="absolute top-[3px] z-10 size-3 rotate-45 rounded-tl-[3px] border-l border-t border-foreground/10 bg-popover" />
-          <div className="max-h-[calc(100dvh-var(--tabs-top,0px)-7rem)] overflow-y-auto overflow-x-hidden rounded-xl bg-popover p-5 text-popover-foreground shadow-lg ring-1 ring-foreground/10">
+          <div className="max-h-[calc(100dvh-var(--tabs-top,0px)-7rem)] overflow-y-auto overflow-x-hidden rounded-xl bg-popover p-4 text-popover-foreground shadow-lg ring-1 ring-foreground/10">
             <AreaPanel group={panelGroup} size={panel.size} onLanding={panelGroup === activeGroup && onLanding} onPick={closePanel} isActive={isActive} current={current} needsFor={needsFor} />
           </div>
         </div>
