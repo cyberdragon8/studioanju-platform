@@ -4,15 +4,27 @@
 /** A supplier's logo as the screens show it: the address of the picture (null shows initials) and the tile colour. */
 export type SupplierMark = { src: string | null; background: string | null };
 
-/** Where a candidate came from, best first. The order is the order candidates are tried in. */
-export type LogoKind = "header" | "jsonld" | "apple-touch-icon" | "og-image" | "favicon";
+/**
+ * Where a candidate came from. The order here is the order they are tried in: a logo in the header first, then
+ * the shop theme's own logo setting, the schema.org logo, a share picture that is plainly a logo, the icons named
+ * in the web app manifest, the Apple touch icon, the pinned tab icon and the favicons. Guesses at common logo
+ * addresses come last and are only made for pages drawn entirely by script.
+ */
+export type LogoKind = "header" | "theme" | "jsonld" | "og-image" | "manifest" | "apple-touch-icon" | "mask-icon" | "favicon" | "guess";
 
 export type LogoCandidate =
-  | { kind: LogoKind; url: string; svg?: undefined; width?: number; height?: number }
+  // manifest: the address is a web app manifest, read for its icons, not a picture.
+  | { kind: LogoKind; url: string; svg?: undefined; width?: number; height?: number; manifest?: boolean }
   // An SVG drawn inline in the page's header. Nothing has to be downloaded for it.
-  | { kind: "header"; url?: undefined; svg: string; width?: number; height?: number };
+  | { kind: "header"; url?: undefined; svg: string; width?: number; height?: number; manifest?: undefined };
 
-const KIND_RANK: Record<LogoKind, number> = { header: 0, jsonld: 1, "apple-touch-icon": 2, "og-image": 3, favicon: 4 };
+const KIND_RANK: Record<LogoKind, number> = { header: 0, theme: 1, jsonld: 2, "og-image": 3, manifest: 4, "apple-touch-icon": 5, "mask-icon": 6, favicon: 7, guess: 8 };
+
+/** Kinds that are icons made for a browser tab or a phone's home screen rather than the logo itself. */
+export const ICON_KINDS: LogoKind[] = ["manifest", "apple-touch-icon", "mask-icon", "favicon"];
+
+/** Pictures smaller than this on their longest side are only used when nothing bigger is found. */
+export const MIN_LOGO_PX = 64;
 
 const decode = (value: string) =>
   value
@@ -28,8 +40,9 @@ export function attr(tag: string, name: string): string | null {
   return match ? decode(match[1] ?? match[2] ?? match[3] ?? "") : null;
 }
 
+// "logo" covers custom-logo (WordPress), site-logo, header__heading-logo (Shopify) and the like.
 const LOGO = /logo|brand/i;
-const isLogoish = (tag: string) => ["class", "id", "alt", "aria-label", "title", "itemprop", "data-testid"].some((name) => LOGO.test(attr(tag, name) ?? "")) || /\ssrc\s*=\s*["'][^"']*logo/i.test(tag);
+const isLogoish = (tag: string) => ["class", "id", "alt", "aria-label", "title", "itemprop", "data-testid", "data-hook"].some((name) => LOGO.test(attr(tag, name) ?? "")) || /\ssrc\s*=\s*["'][^"']*logo/i.test(tag);
 
 function resolve(raw: string | null | undefined, pageUrl: string): string | null {
   const value = raw?.trim();
@@ -61,12 +74,13 @@ const numberAttr = (tag: string, name: string) => {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 };
 
-/** The page's header: the first header element, else the top of the body, where a logo almost always sits. */
+const bodyOf = (html: string) => html.match(/<body\b[\s\S]*/i)?.[0] ?? html;
+
+/** The page's header: every header element, else the top of the body, where a logo almost always sits. */
 export function headerRegion(html: string): string {
-  const header = html.match(/<header\b[\s\S]*?<\/header>/i);
-  if (header) return header[0];
-  const body = html.match(/<body\b[\s\S]*/i)?.[0] ?? html;
-  return body.slice(0, 30_000);
+  const headers = [...html.matchAll(/<header\b[\s\S]*?<\/header>/gi)].map((m) => m[0]);
+  if (headers.length) return headers.join("\n");
+  return bodyOf(html).slice(0, 30_000);
 }
 
 /** The whole element that starts at an opening svg tag, or null when it is not closed. */
@@ -83,9 +97,23 @@ function svgElementAt(html: string, start: number): string | null {
   return null;
 }
 
-/** Logos marked as such in the header: an img or svg with "logo" on it or on the element around it. */
-function headerLogos(html: string, pageUrl: string): LogoCandidate[] {
-  const region = headerRegion(html);
+/** The picture named in an inline style's background-image, or null. */
+export function backgroundImageUrl(style: string | null): string | null {
+  const match = style?.match(/background(?:-image)?\s*:[^;]*url\(\s*(['"]?)([^'")]+)\1\s*\)/i);
+  return match ? match[2].trim() : null;
+}
+
+/** The biggest picture a picture element offers, from its sources and its img. */
+function largestInPicture(picture: string): string | null {
+  const sets = [...picture.matchAll(/<(?:source|img)\b[^>]*>/gi)].flatMap((m) => {
+    const tag = m[0];
+    return [attr(tag, "srcset"), attr(tag, "data-srcset")].filter((s): s is string => Boolean(s)).concat(attr(tag, "src") ? [`${attr(tag, "src")} 1w`] : []);
+  });
+  return largestFromSrcset(sets.join(", "));
+}
+
+/** Logos marked as such in one part of the page: an img, svg or picture with "logo" on it or on the element around it. */
+function markedLogos(region: string, pageUrl: string): LogoCandidate[] {
   const found: LogoCandidate[] = [];
   const seen = new Set<string>();
   const add = (candidate: LogoCandidate) => {
@@ -95,8 +123,12 @@ function headerLogos(html: string, pageUrl: string): LogoCandidate[] {
     found.push(candidate);
   };
   const fromImg = (tag: string) => {
-    const url = resolve(largestFromSrcset(attr(tag, "srcset")) ?? attr(tag, "src") ?? attr(tag, "data-src"), pageUrl);
+    const url = resolve(largestFromSrcset(attr(tag, "srcset") ?? attr(tag, "data-srcset")) ?? attr(tag, "src") ?? attr(tag, "data-src"), pageUrl);
     if (url) add({ kind: "header", url, width: numberAttr(tag, "width"), height: numberAttr(tag, "height") });
+  };
+  const fromPicture = (picture: string) => {
+    const url = resolve(largestInPicture(picture), pageUrl);
+    if (url) add({ kind: "header", url });
   };
   const fromSvg = (index: number) => {
     const svg = svgElementAt(region, index);
@@ -108,21 +140,62 @@ function headerLogos(html: string, pageUrl: string): LogoCandidate[] {
     const tag = match[0];
     const name = match[1].toLowerCase();
     if (!isLogoish(tag) || name === "link" || name === "meta" || name === "script" || name === "style") continue;
+    // A logo drawn as the background of the marked element.
+    const background = resolve(backgroundImageUrl(attr(tag, "style")), pageUrl);
+    if (background) add({ kind: "header", url: background });
     if (name === "img") fromImg(tag);
     else if (name === "svg") fromSvg(match.index);
     else if (name === "source") {
       const url = resolve(largestFromSrcset(attr(tag, "srcset")), pageUrl);
       if (url) add({ kind: "header", url });
+    } else if (name === "picture") {
+      const end = region.toLowerCase().indexOf("</picture>", match.index);
+      if (end > 0) fromPicture(region.slice(match.index, end + 10));
     } else {
       // A link or box marked as the logo: the first picture inside it, within a short distance.
       const inside = region.slice(match.index + tag.length, match.index + tag.length + 6000);
-      const picture = inside.match(/<img\b[^>]*>|<svg\b/i);
+      const picture = inside.match(/<picture\b[\s\S]*?<\/picture>|<img\b[^>]*>|<svg\b/i);
       if (!picture || picture.index == null) continue;
       // Stop at the end of the marked element when that comes first.
       const closeAt = inside.search(new RegExp(`</${name}\\s*>`, "i"));
       if (closeAt >= 0 && closeAt < picture.index) continue;
-      if (picture[0].toLowerCase().startsWith("<img")) fromImg(picture[0]);
+      const opening = picture[0].slice(0, 8).toLowerCase();
+      if (opening.startsWith("<picture")) fromPicture(picture[0]);
+      else if (opening.startsWith("<img")) fromImg(picture[0]);
       else fromSvg(match.index + tag.length + picture.index);
+    }
+  }
+  return found;
+}
+
+/** Logos in the header, or near the top of the page when the header holds none. */
+function headerLogos(html: string, pageUrl: string): LogoCandidate[] {
+  const inHeader = markedLogos(headerRegion(html), pageUrl);
+  return inHeader.length ? inHeader : markedLogos(bodyOf(html).slice(0, 40_000), pageUrl);
+}
+
+/** Shopify picture addresses can hold a {width} placeholder, filled with a size big enough to draw from. */
+const fillWidth = (url: string) => url.replace(/_\{width\}x/g, "_400x").replace(/\{width\}/g, "400");
+const unescapeJson = (value: string) => value.replace(/\\\//g, "/").replace(/\\u0026/gi, "&").replace(/\\u002F/gi, "/");
+
+/** The logo set in a shop theme's settings, which Shopify and similar themes write into the page as JSON. */
+function themeLogos(html: string, pageUrl: string): LogoCandidate[] {
+  const found: LogoCandidate[] = [];
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    // Schema.org blocks are read on their own (see jsonLdLogos).
+    .filter((m) => !/ld\+json/i.test(m[1]))
+    .map((m) => m[2])
+    .filter((s) => /"logo[a-z_]*"\s*:/i.test(s));
+  for (const script of scripts) {
+    const patterns = [
+      /"logo(?:_image|_url|Url|Image)?"\s*:\s*"((?:\\.|[^"\\])+?\.(?:svg|png|jpe?g|webp|gif)(?:\?(?:\\.|[^"\\])*)?)"/gi,
+      /"logo(?:_image|Image)?"\s*:\s*\{[^{}]*?"(?:src|url)"\s*:\s*"((?:\\.|[^"\\])+)"/gi,
+    ];
+    for (const pattern of patterns) {
+      for (const m of script.matchAll(pattern)) {
+        const url = resolve(fillWidth(unescapeJson(m[1])), pageUrl);
+        if (url && !url.startsWith("data:")) found.push({ kind: "theme", url });
+      }
     }
   }
   return found;
@@ -150,6 +223,7 @@ function jsonLdLogos(html: string, pageUrl: string): LogoCandidate[] {
     if (n["@graph"]) visit(n["@graph"]);
     if (n.publisher) visit(n.publisher);
     if (n.brand) visit(n.brand);
+    if (n.manufacturer) visit(n.manufacturer);
   };
   for (const match of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
@@ -163,21 +237,49 @@ function jsonLdLogos(html: string, pageUrl: string): LogoCandidate[] {
 
 const linkTags = (html: string) => [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
 const relOf = (tag: string) => (attr(tag, "rel") ?? "").toLowerCase().split(/\s+/);
-const declaredSize = (tag: string) => {
-  const sizes = (attr(tag, "sizes") ?? "").toLowerCase();
-  if (sizes === "any") return 1024;
-  return Math.max(0, ...sizes.split(/\s+/).map((s) => Number.parseInt(s.split("x")[0], 10) || 0));
+const declaredSize = (sizes: string | null | undefined) => {
+  const value = (sizes ?? "").toLowerCase();
+  if (value === "any") return 1024;
+  return Math.max(0, ...value.split(/\s+/).map((s) => Number.parseInt(s.split("x")[0], 10) || 0));
 };
 
-function iconLinks(html: string, pageUrl: string, kind: "apple-touch-icon" | "favicon"): LogoCandidate[] {
-  const wanted = kind === "apple-touch-icon" ? (rel: string[]) => rel.includes("apple-touch-icon") || rel.includes("apple-touch-icon-precomposed") : (rel: string[]) => rel.includes("icon") && !rel.includes("mask-icon");
+function iconLinks(html: string, pageUrl: string, kind: "apple-touch-icon" | "favicon" | "mask-icon"): LogoCandidate[] {
+  const wanted =
+    kind === "apple-touch-icon"
+      ? (rel: string[]) => rel.includes("apple-touch-icon") || rel.includes("apple-touch-icon-precomposed")
+      : kind === "mask-icon"
+        ? (rel: string[]) => rel.includes("mask-icon")
+        : (rel: string[]) => rel.includes("icon") && !rel.includes("mask-icon");
   return linkTags(html)
     .filter((tag) => wanted(relOf(tag)))
-    .map((tag) => ({ url: resolve(attr(tag, "href"), pageUrl), size: declaredSize(tag), svg: /svg/i.test(attr(tag, "type") ?? "") || /\.svg(\?|$)/i.test(attr(tag, "href") ?? "") }))
+    .map((tag) => ({ url: resolve(attr(tag, "href"), pageUrl), size: declaredSize(attr(tag, "sizes")), svg: kind === "mask-icon" || /svg/i.test(attr(tag, "type") ?? "") || /\.svg(\?|$)/i.test(attr(tag, "href") ?? "") }))
     .filter((l): l is typeof l & { url: string } => Boolean(l.url))
     // Vector icons first, then the biggest declared size.
     .sort((a, b) => Number(b.svg) - Number(a.svg) || b.size - a.size)
     .map((l) => ({ kind, url: l.url, width: l.size || undefined, height: l.size || undefined }));
+}
+
+/** The web app manifest the page names. Its icons are read once it is fetched (see iconsFromManifest). */
+function manifestLinks(html: string, pageUrl: string): LogoCandidate[] {
+  const tag = linkTags(html).find((t) => relOf(t).includes("manifest"));
+  const url = tag ? resolve(attr(tag, "href"), pageUrl) : null;
+  return url && !url.startsWith("data:") ? [{ kind: "manifest", url, manifest: true }] : [];
+}
+
+/** The icons in a web app manifest, largest first, ready to try in place of the manifest itself. */
+export function iconsFromManifest(json: string, manifestUrl: string): LogoCandidate[] {
+  let parsed: { icons?: { src?: unknown; sizes?: unknown; purpose?: unknown }[] };
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    return [];
+  }
+  return asArray(parsed?.icons)
+    .filter((icon) => typeof icon?.src === "string" && !/maskable|monochrome/i.test(String(icon.purpose ?? "")) )
+    .map((icon) => ({ url: resolve(icon.src as string, manifestUrl), size: declaredSize(typeof icon.sizes === "string" ? icon.sizes : null) }))
+    .filter((i): i is { url: string; size: number } => Boolean(i.url) && !i.url!.startsWith("data:"))
+    .sort((a, b) => b.size - a.size)
+    .map((i) => ({ kind: "manifest" as const, url: i.url, width: i.size || undefined, height: i.size || undefined }));
 }
 
 /** Whether a picture of this size could be a logo rather than a banner or a product photo. */
@@ -187,7 +289,25 @@ export function logoSized(width: number | undefined, height: number | undefined)
   return width <= 640 && height <= 640 && ratio >= 0.5 && ratio <= 2;
 }
 
-/** The share picture, only when it is plainly a logo: named as one, or small and square-ish. */
+/** Whether a picture of this size has the long, low shape of a written name, rather than a photo. */
+export function wordmarkSized(width: number | undefined, height: number | undefined): boolean {
+  if (!width || !height) return false;
+  const ratio = width / height;
+  return ratio >= 2.5 && ratio <= 12 && height <= 400;
+}
+
+/** A share picture counts as a logo when it is named as one, or is shaped like one. */
+export function ogLooksLikeLogo(url: string, width: number | undefined, height: number | undefined): boolean {
+  let file = url;
+  try {
+    file = new URL(url).pathname.split("/").pop() ?? url;
+  } catch {
+    // Not an address. The text itself is checked.
+  }
+  return /logo|brand/i.test(file) || logoSized(width, height) || wordmarkSized(width, height);
+}
+
+/** The share picture, only when it is plainly a logo: named as one, or small and square-ish, or wordmark shaped. */
 function ogLogo(html: string, pageUrl: string): LogoCandidate[] {
   const meta = new Map<string, string>();
   for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
@@ -199,28 +319,88 @@ function ogLogo(html: string, pageUrl: string): LogoCandidate[] {
   if (!url || url.startsWith("data:")) return [];
   const width = Number(meta.get("og:image:width")) || undefined;
   const height = Number(meta.get("og:image:height")) || undefined;
-  const named = /logo/i.test(new URL(url).pathname);
-  return named || logoSized(width, height) ? [{ kind: "og-image", url, width, height }] : [];
+  return ogLooksLikeLogo(url, width, height) ? [{ kind: "og-image", url, width, height }] : [];
 }
 
 /**
- * Every logo the home page offers, in the order to try them: a logo in the header, the organisation's logo in
- * its schema.org block, the Apple touch icon, the share picture when it is plainly a logo, then the favicon.
- * The site's /favicon.ico is always last, since most sites have one even when the page does not name it.
+ * Whether the page is an empty shell that script fills in later, so its header holds nothing to read: it has
+ * scripts, no pictures, and almost no text or markup once scripts and styles are taken out.
+ */
+export function looksLikeShell(html: string): boolean {
+  const body = bodyOf(html).replace(/<script\b[\s\S]*?<\/script>/gi, "").replace(/<style\b[\s\S]*?<\/style>/gi, "").replace(/<noscript\b[\s\S]*?<\/noscript>/gi, "");
+  const text = body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const tags = (body.match(/<[a-z][^>]*>/gi) ?? []).length;
+  const pictures = /<(img|svg|picture)\b/i.test(body);
+  const mount = /<[a-z-]+\b[^>]*\sid\s*=\s*["'](root|app|__next|__nuxt|svelte|main-app|application)["']|<app-root\b/i.test(body);
+  const scripted = /<script\b/i.test(html);
+  return scripted && !pictures && text.length < 200 && tags < 25 && (mount || text.length < 40);
+}
+
+/** Common logo addresses, tried only for a page drawn entirely by script. */
+export const GUESSED_LOGO_PATHS = ["/logo.svg", "/images/logo.svg", "/assets/logo.svg"];
+
+/**
+ * Other language or country versions of the home page named in a sitemap, best first: Australian English, then
+ * English, then the default. Used when the home page itself is an empty shell.
+ */
+export function homeAlternatesFromSitemap(xml: string, homeUrl: string): string[] {
+  const same = (a: string, b: string) => a.replace(/\/+$/, "") === b.replace(/\/+$/, "");
+  for (const block of xml.matchAll(/<url>([\s\S]*?)<\/url>/gi)) {
+    const loc = block[1].match(/<loc>\s*([^<]+?)\s*<\/loc>/i)?.[1]?.replace(/&amp;/g, "&");
+    if (!loc || !same(loc, homeUrl)) continue;
+    const alternates = [...block[1].matchAll(/<xhtml:link\b[^>]*>/gi)]
+      .map((m) => ({ lang: (attr(m[0], "hreflang") ?? "").toLowerCase(), href: attr(m[0], "href") }))
+      .filter((a): a is { lang: string; href: string } => Boolean(a.href) && !same(a.href!, homeUrl));
+    const rank = (lang: string) => (lang === "en-au" ? 0 : lang === "en" || lang.startsWith("en-") ? 1 : lang === "x-default" ? 2 : 3);
+    return [...new Set(alternates.sort((a, b) => rank(a.lang) - rank(b.lang)).map((a) => a.href))];
+  }
+  return [];
+}
+
+/** A candidate that says it is smaller than a usable logo, such as a 32px favicon. */
+const declaredSmall = (c: LogoCandidate) => Boolean(c.width && c.height && Math.max(c.width, c.height) < MIN_LOGO_PX);
+
+/**
+ * Every logo the home page offers, in the order to try them (see LogoKind). Within that order, anything that says
+ * it is under 64px goes to the back. The site's /favicon.ico is always last, since most sites have one even when
+ * the page does not name it. For a page drawn entirely by script, a few common logo addresses are guessed too.
  */
 export function findLogoCandidates(html: string, pageUrl: string): LogoCandidate[] {
-  const all = [...headerLogos(html, pageUrl), ...jsonLdLogos(html, pageUrl), ...iconLinks(html, pageUrl, "apple-touch-icon"), ...ogLogo(html, pageUrl), ...iconLinks(html, pageUrl, "favicon")];
-  const fallback = resolve("/favicon.ico", pageUrl);
-  if (fallback) all.push({ kind: "favicon", url: fallback });
+  const all = [
+    ...headerLogos(html, pageUrl),
+    ...themeLogos(html, pageUrl),
+    ...jsonLdLogos(html, pageUrl),
+    ...ogLogo(html, pageUrl),
+    ...manifestLinks(html, pageUrl),
+    ...iconLinks(html, pageUrl, "apple-touch-icon"),
+    ...iconLinks(html, pageUrl, "mask-icon"),
+    ...iconLinks(html, pageUrl, "favicon"),
+  ];
+  if (looksLikeShell(html)) for (const path of GUESSED_LOGO_PATHS) all.push({ kind: "guess", url: new URL(path, pageUrl).toString() });
   const seen = new Set<string>();
-  return all
+  const ordered = all
     .filter((c) => {
       const key = c.url ?? c.svg ?? "";
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     })
-    .sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind]);
+    .sort((a, b) => Number(declaredSmall(a)) - Number(declaredSmall(b)) || KIND_RANK[a.kind] - KIND_RANK[b.kind]);
+  const fallback = resolve("/favicon.ico", pageUrl);
+  if (fallback && !seen.has(fallback)) ordered.push({ kind: "favicon", url: fallback });
+  return ordered;
+}
+
+/** Whether a kept logo's address looks like a browser or phone icon rather than the logo itself. */
+export function looksLikeIconSource(sourceUrl: string | null): boolean {
+  if (!sourceUrl) return false;
+  let path = sourceUrl;
+  try {
+    path = new URL(sourceUrl).pathname;
+  } catch {
+    // Not an address. The text itself is checked.
+  }
+  return /favicon|apple-touch|android-chrome|mstile|safari-pinned|\.ico$|(^|[/_-])icon[-_.]?\d*(x\d+)?\.(png|svg|ico)$/i.test(path);
 }
 
 const UNSAFE_ELEMENTS = ["script", "foreignObject", "iframe", "embed", "object", "audio", "video", "animate", "set", "animateTransform", "animateMotion", "handler", "listener"];
