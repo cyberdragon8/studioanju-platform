@@ -255,7 +255,7 @@ Only a complete, clean run is trusted to say a product has gone. `markDiscontinu
 
 ### Picture Copies
 
-Each picture is fetched with `safeFetch` (8 MB limit), checked by its content with `sniffImage`, and stored at `studios/{studioId}/products/{productId}.{ext}` in the private store. Pictures on a big shared image network (such as `cdn.shopify.com`, see `lib/catalogue/picture-pace.ts`) are copied four at a time. Pictures on a supplier's own site are copied one at a time, about a second apart, and if that site answers 403, 429 or 503 the rest of its pictures in the batch are not asked for and wait a week. A picture that cannot be fetched is marked as checked and tried again after seven days. Stored pictures are served through `/api/products/[productId]/image`.
+Each picture is fetched with `safeFetch` (8 MB limit), checked by its content with `sniffImage`, and stored at `studios/{studioId}/products/{productId}.{ext}` in the private store. Pictures on a big shared image network (such as `cdn.shopify.com`, see `lib/catalogue/picture-pace.ts`) are copied eight at a time. Pictures on a supplier's own site are copied one at a time, about a second apart, and if that site answers 403, 429 or 503 the rest of its pictures in the batch are not asked for and wait a week. A picture that cannot be fetched is marked as checked and tried again after seven days. Stored pictures are served through `/api/products/[productId]/image`.
 
 ### Looks
 

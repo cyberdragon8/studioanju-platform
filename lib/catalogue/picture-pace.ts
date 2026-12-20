@@ -18,7 +18,7 @@ const SHARED_HOSTS = [
   "sanity.io",
 ];
 
-export const SHARED_HOST_CONCURRENCY = 4;
+export const SHARED_HOST_CONCURRENCY = 8;
 export const OWN_HOST_GAP_MS = 1000;
 
 /** The host a picture address points at, lower case, or null when it is not a web address. */
