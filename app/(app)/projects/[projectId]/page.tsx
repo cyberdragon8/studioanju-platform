@@ -2,6 +2,7 @@ import { Activity as ActivityIcon, CalendarRange, FileText, LayoutTemplate, Link
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
+import { ThePropertyCard } from "@/components/listings/the-property";
 import { PlanningStatus } from "@/components/planning/planning-status";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { budgetUse } from "@/components/projects/budget-bar";
@@ -175,6 +176,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   const rail: OverviewSection[] = [
     { key: "weekly", node: <WeeklySummaryCard studioId={ctx.studio.id} projectId={project.id} compact /> },
     { key: "tasks", node: <OpenTasksPanel studioId={ctx.studio.id} projectId={project.id} compact /> },
+    { key: "property", node: <ThePropertyCard ctx={ctx} project={project} compact /> },
     {
       key: "team",
       node: (

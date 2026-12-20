@@ -29,6 +29,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { toast } from "sonner";
 import { createProjectFromSetup, registerSetupDocument, saveSetup } from "@/app/(app)/projects/setup-actions";
 import { FormError, genericFailure } from "@/components/form/field";
+import { AddressLookup } from "@/components/listings/address-lookup";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -485,6 +486,7 @@ export function SetupWizard(props: WizardProps) {
         <Field id={field("address")} label="Site Address">
           <Input id={field("address")} value={data.project.address} onChange={(e) => set("project", { address: e.target.value })} autoComplete="off" maxLength={300} />
         </Field>
+        <AddressLookup address={data.project.address} className="-mt-3" />
       </div>
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-medium">Project Type</legend>

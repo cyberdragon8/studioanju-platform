@@ -1,0 +1,54 @@
+"use client";
+
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { useWatch, type Control } from "react-hook-form";
+import { realestateSearchUrl } from "@/lib/listings/address";
+import { cn } from "@/lib/utils";
+import type { ProjectInput } from "@/lib/validation/projects";
+
+/**
+ * Find on realestate.com.au: opens realestate.com.au's own search for the site address in a new tab, in the
+ * designer's own browser. Nothing is fetched by the studio. Shown under the site address at setup and on The Property.
+ */
+export function RealestateLink({ address, className }: { address: string | null | undefined; className?: string }) {
+  const href = realestateSearchUrl(address) ?? "https://www.realestate.com.au/";
+  return (
+    <a href={href} target="_blank" rel="noreferrer noopener" className={cn("inline-flex items-center gap-1.5 text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground", className)}>
+      Find on realestate.com.au
+      <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
+/** The one line that says what to do once the listing is open. */
+export function ClipNote({ className, setup = false }: { className?: string; setup?: boolean }) {
+  return (
+    <p className={cn("text-[13px] text-muted-foreground", className)}>
+      {setup ? "Once the project is created, open the listing and use Clip This Listing in the " : "Open the listing there, then use Clip This Listing in the "}
+      {/* At setup it opens in a new tab, so nothing typed in the form is lost. */}
+      <Link href="/catalogue/clipper" target={setup ? "_blank" : undefined} className="underline underline-offset-4 hover:text-foreground">
+        Web Clipper
+      </Link>
+      .
+    </p>
+  );
+}
+
+/** Under the Site Address field at project setup: the search link and its note, once an address is typed. */
+export function AddressLookup({ address, setup = true, className }: { address: string | null | undefined; setup?: boolean; className?: string }) {
+  if (!address?.trim()) return null;
+  return (
+    <div className={cn("grid gap-0.5", className)} data-guide="property.lookup">
+      <RealestateLink address={address} className="self-start" />
+      <ClipNote setup={setup} />
+    </div>
+  );
+}
+
+/** The same, for the project details form, following what is typed in its Site Address field. */
+export function SiteAddressLookup({ control, setup }: { control: Control<ProjectInput>; setup: boolean }) {
+  const address = useWatch({ control, name: "siteAddress" });
+  return <AddressLookup address={address} setup={setup} className="mt-2" />;
+}
