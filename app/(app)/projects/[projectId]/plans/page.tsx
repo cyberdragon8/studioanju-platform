@@ -8,6 +8,7 @@ import { Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, s
 import { formatTimestamp } from "@/lib/format";
 import { listPlans } from "@/lib/plans/queries";
 import { domainApiEnabled } from "@/lib/listings/domain-api";
+import { importLeadFor } from "@/lib/listings/property";
 import { listingsReady } from "@/lib/listings/ready";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
@@ -81,7 +82,7 @@ export default async function PlansPage({ params, searchParams }: PageProps<"/pr
         </Panel>
       ) : null}
       <Panel data-guide="plans.new" title="Add a Floor Plan" className={plans.length ? undefined : "rise"}>
-        <NewPlan projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} listings={ready} domain={domainApiEnabled()} />
+        <NewPlan projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} listings={ready} domain={domainApiEnabled()} lead={ready ? await importLeadFor(project.siteAddress) : undefined} />
       </Panel>
     </>
   );

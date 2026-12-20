@@ -12,6 +12,7 @@ import { addBoard, generateConcepts, previewLink, registerImageUpload, saveLinkI
 import { applyServerErrors, FormError, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { ListingImport } from "@/components/listings/listing-import";
+import type { ImportLead } from "@/lib/listings/one-click";
 import { MethodTiles, type MethodTile } from "@/components/projects/workspace/method-tiles";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -21,7 +22,7 @@ import { boardSchema, conceptSchema, linkSchema, type BoardInput, type ConceptIn
 
 type Room = { id: string; name: string };
 type Props = { projectId: string; rooms: Room[]; roomId: string };
-type PanelProps = Props & { listings?: boolean; domain?: boolean };
+type PanelProps = Props & { listings?: boolean; domain?: boolean; lead?: ImportLead };
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string };
 
 const failure = "That did not work. Check your connection and try again.";
@@ -305,7 +306,7 @@ const tabs: MethodTile<Method>[] = [
   { id: "listing", title: "Property Listing", line: "Photos and plans of the client's home for sale.", icon: House },
 ];
 
-export function AddInspiration({ listings, domain, ...props }: PanelProps) {
+export function AddInspiration({ listings, domain, lead, ...props }: PanelProps) {
   const router = useRouter();
   const [tab, setTab] = useState<Method>("link");
   const onDone = () => router.refresh();
@@ -325,6 +326,7 @@ export function AddInspiration({ listings, domain, ...props }: PanelProps) {
             projectId={props.projectId}
             rooms={props.rooms}
             domain={domain}
+            lead={lead}
             start={<p className="text-sm text-muted-foreground">Listing photos are photos of the client&apos;s own home. They go to Site Photos, sorted by room. Tick Use as Inspiration on any the client liked.</p>}
           />
         ) : null}

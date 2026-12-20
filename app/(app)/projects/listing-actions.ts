@@ -6,12 +6,12 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { classifyListingPhoto } from "@/lib/ai/listing-photo";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { projectPhotos, propertyListings, renders, type StagedListingItem } from "@/lib/db/schema";
+import { projectPhotos, projects, propertyListings, renders, type StagedListingItem } from "@/lib/db/schema";
 import { removeStoredFile } from "@/lib/inspiration/store";
 import { jobs } from "@/lib/jobs/start";
 import { copyToInspiration, importEverything, importStagedListing } from "@/lib/listings/import";
 import { createImportTicket, importTicketsReady, importTicketStatus } from "@/lib/listings/import-tickets";
-import { oneClickPropertyPage } from "@/lib/listings/one-click";
+import { leadFrom, oneClickPropertyPage } from "@/lib/listings/one-click";
 import { listingsReady } from "@/lib/listings/ready";
 import { roomKindNames, roomKindOf } from "@/lib/listings/rooms";
 import { parseAuAddress } from "@/lib/listings/address";
@@ -187,6 +187,20 @@ export async function startClipperImport(projectId: string) {
   const made = await createImportTicket({ studioId: s.ctx.studio.id, projectId, userId: s.ctx.user.id });
   await audit({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, action: "listing.ticket_created", targetType: "project", targetId: projectId, meta: { ticketId: made.id } });
   return { ok: true as const, ticketId: made.id, ticket: made.ticket, url };
+}
+
+const addressSchema = z.object({ siteAddress: z.string().trim().min(1, "Enter the site address").max(300, "Keep the address under 300 characters") });
+
+// Edit Address on the import at the top of Site Photos and Plans. Saves the project's site address, the same field
+// as in the project details, and says how the one click import can go for the new address.
+export async function saveSiteAddress(projectId: string, input: unknown) {
+  const parsed = addressSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Enter the site address");
+  const s = await scope(projectId);
+  if (!s) return (await listingsReady()) ? missing : notReady;
+  await db.update(projects).set({ siteAddress: parsed.data.siteAddress, updatedAt: new Date() }).where(and(eq(projects.studioId, s.ctx.studio.id), eq(projects.id, projectId)));
+  await audit({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, action: "project.updated", targetType: "project", targetId: projectId, meta: { field: "siteAddress", via: "listing_import" } });
+  return { ok: true as const, lead: leadFrom(parsed.data.siteAddress, { domain: domainApiEnabled(), clipperImport: await importTicketsReady() }) };
 }
 
 // How a one click import is going, asked every few seconds by The Property card while it waits.

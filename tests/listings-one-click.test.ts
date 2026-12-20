@@ -267,3 +267,15 @@ describe("Import Photos and Floor Plan on The Property", () => {
     for (const file of ["components/listings/one-click-import.tsx", "components/listings/the-property.tsx", "lib/listings/one-click.ts", "lib/listings/import-ticket.ts", "lib/listings/import-tickets.ts", "lib/listings/import.ts", "extension/lib/one-click.js", "extension/lib/banner.js", "extension/allow.html", "extension/allow.js", "extension/background.js", "app/api/clipper/listing/[listingId]/finish/route.ts"]) expect(/[–—]/.test(readFileSync(file, "utf8")), file).toBe(false);
   });
 });
+
+describe("Import a Property Listing on Site Photos and Plans", () => {
+  it("leads with the project's address and the one click import, with the link and upload as other ways in", async () => {
+    const { leadFrom } = await import("@/lib/listings/one-click");
+    expect(leadFrom("7 Pretend Parade, Exampleton NSW 2999", { domain: true, clipperImport: true })).toEqual({ siteAddress: "7 Pretend Parade, Exampleton NSW 2999", domainSearch: true, clipperImport: true, propertyPage: "https://www.realestate.com.au/property/7-pretend-pde-exampleton-nsw-2999/" });
+    expect(leadFrom("  ", { domain: true, clipperImport: true })).toEqual({ siteAddress: null, domainSearch: false, clipperImport: true, propertyPage: null });
+    expect(leadFrom("Exampleton NSW", { domain: true, clipperImport: false }).domainSearch).toBe(false);
+    const card = readFileSync("components/listings/listing-import.tsx", "utf8");
+    for (const words of ["Edit Address", "Save Address", "Or Paste a Listing Link", "Or Upload Files", "<OneClickImport"]) expect(card).toContain(words);
+    for (const page of ["app/(app)/projects/[projectId]/photos/page.tsx", "components/plans/plan-forms.tsx"]) expect(readFileSync(page, "utf8")).toContain("lead={lead}");
+  });
+});

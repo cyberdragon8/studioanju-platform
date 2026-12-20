@@ -1,4 +1,5 @@
-import { realestateSearchUrl } from "./address";
+import { parseAuAddress, realestateSearchUrl } from "./address";
+import { domainSearchable } from "./domain-search";
 
 // Import Photos and Floor Plan on The Property: which way the one click import goes. Pure, so it runs on the
 // server and in the browser, and is covered by unit tests.
@@ -44,4 +45,12 @@ export function importedText(photos: number, floorPlans: number): string {
   if (!floorPlans) return `${p} imported`;
   if (!photos) return `${f} imported`;
   return `${p} and ${f} imported`;
+}
+
+/** What the one click import needs to know about a project's address, for The Property and the import on Site Photos and Plans. */
+export type ImportLead = { siteAddress: string | null; domainSearch: boolean; clipperImport: boolean; propertyPage: string | null };
+
+export function leadFrom(siteAddress: string | null | undefined, on: { domain: boolean; clipperImport: boolean }): ImportLead {
+  const address = siteAddress?.trim() || null;
+  return { siteAddress: address, domainSearch: on.domain && domainSearchable(parseAuAddress(address)), clipperImport: on.clipperImport, propertyPage: oneClickPropertyPage(address) };
 }

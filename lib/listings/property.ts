@@ -2,11 +2,9 @@ import "server-only";
 import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { floorPlans, projectPhotos, propertyListings } from "@/lib/db/schema";
-import { parseAuAddress } from "./address";
 import { domainApiEnabled } from "./domain-api";
-import { domainSearchable } from "./domain-search";
 import { importTicketsReady } from "./import-tickets";
-import { oneClickPropertyPage } from "./one-click";
+import { leadFrom, type ImportLead } from "./one-click";
 import { listingsReady } from "./ready";
 import { listingFacts } from "./tags";
 
@@ -28,6 +26,7 @@ export type PropertyCardData = {
   propertyPage: string | null;
   /** The one click import through the Web Clipper is switched on (its table has been made). */
   clipperImport: boolean;
+  siteAddress: string | null;
 };
 
 export async function loadPropertyCard(studioId: string, projectId: string, siteAddress: string | null): Promise<PropertyCardData | null> {
@@ -64,10 +63,13 @@ export async function loadPropertyCard(studioId: string, projectId: string, site
     facts: listing ? listingFacts(listing) : "",
     address: listing?.address ?? siteAddress?.trim() ?? null,
     domain: domainApiEnabled(),
-    domainSearch: domainApiEnabled() && domainSearchable(parseAuAddress(siteAddress)),
-    propertyPage: oneClickPropertyPage(siteAddress),
-    clipperImport,
+    ...leadFrom(siteAddress, { domain: domainApiEnabled(), clipperImport }),
   };
+}
+
+/** The project's address and the ways the one click import can go, for the import on Site Photos and Plans. */
+export async function importLeadFor(siteAddress: string | null): Promise<ImportLead> {
+  return leadFrom(siteAddress, { domain: domainApiEnabled(), clipperImport: await importTicketsReady() });
 }
 
 /** Nothing imported yet: no site photos and no listing. The card then shows the ways to bring them in. */
