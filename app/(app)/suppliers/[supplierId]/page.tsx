@@ -16,6 +16,7 @@ import { RulesManager } from "@/components/suppliers/rules-manager";
 import { LogoControls } from "@/components/suppliers/logo-controls";
 import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
+import { ScheduleEditor } from "@/components/suppliers/schedule-editor";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { countPending } from "@/lib/catalogue/ingest";
@@ -23,6 +24,7 @@ import { countSupplierProducts, getCredentialSummary, getScrapeConfig, listRules
 import { findSupplier, recordTitle } from "@/lib/metadata/records";
 import { formatTimestamp } from "@/lib/format";
 import { formatPercent } from "@/lib/pricing/money";
+import { describeSchedule, slotFor, WAITING_NOTE } from "@/lib/scraping/schedule";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
 import { getSupplierLogo, type SupplierLogoInfo } from "@/lib/suppliers/logo";
 import { cn } from "@/lib/utils";
@@ -35,8 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ supplierI
   return recordTitle("suppliers.manage", (await params).supplierId, findSupplier, (supplier) => supplier.name, "Supplier");
 }
 
-const scheduleLabels = { off: "Manual only", daily: "Daily", weekly: "Weekly", monthly: "Monthly" } as const;
-const checksText = { off: "only when you ask", daily: "checks every day", weekly: "checks every week", monthly: "checks every month" } as const;
+const checksText = { off: "only when you ask", daily: "checks every night", weekly: "checks every week", monthly: "checks every 4 weeks" } as const;
 
 const zone = "Australia/Brisbane";
 const timeFormat = new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", timeZone: zone });
@@ -72,6 +73,11 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
   const latest = runs[0];
   const canRun = Boolean(config?.startUrls.length);
   const loginNeeded = config?.tier === "browser" && !credentials;
+  // When it updates: the time slot is read from its next run time, in Brisbane time.
+  const schedule = config?.schedule ?? "off";
+  const slot = slotFor(config?.nextRunAt);
+  // A run waiting for a place in an update round has nothing wrong with it yet.
+  const latestError = latest && !(latest.status === "queued" && latest.error === WAITING_NOTE) ? latest.error : null;
 
   const domain = supplier.website ? supplier.website.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "") : null;
   const lastRunText = latest ? `${runResult[latest.status].label}, ${formatTimestamp(latest.finishedAt ?? latest.startedAt)}` : "Never";
@@ -80,7 +86,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
     { label: "Lead Time", value: supplier.leadTimeDays == null ? "Not set" : `${supplier.leadTimeDays} days` },
     { label: "Products", value: n(productCount), href: `/catalogue?supplier=${supplier.id}` },
     { label: "Last Import", value: lastRunText, tone: latest?.status === "failed" ? "warn" : undefined },
-    { label: "Schedule", value: scheduleLabels[config?.schedule ?? "off"] },
+    { label: "Schedule", value: canRun ? describeSchedule(schedule, slot) : "Not set up" },
   ];
 
   const history: HistoryRun[] = runs.map((run) => ({
@@ -207,6 +213,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
         >
           <RunControls supplierId={supplier.id} running={running} canRun={canRun} />
           <IngestStatus supplierId={supplier.id} initialPending={pending.products} />
+          <ScheduleEditor supplierId={supplier.id} schedule={schedule} slot={slot} nextRunAt={config?.nextRunAt ?? null} canEdit={isAdmin} canRun={canRun} />
           {latest ? (
             <section aria-label="Latest import" className="mt-4 rounded-xl bg-background/70 px-4 pt-3.5 ring-1 ring-foreground/[0.06]">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -231,9 +238,9 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
                   </div>
                 ))}
               </dl>
-              {latest.error ? (
+              {latestError ? (
                 <p role="alert" className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
-                  {latest.error}
+                  {latestError}
                 </p>
               ) : null}
               {latest.log.length ? (

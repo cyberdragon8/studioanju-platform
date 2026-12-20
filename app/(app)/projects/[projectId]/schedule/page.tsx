@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BellRing } from "lucide-react";
 import Link from "next/link";
 import { DownloadSchedule } from "@/components/selection/download-schedule";
 import { OptimisePanel } from "@/components/selection/optimise-panel";
@@ -17,6 +18,7 @@ import { marginBps, sellPolicyText } from "@/lib/selection/figures";
 import { todayInBrisbane } from "@/lib/selection/lead-time";
 import { overBudget } from "@/lib/selection/rebalance";
 import { listSavedViews, listStudioFields } from "@/lib/selection/server";
+import { countOpenPriceChanges } from "@/lib/sourcing/alerts-server";
 import { fitWarning } from "@/lib/sourcing/fit-notes";
 import { loadFitChecker } from "@/lib/sourcing/queries";
 import { cn } from "@/lib/utils";
@@ -31,7 +33,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
   const { ctx, project } = await loadProject(params);
   // The client's latest decision on each item, so a change to something they approved can prompt a variation.
   // The openings each room is reached through, so anything that will not get in is flagged.
-  const [schedule, decisions, fit, ordered, studioFields, views, install, planning] = await Promise.all([
+  const [schedule, decisions, fit, ordered, studioFields, views, install, planning, priceChanges] = await Promise.all([
     projectSchedule(ctx.studio.id, project.id),
     latestDecisions(ctx.studio.id, project.id),
     loadFitChecker(ctx.studio.id, project.id),
@@ -41,6 +43,8 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
     // The Order By column counts back from the installation day by each supplier's lead time.
     installDays(ctx.studio.id, [project.id]),
     getPlanningSettings(ctx.studio.id),
+    // Chosen products whose price a supplier update changed, not yet checked. Shown on the status line.
+    countOpenPriceChanges(ctx.studio.id, project.id).catch(() => 0),
   ]);
   const canSeeCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const basis = project.gstInclusive ? "including GST" : "before GST";
@@ -55,6 +59,16 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
       <SectionHeader title="Selections" intro="Every room, what it needs and what is chosen, against budget." route="/projects/[projectId]/schedule">
         {chosenCount > 0 ? <DownloadSchedule projectId={project.id} canSeeCosts={canSeeCosts} /> : null}
       </SectionHeader>
+      {priceChanges ? (
+        <p role="status" data-guide="schedule.price-changes" className="-mt-4 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <BellRing aria-hidden className="size-4 text-clay" strokeWidth={1.8} />
+          <span className="font-medium text-clay">{priceChanges === 1 ? "1 price change" : `${priceChanges} price changes`}</span>
+          <span className="text-muted-foreground">on chosen products since the last supplier update.</span>
+          <Link href={`/projects/${project.id}/alerts`} className="text-foreground underline underline-offset-4">
+            Check Them
+          </Link>
+        </p>
+      ) : null}
       {canSeeCosts ? (
         <p className="-mt-4 mb-4 text-sm text-muted-foreground">
           Client prices on this project are {sellPolicyText(schedule.policy)}, unless an item has its own client price.{" "}

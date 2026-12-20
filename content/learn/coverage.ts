@@ -36,7 +36,7 @@ export const exemptRoutes: Record<string, string> = {
   "/catalogue/templates": "Covered by its help article",
   "/catalogue/templates/[templateId]": "Covered by its help article",
   "/suppliers/new": "Simple form, covered by its help article",
-  "/suppliers/[supplierId]": "Detail page, covered by its help article, including the admin Logo box",
+  "/suppliers/[supplierId]": "Detail page, covered by its help article, including the admin Logo box and the Schedule",
   "/finishes": "Covered by its help article",
   "/finishes/samples": "Covered by its help article",
   "/finishes/samples/library": "Covered by its help article",

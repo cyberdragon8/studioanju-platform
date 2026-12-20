@@ -53,7 +53,7 @@ export type SupplierRowData = {
 
 type Filter = "all" | "active" | "paused" | "attention";
 
-const scheduleText = { off: "Only when asked", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
+const scheduleText = { off: "Only when asked", daily: "Every night", weekly: "Every week", monthly: "Every 4 weeks" } as const;
 
 // What needs doing for a supplier, as short labels. A supplier with any of these shows under Needs Attention.
 const problems: { label: string; why: string; test: (s: SupplierRowData) => boolean }[] = [

@@ -83,13 +83,8 @@ export const variantPriceSchema = z.object({ retail: moneyText, trade: moneyText
 export type VariantPriceInput = z.infer<typeof variantPriceSchema>;
 
 export const tierLabels = { structured: "Product Feed and Page Data", html_ai: "Read Pages With AI", browser: "Signed In Trade Portal" } as const;
-export const scheduleLabels = { off: "Only When I Ask", daily: "Every Day", weekly: "Every Week", monthly: "Every Month" } as const;
+export const scheduleLabels = { off: "Only When I Ask", daily: "Every Night", weekly: "Every Week", monthly: "Every 4 Weeks" } as const;
 export const runStatusLabels = { queued: "Waiting to start", running: "Running", succeeded: "Finished", partial: "Finished with gaps", failed: "Failed" } as const;
-
-export function nextRunAfter(schedule: keyof typeof scheduleLabels, from: Date): Date | null {
-  const days = { off: null, daily: 1, weekly: 7, monthly: 30 }[schedule];
-  return days === null ? null : new Date(from.getTime() + days * 24 * 60 * 60 * 1000);
-}
 
 export const toInt = (v: string) => (v === "" ? null : Number(v));
 export const discountToBps = (v: string) => Math.round(Number(v) * 100);

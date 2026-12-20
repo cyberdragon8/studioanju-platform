@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { toAlertCard } from "@/lib/sourcing/alert-cards";
-import { listAlerts } from "@/lib/sourcing/alerts-server";
+import { countOpenAlertsForStudio, listAlerts } from "@/lib/sourcing/alerts-server";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -22,7 +22,8 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   const ctx = await requirePermission("projects.manage");
   const settled = (await searchParams).show === "settled";
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
-  const alerts = (await listAlerts(ctx.studio.id, { status: settled ? "settled" : "open" })).map((a) => toAlertCard(a, showCosts));
+  const [found, openCount] = await Promise.all([listAlerts(ctx.studio.id, { status: settled ? "settled" : "open" }), countOpenAlertsForStudio(ctx.studio.id).catch(() => 0)]);
+  const alerts = found.map((a) => toAlertCard(a, showCosts));
 
   return (
     <>
@@ -34,7 +35,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
           intro="When a supplier import changes the price of a product selected on a project, or it goes out of stock or is discontinued, it is listed here until someone deals with it."
           route="/catalogue/alerts"
         />
-        <CatalogueTabs current="alerts" />
+        <CatalogueTabs current="alerts" alerts={openCount} />
       </div>
       <nav aria-label="Alert status" className="rise mb-8 flex flex-wrap gap-2">
         <Link href="/catalogue/alerts" aria-current={settled ? undefined : "page"} className={chip}>

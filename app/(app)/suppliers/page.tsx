@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { and, asc, count, desc, eq, gte, sum } from "drizzle-orm";
 import { HelpLink } from "@/components/shell/page-header";
+import { SupplierUpdates } from "@/components/catalogue/supplier-updates";
 import { SupplierList, type SupplierRowData } from "@/components/suppliers/supplier-list";
 import { runCounts } from "@/components/suppliers/run-result";
 import { Panel } from "@/components/ui/panel";
@@ -14,6 +15,7 @@ import { db } from "@/lib/db";
 import { pricingRules, products, scrapeConfigs, scrapeRuns, supplierCredentials } from "@/lib/db/schema";
 import { formatDateTime, formatTimestamp } from "@/lib/format";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
+import { loadUpdateStatus } from "@/lib/scraping/updates";
 import { loadSupplierLogos } from "@/lib/suppliers/logo";
 import { tierLabels } from "@/lib/validation/catalogue";
 
@@ -39,7 +41,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   const isAdmin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team");
   // One window for both weekly figures, so they describe the same seven days.
   const weekAgo = daysAgo(7);
-  const [rows, latestRuns, configs, logins, rules, [added], [changes], preparing, logos] = await Promise.all([
+  const [rows, latestRuns, configs, logins, rules, [added], [changes], preparing, logos, updates] = await Promise.all([
     listSuppliers(studioId),
     db
       .selectDistinctOn([scrapeRuns.supplierId], {
@@ -72,6 +74,8 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
     pendingBySupplier(studioId),
     // Each supplier's logo, shown as a small tile before its name. Null until logos are set up.
     loadSupplierLogos(studioId),
+    // The latest update round, for Update All Suppliers and its progress. Never stops the list showing.
+    loadUpdateStatus(studioId).catch(() => null),
   ]);
   const withLogin = new Set(logins.map((l) => l.supplierId));
 
@@ -132,6 +136,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">Trade terms, product imports and order details for each supplier you buy from.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 text-sm">
+          {updates ? <SupplierUpdates initial={updates} canManage={isAdmin} variant="compact" /> : null}
           <HelpLink route="/suppliers" />
           <Link href="/suppliers/new" className={primaryLink}>
             <Plus aria-hidden className="size-4" />

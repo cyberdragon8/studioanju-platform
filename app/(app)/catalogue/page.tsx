@@ -7,6 +7,7 @@ import { z } from "zod";
 import { cookies } from "next/headers";
 import { AddProductsMenu } from "@/components/catalogue/add-products-menu";
 import { CatalogueTabs } from "@/components/catalogue/catalogue-tabs";
+import { SupplierUpdates } from "@/components/catalogue/supplier-updates";
 import { CatalogueBrowser } from "@/components/catalogue/browser";
 import { CatalogueFilters } from "@/components/catalogue/filters";
 import { PageHeader } from "@/components/shell/page-header";
@@ -20,6 +21,8 @@ import { db } from "@/lib/db";
 import { rooms, roomSlots } from "@/lib/db/schema";
 import { pieceToFind } from "@/lib/schemes/queries";
 import { cachedSupplierLogos } from "@/lib/suppliers/logo";
+import { loadUpdateStatus } from "@/lib/scraping/updates";
+import { countOpenAlertsForStudio } from "@/lib/sourcing/alerts-server";
 import { startSearch } from "@/lib/catalogue/search";
 import { loadRoomContext, styleClosenessFor } from "@/lib/catalogue/room-context";
 import type { RoomRanking } from "@/lib/catalogue/room-fit";
@@ -143,7 +146,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   const ranked = { ...filter, room };
   // The lists for the filters, the discount rules and the margin figure are cached per studio (lib/catalogue/cached.ts).
   // A search shows its text matches first, and blends in look-alike matches when the words' vector arrives.
-  const [suppliers, categories, rules, marginSettings, found, logos] = await Promise.all([
+  const [suppliers, categories, rules, marginSettings, found, logos, updates, openAlerts] = await Promise.all([
     cachedSupplierOptions(ctx.studio.id),
     cachedProductTypes(ctx.studio.id),
     cachedRules(ctx.studio.id),
@@ -152,6 +155,10 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     q ? startSearch(ctx.studio.id, { ...ranked, q }) : listProducts(ctx.studio.id, ranked).then((first) => ({ first: { ...first, parsed: null }, blended: null })),
     // Each supplier's logo, a small tile beside its name on the cards. Null until logos are set up.
     cachedSupplierLogos(ctx.studio.id),
+    // The latest supplier update round, for the banner at the top. A problem reading it never stops the catalogue.
+    loadUpdateStatus(ctx.studio.id).catch(() => null),
+    // Open price and stock alerts, counted on their tab.
+    countOpenAlertsForStudio(ctx.studio.id).catch(() => 0),
   ]);
   // How many products a size field leaves out for having no size on file. Only without words, where it is exact.
   // It follows the results in, so the products never wait for the count.
@@ -217,6 +224,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
         </div>
       ) : (
         <CatalogueBrowser>
+          {updates ? <SupplierUpdates initial={updates} canManage={can(actor, "studio.manage_team")} variant="banner" /> : null}
           {forPiece && pieceTarget ? (
             <div role="note" data-guide="catalogue.find-for-piece" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
               <p className="text-[15px] leading-relaxed">
@@ -239,7 +247,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
           ) : null}
           {/* Where to look: the whole catalogue, or the studio's saved favourites, templates and alerts. Favourites Only
               is a switch on this view, so it sits apart at the end. */}
-          <CatalogueTabs current="all">
+          <CatalogueTabs current="all" alerts={openAlerts}>
             <Link
               href={favLink}
               role="switch"

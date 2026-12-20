@@ -1,40 +1,32 @@
-import { and, eq, inArray, lte, ne } from "drizzle-orm";
-import { start } from "workflow/api";
+import { and, asc, eq, lte, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { scrapeConfigs, scrapeRuns, suppliers } from "@/lib/db/schema";
-import { nextRunAfter } from "@/lib/validation/catalogue";
-import { scrapeSupplierWorkflow } from "@/workflows/scrape-supplier";
+import { scrapeConfigs, suppliers } from "@/lib/db/schema";
+import { advanceSlot } from "@/lib/scraping/schedule";
+import { dispatchWaiting, expireWaiting, queueRuns } from "@/lib/scraping/updates";
 
-// Runs hourly from Vercel Cron and starts any supplier import whose scheduled time has arrived.
+// Runs every five minutes from Vercel Cron. Queues an import for each supplier whose time slot has arrived and moves
+// its next run on by whole days, so the slot never drifts. A supplier with a run already going or waiting is skipped
+// for this slot. Then starts waiting imports, from the schedule, Update All or Retry, while fewer than three run.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
 
   const now = new Date();
   const due = await db
-    .select({ config: scrapeConfigs })
+    .select({ supplierId: scrapeConfigs.supplierId, studioId: scrapeConfigs.studioId, schedule: scrapeConfigs.schedule, nextRunAt: scrapeConfigs.nextRunAt, startUrls: scrapeConfigs.startUrls })
     .from(scrapeConfigs)
     .innerJoin(suppliers, eq(scrapeConfigs.supplierId, suppliers.id))
     .where(and(ne(scrapeConfigs.schedule, "off"), lte(scrapeConfigs.nextRunAt, now), eq(suppliers.active, true)))
-    .limit(20);
+    .orderBy(asc(scrapeConfigs.nextRunAt))
+    .limit(200);
 
-  let started = 0;
-  for (const { config } of due) {
-    await db.update(scrapeConfigs).set({ nextRunAt: nextRunAfter(config.schedule, now) }).where(eq(scrapeConfigs.supplierId, config.supplierId));
-    const active = await db
-      .select({ id: scrapeRuns.id })
-      .from(scrapeRuns)
-      .where(and(eq(scrapeRuns.supplierId, config.supplierId), inArray(scrapeRuns.status, ["queued", "running"])))
-      .limit(1);
-    if (active.length) continue;
-    const [run] = await db.insert(scrapeRuns).values({ studioId: config.studioId, supplierId: config.supplierId, trigger: "schedule" }).returning({ id: scrapeRuns.id });
-    try {
-      await start(scrapeSupplierWorkflow, [run.id]);
-      started++;
-    } catch (error) {
-      console.error("Scheduled import could not start", config.supplierId, error);
-      await db.update(scrapeRuns).set({ status: "failed", error: "The scheduled import could not be started.", finishedAt: new Date() }).where(eq(scrapeRuns.id, run.id));
-    }
+  let queued = 0;
+  for (const config of due) {
+    await db.update(scrapeConfigs).set({ nextRunAt: advanceSlot(config.schedule, config.nextRunAt, now) }).where(eq(scrapeConfigs.supplierId, config.supplierId));
+    if (!config.startUrls.length) continue;
+    queued += await queueRuns(config.studioId, [config.supplierId], "schedule");
   }
-  return Response.json({ due: due.length, started });
+  const expired = await expireWaiting();
+  const started = await dispatchWaiting();
+  return Response.json({ due: due.length, queued, started, expired });
 }
