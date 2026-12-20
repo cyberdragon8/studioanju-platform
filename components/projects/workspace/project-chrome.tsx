@@ -216,40 +216,37 @@ const quietPill = "bg-card text-muted-foreground ring-1 ring-inset ring-border h
 const herePill = "bg-foreground font-medium text-background";
 
 /**
- * One page as a line with its icon in a small tile, its name, what is waiting on it (or that nothing is) and a short
- * line on what it is for. The same line is used in a set's dropdown and in the big panel, so both read alike. The
- * status sits straight after the name; when the two would not fit on one line (`room` is the width the words have,
- * in pixels), it starts the second line instead. The short line is cut to fit, with the whole line as a tooltip. The
- * current page has a tick.
+ * One page as a row: its icon in a small tile, then its name with what is waiting on it (or that nothing is) straight
+ * after, and a short line on what it is for. The same row is used in a set's dropdown and in the big panel, so both
+ * read alike. It is a grid of the tile, the words and the current page's tick: the words column can shrink to nothing,
+ * so the status and the short line are cut to fit and never run past the row, and the whole of each is a tooltip.
  */
-function PageLine({ tab, here, needs, room = 200 }: { tab: ProjectTab; here: boolean; needs: NeedsWords; room?: number }) {
+const pageRowClass = "grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3";
+
+function PageLine({ tab, here, needs }: { tab: ProjectTab; here: boolean; needs: NeedsWords }) {
   const words = needs.short ?? tab.clearText;
-  const status = needs.short ? (
-    <span className="shrink-0 whitespace-nowrap text-[12px] font-medium text-clay">
-      <span aria-hidden>{needs.short}</span>
-      {needs.text ? <span className="sr-only">, {needs.text}</span> : null}
-    </span>
-  ) : tab.clearText ? (
-    <span className="shrink-0 whitespace-nowrap text-[12px] text-sage">{tab.clearText}</span>
-  ) : null;
-  // A rough width for the name and the status, from the sizes they are set in, to tell whether they share a line.
-  const together = !words || tab.label.length * 7.6 + 8 + words.length * 6.5 <= room - (here ? 28 : 0);
   return (
     <>
-      <span aria-hidden className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", here ? "bg-foreground text-background" : "bg-background text-foreground/80 ring-1 ring-border")}>
+      <span aria-hidden className={cn("flex size-10 items-center justify-center rounded-lg", here ? "bg-foreground text-background" : "bg-background text-foreground/80 ring-1 ring-border")}>
         <ProjectIcon name={tab.icon} className="size-4" />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-[14px] font-medium text-foreground">{tab.label}</span>
-          {together ? status : null}
+      <span className="grid min-w-0 gap-0.5">
+        <span title={words ? `${tab.label}, ${needs.text ?? words}` : undefined} className="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
+          <span className="max-w-full shrink-0 truncate text-[14px] font-medium text-foreground">{tab.label}</span>
+          {needs.short ? (
+            <span className="min-w-0 truncate text-[12px] font-medium text-clay">
+              <span aria-hidden>{needs.short}</span>
+              {needs.text ? <span className="sr-only">, {needs.text}</span> : null}
+            </span>
+          ) : tab.clearText ? (
+            <span className="min-w-0 truncate text-[12px] text-sage">{tab.clearText}</span>
+          ) : null}
         </span>
-        <span title={tab.description} className="flex min-w-0 items-baseline gap-1.5 text-[12.5px] leading-snug text-muted-foreground">
-          {together ? null : status}
-          <span className="truncate">{tab.description}</span>
+        <span title={tab.description} className="block min-w-0 truncate text-[12.5px] leading-snug text-muted-foreground">
+          {tab.description}
         </span>
       </span>
-      {here ? <Check aria-hidden className="size-4 shrink-0 text-foreground/70" strokeWidth={2} /> : null}
+      {here ? <Check aria-hidden className="size-4 text-foreground/70" strokeWidth={2} /> : <span aria-hidden />}
     </>
   );
 }
@@ -282,9 +279,9 @@ function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps &
               key={tab.key}
               closeOnClick
               render={<Link href={tab.href} scroll={false} aria-current={current(tab)} />}
-              className={cn("flex h-14 items-center gap-3 rounded-lg px-2.5 outline-none transition-colors hover:bg-muted focus:bg-muted", isActive(tab) && "bg-muted/70")}
+              className={cn(pageRowClass, "h-14 rounded-lg px-2.5 outline-none transition-colors hover:bg-muted focus:bg-muted", isActive(tab) && "bg-muted/70")}
             >
-              <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} room={220} />
+              <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
             </Menu.LinkItem>
           ))}
         </DropdownMenuGroup>
@@ -294,9 +291,9 @@ function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps &
 }
 
 // The big panel lays an area out in equal columns: one for each small set, or, for an area with no sets, its pages
-// spread evenly over two or three. A column is 256px wide when there is room and never under 184px; when the
+// spread evenly over two or three. A column is 272px wide when there is room and never under 184px; when the
 // window is too narrow for every column, they go two (then one) across.
-const panelColumn = { wide: 256, least: 184 };
+const panelColumn = { wide: 272, least: 184 };
 const panelPad = 24;
 type PanelColumn = { name?: string; pages: ProjectTab[] };
 type PanelSize = { cols: number; width: number };
@@ -326,12 +323,9 @@ function panelSize(group: ProjectGroup, viewport: number): PanelSize {
 function AreaPanel({ group, size, onLanding, onPick, title, isActive, current, needsFor }: RowProps & { group: ProjectGroup; size: PanelSize; onLanding: boolean; onPick: () => void; title?: ReactNode }) {
   const columns = panelColumns(group);
   const named = columns.some((c) => c.name);
-  const colWidth = (size.width - 2 * panelPad) / size.cols;
-  // The words in a row have the column less its padding, the row's padding, the icon tile and the gap after it.
-  const room = colWidth - 24 - 20 - 36 - 12;
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between gap-3 px-3">
+      <div className="flex items-center justify-between gap-3 px-1">
         <span className="pl-2.5">{title ?? <p className="text-[15px] font-semibold">{group.label}</p>}</span>
         <Link href={group.href} scroll={false} onClick={onPick} aria-current={onLanding ? "page" : undefined} className={cn("rounded-md px-2.5 py-0.5 text-[13px] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline", focusRing)}>
           Open the {group.label} Page
@@ -342,7 +336,8 @@ function AreaPanel({ group, size, onLanding, onPick, title, isActive, current, n
           <section
             key={column.name ?? i}
             aria-label={column.name ?? `${group.label} pages`}
-            className={cn("min-w-0 px-3", i % size.cols !== 0 && "border-l border-border/70", i >= size.cols && "mt-4 border-t border-t-border/70 pt-4")}
+            // Each column clips what is in it, and its rows sit 4px inside it, so a row and its highlight never cross a line.
+            className={cn("min-w-0 overflow-hidden px-1", i % size.cols !== 0 && "border-l border-border/70", i >= size.cols && "mt-4 border-t border-t-border/70 pt-4")}
           >
             {named ? (
               <p className="flex h-8 items-center gap-1.5 px-2.5 font-sans text-[12px] font-medium text-muted-foreground">
@@ -350,17 +345,17 @@ function AreaPanel({ group, size, onLanding, onPick, title, isActive, current, n
                 {column.name ? <span className="font-normal text-muted-foreground/70">{column.pages.length}</span> : null}
               </p>
             ) : null}
-            <ul className="grid auto-rows-[3.5rem] gap-0.5">
+            <ul className="grid auto-rows-[3.5rem] grid-cols-[minmax(0,1fr)] gap-0.5">
               {column.pages.map((tab) => (
-                <li key={tab.key} className="flex">
+                <li key={tab.key} className="flex min-w-0">
                   <Link
                     href={tab.href}
                     scroll={false}
                     aria-current={current(tab)}
                     onClick={onPick}
-                    className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2.5 transition-colors hover:bg-muted", focusRing, isActive(tab) && "bg-muted ring-1 ring-inset ring-foreground/10")}
+                    className={cn(pageRowClass, "min-w-0 flex-1 rounded-lg px-2.5 transition-colors hover:bg-muted", focusRing, isActive(tab) && "bg-muted ring-1 ring-inset ring-foreground/10")}
                   >
-                    <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} room={room} />
+                    <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
                   </Link>
                 </li>
               ))}
