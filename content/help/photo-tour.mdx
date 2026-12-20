@@ -1,72 +1,88 @@
-A photo tour lets your client walk through their new home. Each room gets one 360 degree picture. Your client drags to look around, then taps a circle in a doorway to step into the next room. Open the project's **Photo Tour** page, under Design.
+A photo tour lets your client walk through their new home. Each room gets one 360 degree picture. Your client drags to look around, then taps an arrow in a doorway to step into the next room. Each chosen product shows as a small label with its name and price. Open the project's **Photo Tour** page, under Design.
 
 <Flow label="How a photo tour is made" steps={[
-  { title: "Draw the Plan", text: "Walls, doors and windows, with each space linked to a project room.", icon: "ruler" },
-  { title: "Choose Products", text: "Select products for each room, and place them on the plan if you like.", icon: "sofa" },
-  { title: "Create the Tour", text: "About a minute per room. You can leave the page.", icon: "wand-sparkles" },
-  { title: "Share It", text: "Add it to a presentation. It also shows on the client's home page.", icon: "presentation" },
+  { title: "Build Your Tour", text: "Five checks show what is ready, each with a button to fix it.", icon: "list-checks" },
+  { title: "Create the Photo Tour", text: "One button reads the plan and makes every room in the background.", icon: "wand-sparkles" },
+  { title: "Check Each Room", text: "Open each room in 360. Remake any room, with notes if you like.", icon: "eye" },
+  { title: "Share It", text: "Preview as Client, then share it in a presentation.", icon: "presentation" },
 ]} />
 
-## Before You Start
+## Before Your First Tour
 
-The tour is built from your [floor plan](/help/floor-plans). The walls, doors and windows in the pictures come straight from it, so check the plan first.
+Until a room is made, the top of the page shows a sample room. Drag it to see what your client will see.
 
-- Link each space on the plan to a project room. A space with no link is shown finished but empty.
-- Doors on the plan become the circles your client taps. A room with no door has no way in or out of the tour.
-- Furniture you [place on the plan](/help/viewing-in-3d) stays where you put it. Rooms with nothing placed are set out the way a designer would.
+## Build Your Tour
+
+The **Build Your Tour** panel checks five things. Each check says what is missing and has a button to fix it.
+
+<ScreenMap label="The five checks" items={[
+  { name: "Floor Plan", text: "Uploaded, read and rooms matched. Buttons: Upload Floor Plan, Import the Listing, Read the Plan or Review Rooms.", icon: "ruler" },
+  { name: "Room Sizes", text: "How many rooms have a length and width. Sizes keep every piece in proportion.", icon: "move" },
+  { name: "Products Chosen", text: "How many rooms have chosen products. Open Selections to choose more.", icon: "sofa" },
+  { name: "Furniture Placed", text: "How many chosen pieces sit on the plan. Place Furniture Automatically, then check it in 3D.", icon: "layout-grid" },
+  { name: "Style", text: "Whether each room has a chosen scheme, or the project has a style.", icon: "palette" },
+]} />
+
+You do not need every check done. A room with no products is shown finished but empty. Pieces not placed on the plan are set out the way a designer would.
 
 ## Create the Tour
 
 <Steps>
-<Step title="Open Photo Tour">
-On the project, go to Design and choose **Photo Tour**.
+<Step title="Choose Create the Photo Tour">
+It runs everything still missing, in order: it reads the plan if needed, then makes each room. You can leave the page.
 </Step>
-<Step title="Choose Create Tour for All Rooms">
-Each room's view is taken from the 3D plan, then made into a photo quality picture. Each room takes about a minute.
+<Step title="Watch the Timeline">
+The timeline shows each step, then each room: Waiting Its Turn, Setting Up the View, then Making the 360. Each room takes about a minute.
 </Step>
 <Step title="Check Each Room">
-The page updates by itself. Look at every room before you share the tour.
+Open each room in 360 before you share the tour.
 </Step>
 </Steps>
+
+### No Floor Plan Yet
+
+Choose **Start From Site Photos**. Each room with site photos is made from those photos and its chosen products. Sort your photos into rooms on [Site Photos](/help/site-photos) first. A tour from photos has no doorway arrows, so your client uses Next Room instead.
 
 <Callout type="note" title="Only Real Products">
 Each room shows its chosen products that can still be bought, the same as [renders](/help/renders). Nothing extra is added. Walls, floor and ceiling use the room's finishes and style.
 </Callout>
 
-## Change a Room
+## Your Tour
+
+Once a room is made, the tour leads the page. Choose a room on the small plan, or a room name, to open it in 360.
 
 <ScreenMap label="What you can do with each room" items={[
-  { name: "Choose Standing Point", text: "Tap or drag on the small plan to choose where the camera stands. The middle of the room is used until you choose.", icon: "move" },
-  { name: "Make Again With Notes", text: "Add a note, such as warmer evening light, and make the room again.", icon: "pen-line" },
+  { name: "Open 360", text: "Opens the room in the viewer at the top of the page.", icon: "eye" },
+  { name: "Remake", text: "Makes the room again with what is chosen now.", icon: "refresh-cw" },
+  { name: "Refine With Notes", text: "Add a note, such as warmer evening light, and remake the room.", icon: "pen-line" },
+  { name: "Shop This View", text: "Find catalogue products that match each piece in the picture.", icon: "search" },
+  { name: "Add to Presentation", text: "Adds the tour to a presentation, opening in this room.", icon: "presentation" },
+  { name: "Choose Standing Point", text: "Tap on the small plan to choose where the camera stands.", icon: "move" },
   { name: "Start the Tour Here", text: "Choose the room your client sees first, such as the entry.", icon: "pin" },
-  { name: "Use as Inspiration", text: "Copy the room's finished picture to the project's Inspiration.", icon: "image" },
-  { name: "Update Room", text: "Shows when the room's selections or finishes have changed. One tap makes it again with what is chosen now.", icon: "refresh-cw" },
 ]} />
 
-A room marked **Out of Date** still shows its older picture until you update it.
+A room marked **Out of Date** still shows its older picture until you remake it.
 
 ## Share It With Your Client
 
-<Steps>
-<Step title="Add a Section">
-Open a presentation and add the **Photo Tour of the Home** section.
-</Step>
-<Step title="Publish">
-Once published, the tour also appears on your client's home page, under **Walk Through Your Home**.
-</Step>
-</Steps>
+<ScreenMap label="Buttons at the top of Your Tour" items={[
+  { name: "Preview as Client", text: "The tour fills the screen, the way your client sees it.", icon: "eye" },
+  { name: "Share Link", text: "Opens the presentation with the tour, where you make its link. With none yet, choose a presentation to add it to.", icon: "link" },
+  { name: "Download", text: "Every room's 360 picture in one zip file.", icon: "download" },
+]} />
 
-Your client can drag to look around, pinch to zoom, use **Full Screen**, or tap **Move to Look** on an iPad and move it to look around. The small plan in the corner shows which room they are in and which way they are facing. Every picture carries the note that it is an indicative visualisation.
+Once the presentation is published, the tour also shows on your client's home page, under **Walk Through Your Home**.
+
+Your client can drag to look around, pinch to zoom, use the arrow keys, use **Full Screen**, or tap **Move to Look** on an iPad and move it to look around. **In This Room** lists every product with its price. Every picture carries the note that it is an indicative visualisation.
 
 <KeyFacts items={[
   { label: "Time per Room", value: "About a Minute" },
   { label: "Product Pictures", value: "Up to 12 per Room" },
   { label: "Cost per Room", value: "About US$0.25" },
-  { label: "Prices Shown", value: "None" },
+  { label: "Prices Shown", value: "Client Prices" },
 ]} />
 
 ## Good to Know
 
-- Choose **Preview Full Screen** to see the tour the way your client will.
 - Choosing a different floor plan starts the tour again from that plan.
 - The pictures are made by AI. Check each one before you share it.
