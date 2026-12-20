@@ -198,3 +198,30 @@ export function runFigures(run: Pick<RoundRun, "productsNew" | "productsChanged"
   const n = (v: number) => v.toLocaleString("en-AU");
   return [`${n(run.productsNew)} new`, `${n(run.productsChanged)} changed`, `${n(run.productsUnchanged)} unchanged`, plural(run.pricesChanged, "price change", "price changes"), `${n(run.discontinued)} possibly discontinued`].join(", ");
 }
+
+/** "under a minute", "14 min", "1 hr 5 min": how long a supplier took. */
+export function durationText(ms: number): string {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 1) return "under a minute";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return `${hours} hr${rest ? ` ${rest} min` : ""}`;
+}
+
+export type DrawerRow = SupplierRoundRow & { group: "running" | "failed" | "waiting" | "done"; queuePosition: number | null };
+
+const groupOf = (s: RoundRunStatus): DrawerRow["group"] => (s === "running" || s === "queued" ? "running" : s === "failed" || s === "partial" ? "failed" : s === "waiting" ? "waiting" : "done");
+const groupRank = { running: 0, failed: 1, waiting: 2, done: 3 } as const;
+
+/**
+ * The rows for See Details: running first, then failed (and finished with gaps), then waiting, then done. Waiting rows
+ * carry their place in the queue, first to start being 1, in the order they were queued.
+ */
+export function drawerRows(rows: SupplierRoundRow[]): DrawerRow[] {
+  const waiting = rows.filter((r) => r.status === "waiting").sort((a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime() || a.supplierName.localeCompare(b.supplierName, "en-AU"));
+  const position = new Map(waiting.map((r, i) => [r.id, i + 1]));
+  return rows
+    .map((r): DrawerRow => ({ ...r, group: groupOf(r.status), queuePosition: position.get(r.id) ?? null }))
+    .sort((a, b) => groupRank[a.group] - groupRank[b.group] || (a.queuePosition ?? 0) - (b.queuePosition ?? 0) || a.supplierName.localeCompare(b.supplierName, "en-AU"));
+}

@@ -9,7 +9,7 @@ import { addEvent, emailLogRetentionCutoff, isLogStatus, nextLogStatus, redactFo
 // Writing to it never stops or undoes a message, so every function here catches its own errors.
 
 export type EmailLogRow = typeof emailLog.$inferSelect;
-export type Related = { type: "thread" | "message" | "signature_request" | "agreement" | "invoice" | "presentation" | "supplier_request" | "calendar_event" | "card_payment" | "support_request" | "lead"; id: string };
+export type Related = { type: "thread" | "message" | "signature_request" | "agreement" | "invoice" | "presentation" | "supplier_request" | "calendar_event" | "card_payment" | "support_request" | "lead" | "supplier_update"; id: string };
 
 export type LogStart = {
   studioId: string | null;

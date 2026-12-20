@@ -56,6 +56,7 @@ export const messageKinds = [
   kind({ id: "client_activity_notice", name: "Client Activity Notice", class: "service", audience: ["studio_user"], sender: "platform", reason: "a client responded to a presentation you shared" }),
   kind({ id: "signing_outcome_notice", name: "Signing Outcome Notice", class: "service", audience: ["studio_user"], sender: "platform", reason: "a document you sent for signing was signed or declined" }),
   kind({ id: "card_payment_notice", name: "Card Payment Notice", class: "service", audience: ["studio_user"], sender: "platform", reason: "a client paid an invoice you raised" }),
+  kind({ id: "supplier_update_summary", name: "Supplier Update Finished", class: "service", audience: ["studio_user"], sender: "platform", reason: "you are on the list for the supplier update summary at {studio}" }),
   kind({ id: "support_request", name: "Support Request", class: "service", audience: ["operator"], sender: "platform", reason: "a studio user sent a support request" }),
   kind({ id: "test_email", name: "Test Email", class: "service", audience: ["studio_user"], sender: "studio", reason: "you asked for a test email from Email settings" }),
 

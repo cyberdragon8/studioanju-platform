@@ -67,6 +67,7 @@ export const exemptRoutes: Record<string, string> = {
   "/settings/email/previews": "Covered by its help article",
   "/settings/notifications": "Covered by its help article",
   "/settings/project-templates": "Covered by its help article",
+  "/settings/suppliers": "One setting, covered by the Catalogue help article",
   "/settings/project-templates/[templateId]": "Covered by its help article",
   "/settings/proposals/preview": "Preview of the proposal settings",
   "/settings/proposals/terms": "Part of the proposal settings",

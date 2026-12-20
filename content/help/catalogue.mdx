@@ -21,8 +21,33 @@ A slim bar at the top of the Catalogue shows how the last supplier update went. 
   { name: "Green", text: "Every supplier updated. It says when, and counts new, changed and unchanged products, price changes and products that may be discontinued.", icon: "circle-check" },
   { name: "Clay", text: "At least one supplier failed. It names them. **Retry Failed** tries them again.", icon: "bell" },
   { name: "Grey", text: "An update is running. It says how many are done, such as Updating 12 of 44 suppliers, 3 running.", icon: "refresh-cw" },
-  { name: "See Details", text: "Lists each supplier's last run, such as Domo: 12 new, 30 changed, 840 unchanged. It also shows price changes, pages read and any problem in plain words. **Retry** tries one again.", icon: "list-checks" },
+  { name: "See Details", text: "Shows a progress bar, the totals, and each supplier with its logo. Running and failed suppliers come first. **Retry** tries one again.", icon: "list-checks" },
 ]} />
+
+### What See Details Shows
+
+<ScreenMap label="What See Details shows" items={[
+  { name: "Progress", text: "A bar fills as suppliers finish, such as 2 of 3 suppliers done. Below it are the totals: New, Changed, Price Changes, Possibly Discontinued and Failed.", icon: "list-checks" },
+  { name: "Running", text: "A spinning arrow, when it started and how many pages it has read.", icon: "refresh-cw" },
+  { name: "In the Queue", text: "Waiting for a turn, such as In the queue, position 2. Three suppliers run at a time.", icon: "clock" },
+  { name: "Done", text: "A green tick and how long it took, such as Done in 14 min. Its counts show New, Changed, Price and Unchanged. A count of nothing is left blank.", icon: "circle-check" },
+  { name: "Failed", text: "Says what went wrong in plain words, with **Retry** to try it again.", icon: "bell" },
+]} />
+
+At the foot are **Retry Failed** and **Stop**, for studio admins.
+
+## Who Gets the Summary
+
+When an update finishes, a short summary goes out. It arrives as a note in the Inbox, under the bell, and as an email called Supplier Update Finished.
+
+<KeyFacts items={[
+  { name: "What It Says", text: "The totals, a line for each supplier, price changes on products in your projects, and any supplier that failed.", icon: "list-checks" },
+  { name: "Who Gets It", text: "Every studio admin, until you choose. When someone presses Update All Suppliers, they get that summary too.", icon: "users" },
+  { name: "Change Who Gets It", text: "Go to Settings, then Suppliers. Under Supplier Update Summary Goes To, tick the people you want and choose Save.", icon: "square-pen" },
+  { name: "Once Per Update", text: "Each update sends one summary, after every supplier is done or has failed.", icon: "bell" },
+]} />
+
+The note and the email both open the Catalogue with See Details already open. The price changes link to [Price and Stock Alerts](/help/price-alerts).
 
 Studio admins also see **Update All Suppliers**. It updates every supplier in use now, three at a time, with the same gentle pace as the Sunday night update. **Stop** cancels the suppliers still waiting. Any running already will finish. As each supplier finishes, its new and changed products are made ready for search and look-alikes.
 

@@ -1,5 +1,6 @@
 import { FatalError, sleep } from "workflow";
 import { queueIngest } from "@/lib/catalogue/ingest-queue";
+import { announceFinishedRoundSafely } from "@/lib/scraping/round-notice-server";
 import { beginRun, finishRun, noteTaskFailure, PermanentScrapeError, processTask, type ScrapePlan, type ScrapeTask } from "@/lib/scraping/run";
 
 // A supplier import as a durable job. Each page is its own step, so the job can pause between pages,
@@ -37,6 +38,13 @@ async function queueIngestStep(studioId: string, supplierId: string) {
   await queueIngest(studioId, { supplierId });
 }
 
+// When this import was the last of its round to finish, the round's summary goes to the studio, once
+// (lib/scraping/round-notice-server.ts). It never fails the import.
+async function announceStep(studioId: string) {
+  "use step";
+  await announceFinishedRoundSafely(studioId);
+}
+
 export async function scrapeSupplierWorkflow(runId: string) {
   "use workflow";
   const plan = await begin(runId);
@@ -69,5 +77,6 @@ export async function scrapeSupplierWorkflow(runId: string) {
 
   await finish(runId, plan, { failures, capped, seen });
   await queueIngestStep(plan.studioId, plan.supplierId);
+  await announceStep(plan.studioId);
   return { started: true, seen, failures, capped };
 }

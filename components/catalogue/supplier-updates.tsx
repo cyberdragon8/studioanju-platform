@@ -1,22 +1,25 @@
 "use client";
 
-import { Check, ChevronDown, Info, RefreshCw, RotateCcw, Square, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, Clock, Info, RefreshCw, RotateCcw, Square, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { retrySupplierUpdate, stopSupplierUpdate, supplierUpdateStatus, updateAllSuppliers } from "@/app/(app)/suppliers/update-actions";
 import { Drawer } from "@/components/selection/drawer";
-import { RunStatusText } from "@/components/suppliers/status-text";
+import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { runFigures, whenText, type SupplierRoundRow } from "@/lib/scraping/rounds";
+import { roundTitle } from "@/lib/scraping/round-notice";
+import { drawerRows, durationText, whenText, type DrawerRow, type RoundSummary } from "@/lib/scraping/rounds";
+import type { SupplierMark } from "@/lib/suppliers/logo-parse";
 import type { UpdateStatus } from "@/lib/scraping/updates";
 import { cn } from "@/lib/utils";
 
 // The latest supplier update round: a slim banner at the top of the Catalogue, or a compact control in the Suppliers
 // header. Studio admins can start Update All Suppliers, stop it, and retry suppliers that failed. While a round is
-// going it checks every few seconds. See Details lists each supplier's last run in the round. Update All reads only
-// new and changed products; the arrow beside it offers Full Refresh, which reads every product again.
+// going it checks every few seconds. See Details shows the round's progress, its totals and each supplier's last run,
+// running and failed ones first. Update All reads only new and changed products; the arrow beside it offers Full
+// Refresh, which reads every product again. The summary link (/catalogue?updates=open) opens See Details straight away.
 
 const POLL_MS = 5000;
 const n = (v: number) => v.toLocaleString("en-AU");
@@ -29,9 +32,18 @@ const look = {
   none: { icon: Info, box: "bg-muted/70 ring-foreground/10", tone: "text-muted-foreground" },
 } as const;
 
-export function SupplierUpdates({ initial, canManage, variant }: { initial: UpdateStatus; canManage: boolean; variant: "banner" | "compact" }) {
+export function SupplierUpdates({ initial, canManage, variant, initialOpen = false }: { initial: UpdateStatus; canManage: boolean; variant: "banner" | "compact"; initialOpen?: boolean }) {
   const [status, setStatus] = useState(initial);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen && Boolean(initial.round));
+  const close = () => {
+    setOpen(false);
+    // Closing forgets the link that opened it, so a refresh does not open it again.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("updates")) {
+      url.searchParams.delete("updates");
+      window.history.replaceState(null, "", url);
+    }
+  };
   const [pending, startTransition] = useTransition();
   const running = status.state === "running";
 
@@ -125,17 +137,59 @@ export function SupplierUpdates({ initial, canManage, variant }: { initial: Upda
   const drawer = round ? (
     <Drawer
       open={open}
-      onClose={() => setOpen(false)}
-      eyebrow={`${round.kind === "update_all" ? "Update All Suppliers" : "Sunday Night Update"}, ${round.full ? "Full Refresh" : "New and Changed"}`}
+      onClose={close}
+      eyebrow={`${roundTitle(round.key)}, ${round.full ? "Full Refresh" : "New and Changed"}`}
       title="Supplier Updates"
       description={status.text}
       wide
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="min-w-0 text-[13px] leading-snug text-muted-foreground">
+            {canManage ? (
+              <>
+                When it finishes, a summary goes to the people chosen in{" "}
+                <Link href="/settings/suppliers" className="underline underline-offset-4 hover:text-foreground">
+                  Supplier Settings
+                </Link>
+                .
+              </>
+            ) : (
+              "When it finishes, a summary goes to the studio admins."
+            )}
+          </p>
+          {canManage && (round.failed.length > 0 || running) ? (
+            <div className="flex flex-wrap items-center gap-2" data-guide="catalogue.update-footer">
+              {round.failed.length > 0 ? (
+                <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => retry()}>
+                  <RotateCcw aria-hidden />
+                  Retry Failed
+                </Button>
+              ) : null}
+              {running ? (
+                <Button type="button" variant="outline" size="sm" disabled={pending} onClick={stop}>
+                  <Square aria-hidden />
+                  Stop
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      }
     >
-      <ul aria-label="Each supplier's last run" className="divide-y divide-border">
-        {round.rows.map((row) => (
-          <SupplierRow key={row.id} row={row} canRetry={canManage && (row.status === "failed" || row.status === "partial")} pending={pending} onRetry={() => retry(row.supplierId)} />
+      <RoundOverview round={round} />
+      <div role="list" aria-label="Each supplier's last run" className="mt-5 border-t border-border">
+        <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_repeat(4,4.25rem)] gap-x-2 border-b border-border py-2 text-[11.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground sm:grid">
+          <span>Supplier</span>
+          {countColumns.map((c) => (
+            <span key={c.key} className="text-right">
+              {c.label}
+            </span>
+          ))}
+        </div>
+        {drawerRows(round.rows).map((row) => (
+          <SupplierRow key={row.id} row={row} logo={status.logos ? (status.logos[row.supplierId] ?? { src: null, background: null }) : null} canRetry={canManage && row.group === "failed"} pending={pending} onRetry={() => retry(row.supplierId)} />
         ))}
-      </ul>
+      </div>
     </Drawer>
   ) : null;
 
@@ -169,28 +223,112 @@ export function SupplierUpdates({ initial, canManage, variant }: { initial: Upda
   );
 }
 
-function SupplierRow({ row, canRetry, pending, onRetry }: { row: SupplierRoundRow; canRetry: boolean; pending: boolean; onRetry: () => void }) {
-  const finished = row.status !== "waiting" && row.status !== "queued" && row.status !== "running";
-  const when = finished ? whenText(new Date(row.finishedAt ?? row.startedAt), new Date()) : row.status === "waiting" ? "waiting for a place" : `started ${whenText(new Date(row.startedAt), new Date())}`;
-  const figures = `${runFigures(row)}, ${plural(row.pagesFetched, "page", "pages")} read${row.fullRefresh ? ", full refresh" : ""}`;
+const countColumns = [
+  { key: "productsNew", label: "New", word: "new" },
+  { key: "productsChanged", label: "Changed", word: "changed" },
+  { key: "pricesChanged", label: "Price", word: "price changes" },
+  { key: "productsUnchanged", label: "Unchanged", word: "unchanged" },
+] as const;
+
+const chipTone = { plain: "bg-muted/70 text-foreground", clay: "bg-clay/10 text-clay" } as const;
+
+/** Progress across the round, then the round's totals as small figures. */
+function RoundOverview({ round }: { round: RoundSummary }) {
+  const share = round.suppliers ? Math.round((round.done / round.suppliers) * 100) : 0;
+  const chips: { label: string; value: number; tone: keyof typeof chipTone }[] = [
+    { label: "New", value: round.productsNew, tone: "plain" },
+    { label: "Changed", value: round.productsChanged, tone: "plain" },
+    { label: "Price Changes", value: round.pricesChanged, tone: "plain" },
+    { label: "Possibly Discontinued", value: round.discontinued, tone: "plain" },
+    { label: "Failed", value: round.failed.length, tone: round.failed.length ? "clay" : "plain" },
+  ];
   return (
-    <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 py-3.5">
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+    <section aria-label="Progress" data-guide="catalogue.update-progress">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <p className="font-medium">
+          {n(round.done)} of {plural(round.suppliers, "supplier", "suppliers")} done
+        </p>
+        <p className="text-[13px] text-muted-foreground">{round.waiting + round.running ? `${n(round.running)} running, ${n(round.waiting)} in the queue` : "Finished"}</p>
+      </div>
+      <div role="progressbar" aria-label="Suppliers done" aria-valuemin={0} aria-valuemax={round.suppliers} aria-valuenow={round.done} className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className={cn("h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none", round.failed.length ? "bg-clay" : "bg-sage")} style={{ width: `${share}%` }} />
+      </div>
+      <ul aria-label="Totals" className="mt-4 flex flex-wrap gap-2">
+        {chips.map((c) => (
+          <li key={c.label} className={cn("inline-flex items-baseline gap-1.5 rounded-md px-2.5 py-1 text-[13px]", chipTone[c.tone])}>
+            <span className="font-semibold tabular-nums">{n(c.value)}</span>
+            <span className={c.tone === "plain" ? "text-muted-foreground" : undefined}>{c.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The state of one supplier's run: an icon and words in one colour, and one quieter line under it. */
+function rowState(row: DrawerRow, now: Date): { icon: typeof Check; tone: string; label: string; spin?: boolean; detail: string | null } {
+  const started = new Date(row.startedAt);
+  const finished = row.finishedAt ? new Date(row.finishedAt) : null;
+  const took = finished ? durationText(finished.getTime() - started.getTime()) : null;
+  const pages = row.pagesFetched ? `, ${plural(row.pagesFetched, "page", "pages")} read` : "";
+  if (row.status === "running" || row.status === "queued") return { icon: RefreshCw, tone: "text-foreground", label: row.status === "queued" ? "Starting" : "Running", spin: true, detail: `Started ${whenText(started, now)}${pages}` };
+  if (row.status === "waiting") return { icon: Clock, tone: "text-muted-foreground", label: row.queuePosition ? `In the queue, position ${n(row.queuePosition)}` : "In the queue", detail: null };
+  if (row.status === "failed") return { icon: TriangleAlert, tone: "text-clay", label: "Failed", detail: row.problem };
+  const when = finished ? `Finished ${whenText(finished, now)}` : null;
+  if (row.status === "partial") return { icon: TriangleAlert, tone: "text-ochre", label: took ? `Done with gaps in ${took}` : "Done with gaps", detail: [row.problem, when].filter(Boolean).join(" ") || null };
+  return { icon: Check, tone: "text-sage", label: took ? `Done in ${took}` : "Done", detail: `${when ?? ""}${pages}${row.fullRefresh ? ", full refresh" : ""}`.replace(/^, /, "") || null };
+}
+
+function SupplierRow({ row, logo, canRetry, pending, onRetry }: { row: DrawerRow; logo: SupplierMark | null; canRetry: boolean; pending: boolean; onRetry: () => void }) {
+  const state = rowState(row, new Date());
+  const Icon = state.icon;
+  // A supplier still waiting has read nothing yet, so it shows no figures at all.
+  const counts = row.group === "waiting" ? [] : countColumns.map((c) => ({ ...c, value: row[c.key] }));
+  return (
+    <div role="listitem" className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 border-b border-border py-3.5 sm:grid-cols-[minmax(0,1fr)_repeat(4,4.25rem)]">
+      <div className="flex min-w-0 items-start gap-3">
+        <SupplierLogo name={row.supplierName} mark={logo} size={24} className="mt-0.5" />
+        <div className="min-w-0">
           <Link href={`/suppliers/${row.supplierId}`} className="font-medium underline-offset-4 hover:underline">
             {row.supplierName}
           </Link>
-          <RunStatusText status={row.status === "waiting" ? "queued" : row.status} when={when} />
-        </p>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">{figures}</p>
-        {row.problem ? <p className={cn("mt-1 text-[13px] leading-snug", row.status === "failed" ? "text-clay" : "text-muted-foreground")}>{row.problem}</p> : null}
+          <p className={cn("mt-0.5 flex items-center gap-1.5 text-[13px] font-medium leading-5", state.tone)}>
+            <Icon aria-hidden className={cn("size-3.5 shrink-0", state.spin && "animate-spin motion-reduce:animate-none")} />
+            {state.label}
+          </p>
+          {state.detail ? <p className={cn("mt-0.5 text-[13px] leading-snug", row.status === "failed" ? "text-clay/90" : "text-muted-foreground")}>{state.detail}</p> : null}
+          {canRetry ? (
+            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={onRetry} aria-label={`Retry ${row.supplierName}`} className="mt-2">
+              <RotateCcw aria-hidden />
+              Retry
+            </Button>
+          ) : null}
+        </div>
       </div>
-      {canRetry ? (
-        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={onRetry} aria-label={`Retry ${row.supplierName}`}>
-          <RotateCcw aria-hidden />
-          Retry
-        </Button>
-      ) : null}
-    </li>
+      {/* On a phone the figures sit in a small column of their own, each with its word. */}
+      <dl className="flex flex-col items-end gap-0.5 text-[13px] sm:hidden">
+        {counts
+          .filter((c) => c.value)
+          .map((c) => (
+            <div key={c.key} className="flex items-baseline gap-1">
+              <dd className="font-medium tabular-nums">{n(c.value)}</dd>
+              <dt className="text-muted-foreground">{c.word}</dt>
+            </div>
+          ))}
+      </dl>
+      {countColumns.map((c) => {
+        const value = counts.find((x) => x.key === c.key)?.value ?? 0;
+        return (
+          <p key={c.key} className="hidden pt-0.5 text-right text-sm tabular-nums sm:block">
+            {value ? (
+              <>
+                {n(value)}
+                <span className="sr-only"> {c.word}</span>
+              </>
+            ) : null}
+          </p>
+        );
+      })}
+    </div>
   );
 }

@@ -9,6 +9,7 @@ import { getScrapeConfig } from "@/lib/catalogue/queries";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { scrapeConfigs, scrapeRuns } from "@/lib/db/schema";
+import { announceFinishedRoundSafely } from "@/lib/scraping/round-notice-server";
 import { isRoundKey, retryTrigger, updateAllTrigger } from "@/lib/scraping/rounds";
 import { cleanSlot, describeSchedule, nextSlotTime, WAITING_NOTE } from "@/lib/scraping/schedule";
 import { importableSuppliers, loadUpdateStatus, queueRuns, stopRound } from "@/lib/scraping/updates";
@@ -57,10 +58,11 @@ export async function updateAllSuppliers(mode: unknown = "changes") {
   if (status.state === "running") return fail("An update is already running. Stop it first, or wait for it to finish.");
   const ids = await importableSuppliers(ctx.studio.id);
   if (!ids.length) return fail("No supplier has a website import set up yet. Set one up on the supplier's page.");
-  const queued = await queueAndDrive(ctx.studio.id, ids, updateAllTrigger(crypto.randomUUID()), parsed.data === "full");
+  const roundId = crypto.randomUUID();
+  const queued = await queueAndDrive(ctx.studio.id, ids, updateAllTrigger(roundId), parsed.data === "full");
   if (queued < 0) return fail("The update could not be started. Try again in a minute.");
   if (!queued) return fail("Every supplier is already being updated.");
-  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "suppliers.update_all", targetType: "studio", targetId: ctx.studio.id, meta: { queued, mode: parsed.data } });
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "suppliers.update_all", targetType: "studio", targetId: ctx.studio.id, meta: { queued, mode: parsed.data, round: `all:${roundId}` } });
   return { ok: true as const, queued };
 }
 
@@ -71,6 +73,8 @@ export async function stopSupplierUpdate() {
   if (!status.round || status.state !== "running") return { ok: true as const, removed: 0 };
   const removed = await stopRound(ctx.studio.id, status.round.key);
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "suppliers.update_stopped", targetType: "studio", targetId: ctx.studio.id, meta: { removed } });
+  // With nothing left running, stopping finishes the round, so its summary goes now.
+  await announceFinishedRoundSafely(ctx.studio.id);
   return { ok: true as const, removed };
 }
 
