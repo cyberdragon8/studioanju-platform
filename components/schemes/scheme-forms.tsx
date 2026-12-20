@@ -370,7 +370,7 @@ export function ProposeHero({ projectId, roomId, roomName, readiness, again }: {
 }
 
 /** Takes a piece out of the scheme, for example one no supplier sells yet. */
-export function RemovePiece({ projectId, schemeId, pieceId, name }: { projectId: string; schemeId: string; pieceId: string; name: string }) {
+export function RemovePiece({ projectId, schemeId, pieceId, name, label = "Remove From Scheme", className }: { projectId: string; schemeId: string; pieceId: string; name: string; label?: string; className?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
@@ -379,6 +379,7 @@ export function RemovePiece({ projectId, schemeId, pieceId, name }: { projectId:
       size="sm"
       variant="ghost"
       disabled={busy}
+      className={className}
       aria-label={`Remove ${name} From Scheme`}
       onClick={async () => {
         setBusy(true);
@@ -390,7 +391,7 @@ export function RemovePiece({ projectId, schemeId, pieceId, name }: { projectId:
         router.refresh();
       }}
     >
-      {busy ? "Removing" : "Remove From Scheme"}
+      {busy ? "Removing" : label}
     </Button>
   );
 }
