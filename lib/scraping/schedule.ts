@@ -11,7 +11,7 @@ export type Schedule = "off" | "daily" | "weekly" | "monthly";
 export type Slot = { minute: number; weekday: number };
 
 /** At most this many supplier imports run at once, whatever started them. */
-export const MAX_CONCURRENT_RUNS = 3;
+export const MAX_CONCURRENT_RUNS = 6;
 /** Slots are set in steps of this many minutes. The cron checks every five minutes. */
 export const SLOT_STEP_MINUTES = 15;
 /** A run older than this is taken to have died, so it no longer holds a place or blocks its supplier. */

@@ -7,7 +7,7 @@ export const config: VercelConfig = {
   // The first runs at 3am Brisbane time and brings new pins in from linked Pinterest boards.
   crons: [
     { path: "/api/cron/pinterest-sync", schedule: "0 17 * * *" },
-    // Every five minutes: queue supplier imports whose time slot has arrived, and start waiting ones, three at a time.
+    // Every five minutes: queue supplier imports whose time slot has arrived, and start waiting ones, six at a time.
     { path: "/api/cron/scrape-due", schedule: "*/5 * * * *" },
     // 9am Brisbane time: one reminder for presentations still waiting on a client after three days.
     { path: "/api/cron/presentation-reminders", schedule: "0 23 * * *" },
