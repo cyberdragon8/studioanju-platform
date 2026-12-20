@@ -32,6 +32,7 @@ import {
   suppliers,
 } from "@/lib/db/schema";
 import { ENQUIRY_ACTION } from "@/lib/leads/enquiry";
+import { startProposalHref } from "@/lib/leads/start";
 import { lineStatusLabels } from "@/lib/orders/compose";
 import { formatMoney } from "@/lib/pricing/money";
 import { signableHref } from "@/lib/signatures/document";
@@ -372,7 +373,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
     // Enquiries from the website form that nobody has acted on yet. They leave once the lead moves on from New.
     seesEnquiries
       ? db
-          .select({ id: leads.id, name: leads.clientName, at: leads.createdAt })
+          .select({ id: leads.id, name: leads.clientName, email: leads.email, at: leads.createdAt })
           .from(leads)
           .where(
             and(
@@ -397,11 +398,12 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       id: `enquiry:${e.id}`,
       kind: "enquiry" as const,
       title: `New Enquiry From ${e.name}`,
-      detail: "Sent through the website enquiry form. Open the lead to read it and reply.",
+      detail: "Sent through the website enquiry form. Start the proposal with the details already filled in.",
       projectName: "Leads",
       at: e.at.toISOString(),
       href: `/leads/${e.id}`,
-      action: { label: "Set Up Project", href: `/projects/new?lead=${e.id}` },
+      action: { label: "Start Proposal", href: startProposalHref({ id: e.id, clientName: e.name, email: e.email }) },
+      secondary: { label: "Set Up Project", href: `/projects/new?lead=${e.id}` },
     })),
     ...messages.map((m) => ({
       id: `message:${m.id}`,

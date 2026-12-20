@@ -11,9 +11,11 @@ import { HelpLink } from "@/components/shell/page-header";
 import { DangerZone, EmptyState, Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { formatDateTime, formatTimestamp } from "@/lib/format";
+import { emailOriginFor } from "@/lib/leads/email-intake";
 import { enquiryOriginFor } from "@/lib/leads/enquiry-intake";
 import { leadSourceLabel, leadStatusAccent, leadStatusLabels, proposalState, proposalStateDetail, proposalStateLabels, proposalStateTones } from "@/lib/leads/pipeline";
 import { activityLine, leadActivity, leadStatusOf } from "@/lib/leads/queries";
+import { startProposalHref } from "@/lib/leads/start";
 import { findLead, recordTitle } from "@/lib/metadata/records";
 import { formatMoney, moneyInputValue } from "@/lib/pricing/money";
 import { getProject } from "@/lib/projects/queries";
@@ -46,11 +48,12 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
   if (!lead) notFound();
   const status = leadStatusOf(lead);
   const proposals = await listAgreements(ctx.studio.id, { leadIds: [lead.id] });
-  const [requestRows, activity, project, origin] = await Promise.all([
+  const [requestRows, activity, project, origin, fromEmail] = await Promise.all([
     requestsForAgreements(ctx.studio.id, proposals.map((a) => a.id)),
     leadActivity(ctx.studio.id, lead.id, proposals.map((a) => a.id)),
     lead.projectId ? getProject(ctx.studio.id, lead.projectId) : null,
     enquiryOriginFor(ctx.studio.id, lead.id),
+    emailOriginFor(ctx.studio.id, lead.id),
   ]);
   const latestRequest = latestRequestByAgreement(requestRows);
   const now = new Date();
@@ -141,6 +144,16 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
                   <span>{origin.marketingConsent ? "Agreed to be contacted about this enquiry, and asked for news and offers" : "Agreed to be contacted about this enquiry only. Did not ask for news and offers"}</span>
                 </p>
               ) : null}
+              {fromEmail ? (
+                <p aria-label="Where this lead came from" className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
+                  <Mail aria-hidden className="size-3.5" />
+                  <span className="font-medium text-foreground">Made From an Email</span>
+                  <Link href={`/inbox/email?view=all&thread=${fromEmail.threadId}`} className="underline underline-offset-4 hover:text-foreground">
+                    {fromEmail.subject}
+                  </Link>
+                  {fromEmail.from ? <span>from {fromEmail.from}</span> : null}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">
@@ -154,11 +167,11 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
                 Open the Proposal
               </Link>
             ) : canPropose ? (
-              <a href="#write-proposal" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
-                Write a Proposal
-              </a>
+              <Link href={startProposalHref(lead)} data-guide="leads.start" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
+                Start Proposal
+              </Link>
             ) : null}
-            {canPropose ? (
+            {canPropose && latest ? (
               <Link href={`/leads/${lead.id}/proposal`} className="inline-flex h-10 items-center gap-2 rounded-md px-5 font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11">
                 Open Proposal Builder
               </Link>

@@ -15,8 +15,10 @@ export type InboxItem = {
   href: string;
   /** Something went wrong or is late, rather than simply finished. */
   problem?: boolean;
-  /** A shortcut shown beside the item on the inbox page, such as Set Up Project on a website enquiry. */
+  /** A shortcut shown beside the item on the inbox page, such as Start Proposal on a website enquiry. */
   action?: { label: string; href: string };
+  /** A second, quieter shortcut beside the first, such as Set Up Project on a website enquiry. */
+  secondary?: { label: string; href: string };
 };
 
 /** The filter chips on the inbox page. Several kinds can share a chip. */
