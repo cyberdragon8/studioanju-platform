@@ -113,7 +113,7 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 3,
     steps: [
-      { slug: "grid", title: "Your Ideas", route: "/projects/[projectId]/inspiration", target: "inspiration.grid", caption: "Keep the pictures and ideas for a project in one place.", help: "inspiration", capture: still("Hero project inspiration grid") },
+      { slug: "grid", title: "Your Ideas", route: "/projects/[projectId]/inspiration", target: "inspiration.grid", caption: "Keep a project's pictures here. Hover one to view, move or delete it.", line: "Click a picture to open its full page.", help: "inspiration", capture: still("Hero project inspiration grid, quick buttons on the first picture", { actions: [{ do: "hover", target: "inspiration.grid" }] }), version: 2, changed: "2026-12-20" },
       { slug: "add", title: "Add a Picture", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Pick a tile to save a picture, a web link or listing photos.", help: "inspiration", capture: still("Inspiration, add control in view", { scroll: "top" }), version: 2, changed: "2026-12-20" },
       { slug: "pinterest", title: "Bring In Pinterest", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Paste a Pinterest board link to bring in all its pins.", help: "pinterest-boards", capture: still("Inspiration, Pinterest control in view") },
       { slug: "moodboard", title: "Make a Moodboard", route: "/projects/[projectId]/moodboard", target: "moodboard.canvas", caption: "Drag pictures and finishes onto a moodboard to show the look.", help: "style-profiles-and-moodboards", capture: still("Hero project moodboard") },

@@ -146,7 +146,7 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag} under 2k`)}`);
 
   // Quick View shows prices and margin, and adds the product to a new item in the room.
-  await button(page, `Quick View for ${productName}`).click();
+  await button(page, `Quick View: ${productName}`).click();
   const panel = page.getByRole("dialog", { name: productName });
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("$1,800");

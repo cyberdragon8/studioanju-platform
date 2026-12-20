@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { deleteFinish } from "@/app/(app)/finishes/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
+import { ImageCardActions, imageCardHost } from "@/components/ui/image-card-actions";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { EmptyState, Pill } from "@/components/ui/panel";
 import type { FinishCard } from "@/lib/finishes/queries";
@@ -140,7 +141,7 @@ export function FinishLibrary({ finishes, suppliers, projects }: { finishes: Fin
           ) : (
             <ul aria-label="Finishes" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {shown.map((f) => (
-                <li key={f.id}>
+                <li key={f.id} className={imageCardHost}>
                   <button
                     type="button"
                     aria-label={`Open ${finishTitle(f)}`}
@@ -156,6 +157,26 @@ export function FinishLibrary({ finishes, suppliers, projects }: { finishes: Fin
                       </span>
                     </span>
                   </button>
+                  <ImageCardActions
+                    context="finish"
+                    name={finishTitle(f)}
+                    actions={[
+                      f.imageSrc ? { kind: "view", image: { src: f.imageSrc, alt: finishTitle(f) } } : { kind: "view", onSelect: () => setOpen({ mode: "view", id: f.id }) },
+                      { kind: "edit", onSelect: () => setOpen({ mode: "edit", id: f.id }) },
+                      {
+                        kind: "delete",
+                        confirm: {
+                          message: "Delete this finish? It is removed from the library and from any project rooms using it.",
+                          onConfirm: async () => {
+                            const result = await deleteFinish(f.id).catch(() => null);
+                            if (!result?.ok) return void toast.error(result?.formError ?? "That did not delete. Try again.");
+                            toast.success("Finish deleted");
+                            router.refresh();
+                          },
+                        },
+                      },
+                    ]}
+                  />
                 </li>
               ))}
             </ul>

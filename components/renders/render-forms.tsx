@@ -9,6 +9,7 @@ import { changeOneItem, createRender, deleteRender, makeNewVersion } from "@/app
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
+import { ImageCardActions, type ImageCardAction } from "@/components/ui/image-card-actions";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RoomJourneyStrip } from "@/components/projects/room-journey";
@@ -186,6 +187,28 @@ export function NewVersion({ projectId, renderId }: { projectId: string; renderI
       </div>
     </form>
   );
+}
+
+/** The quick buttons over a render card: View, Delete and Download. A render that could not be made only offers Delete. */
+export function RenderCardActions({ projectId, renderId, name, ready }: { projectId: string; renderId: string; name: string; ready: boolean }) {
+  const router = useRouter();
+  const src = `/api/renders/${renderId}/image`;
+  const actions: ImageCardAction[] = [
+    {
+      kind: "delete",
+      confirm: {
+        message: "Delete this render? Other versions stay as they are. This cannot be undone.",
+        onConfirm: async () => {
+          const result = await deleteRender(projectId, renderId).catch(() => null);
+          if (!result?.ok) return void toast.error("The render could not be deleted. Try again.");
+          toast.success("Render deleted");
+          router.refresh();
+        },
+      },
+    },
+  ];
+  if (ready) actions.push({ kind: "view", image: { src, alt: name } }, { kind: "download", href: src, download: `${name.replace(/\W+/g, "-").replace(/^-|-$/g, "")}.png` });
+  return <ImageCardActions context="render" name={name} actions={actions} />;
 }
 
 export function DeleteRender({ projectId, renderId }: { projectId: string; renderId: string }) {

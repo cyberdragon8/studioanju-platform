@@ -4,7 +4,8 @@ import { formatMoney } from "@/lib/pricing/money";
 import { findProductHref, pricedCount, pricedText } from "@/lib/schemes/compare";
 import type { SchemePieceView, SchemeView } from "@/lib/schemes/queries";
 import { cn } from "@/lib/utils";
-import { RemovePiece } from "./scheme-forms";
+import { imageCardHost } from "@/components/ui/image-card-actions";
+import { RemovePiece, SchemePieceActions } from "./scheme-forms";
 
 // A scheme's real products, led with on every scheme screen: each supplier photo with the product's name, supplier,
 // client price and quantity. A piece no supplier sells yet shows as a dashed tile with what to do about it.
@@ -60,14 +61,15 @@ export function ProductTiles({ scheme, settled, className }: { scheme: SchemeVie
         <li key={piece.id} className="min-w-0">
           {piece.product ? (
             <div className="flex h-full flex-col overflow-hidden rounded-lg bg-card ring-1 ring-foreground/[0.08]">
-              <div className="relative aspect-square bg-white">
+              <div className={cn(imageCardHost, "aspect-square bg-white")}>
                 {piece.product.imageSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element -- the supplier's own product photo
                   <img src={piece.product.imageSrc} alt={`${piece.name}: ${piece.product.name}`} className="h-full w-full object-contain p-1.5" loading="lazy" />
                 ) : (
                   <span className="flex h-full items-center justify-center p-2 text-center text-[11px] text-neutral-600">No Photo</span>
                 )}
-                <QuantityTag quantity={piece.quantity} />
+                <QuantityTag quantity={piece.quantity} className="left-1.5 right-auto" />
+                <SchemePieceActions projectId={scheme.projectId} schemeId={scheme.id} pieceId={piece.id} name={piece.product.name} productId={piece.product.productId} canRemove={settled} />
               </div>
               <div className="grid gap-0.5 border-t border-border/60 p-2 text-[12px] leading-snug">
                 <p className="line-clamp-2 font-medium" title={piece.product.name}>
