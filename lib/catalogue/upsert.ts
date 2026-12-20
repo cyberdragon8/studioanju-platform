@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, priceSnapshots, products, productVariants } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { refreshProductRollups } from "./rollups";
-import { safeFetch } from "@/lib/net/safe-fetch";
+import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
+import { isSharedImageHost, isTurnedAway, OWN_HOST_GAP_MS, pictureHost, SHARED_HOST_CONCURRENCY } from "./picture-pace";
 import type { ScrapedProduct } from "@/lib/scraping/types";
 
 type Source = "manual" | "csv" | "scrape";
@@ -155,28 +156,59 @@ export async function copyProductImages(studioId: string, supplierId: string | n
   );
 }
 
-// Copies the pictures of the products `where` picks, a few at a time. Every product tried is stamped as checked,
-// so a caller looping until fewer than `limit` come back always finishes. Returns how many were tried.
+// Copies the pictures of the products `where` picks. Every product tried is stamped as checked, so a caller looping
+// until fewer than `limit` come back always finishes. Returns how many were tried. Pictures on a big shared image
+// network are fetched a few at a time. Pictures on a supplier's own site are fetched one at a time, about a second
+// apart, and when that site turns us away (403, 429 or 503) the rest of its pictures in the batch are not asked for:
+// they are stamped as checked and tried again after a week, like any picture that could not be fetched.
 export async function copyImagesWhere(studioId: string, where: SQL, limit = 40): Promise<number> {
   const rows = await db.select({ id: products.id, imageUrl: products.imageUrl }).from(products).where(where).limit(limit);
 
-  const queue = [...rows];
+  const byHost = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const host = pictureHost(row.imageUrl ?? "") ?? "";
+    byHost.set(host, [...(byHost.get(host) ?? []), row]);
+  }
+
+  const copyOne = async (row: (typeof rows)[number]): Promise<number | null> => {
+    let stored: { imageBlobPathname: string; imageContentType: string } | null = null;
+    let status: number | null = null;
+    try {
+      const response = await safeFetch(row.imageUrl!, { maxBytes: 8 * 1024 * 1024, accept: "image/*", timeoutMs: 15000 });
+      const type = sniffImage(response.body);
+      if (type) {
+        const pathname = `studios/${studioId}/products/${row.id}.${type.extension}`;
+        await put(pathname, response.body, { access: "private", contentType: type.contentType, addRandomSuffix: false, allowOverwrite: true });
+        stored = { imageBlobPathname: pathname, imageContentType: type.contentType };
+      }
+    } catch (error) {
+      stored = null;
+      if (error instanceof FetchStatusError) status = error.status;
+    }
+    await db.update(products).set({ ...(stored ?? {}), imageCheckedAt: new Date() }).where(eq(products.id, row.id));
+    return status;
+  };
+
   await Promise.all(
-    Array.from({ length: Math.min(4, queue.length) }, async () => {
-      for (let row = queue.shift(); row; row = queue.shift()) {
-        let stored: { imageBlobPathname: string; imageContentType: string } | null = null;
-        try {
-          const response = await safeFetch(row.imageUrl!, { maxBytes: 8 * 1024 * 1024, accept: "image/*", timeoutMs: 15000 });
-          const type = sniffImage(response.body);
-          if (type) {
-            const pathname = `studios/${studioId}/products/${row.id}.${type.extension}`;
-            await put(pathname, response.body, { access: "private", contentType: type.contentType, addRandomSuffix: false, allowOverwrite: true });
-            stored = { imageBlobPathname: pathname, imageContentType: type.contentType };
-          }
-        } catch {
-          stored = null;
+    [...byHost].map(async ([host, list]) => {
+      const queue = [...list];
+      if (host && isSharedImageHost(host)) {
+        await Promise.all(
+          Array.from({ length: Math.min(SHARED_HOST_CONCURRENCY, queue.length) }, async () => {
+            for (let row = queue.shift(); row; row = queue.shift()) await copyOne(row);
+          }),
+        );
+        return;
+      }
+      for (let i = 0; i < queue.length; i++) {
+        if (i > 0) await new Promise((resolve) => setTimeout(resolve, OWN_HOST_GAP_MS));
+        const status = await copyOne(queue[i]);
+        if (status != null && isTurnedAway(status)) {
+          const rest = queue.slice(i + 1).map((r) => r.id);
+          console.warn(`Picture copies paused for ${host}: it answered ${status}. ${rest.length} left for next week.`);
+          if (rest.length) await db.update(products).set({ imageCheckedAt: new Date() }).where(inArray(products.id, rest));
+          return;
         }
-        await db.update(products).set({ ...(stored ?? {}), imageCheckedAt: new Date() }).where(eq(products.id, row.id));
       }
     }),
   );
