@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaM2, budgetError, budgetPercent, budgetTone, copyName, formatArea, formatSize, isSized, metresError, moveInOrder, nameError, parseSize, progressChips, summariseRooms, tidyMetres, sizeLabel, visibleChips } from "@/lib/projects/rooms-table";
+import { areaM2, budgetError, budgetPercent, budgetTone, copyName, formatArea, formatSize, isSized, metresError, moveInOrder, nameError, parseSize, roomSteps, chosenLine, summariseRooms, tidyMetres, sizeLabel } from "@/lib/projects/rooms-table";
 
 // The figures and checks behind the Rooms table.
 
@@ -103,21 +103,21 @@ describe("the table", () => {
     expect(s).toEqual({ rooms: 3, sized: 1, budgetCents: 150000, selectedCents: 125000, over: 1 });
   });
 
-  it("shows the furthest step done, then the items, in full words", () => {
-    expect(progressChips({ items: 3, steps: [{ key: "inspiration", done: true }, { key: "render", done: true }] })).toEqual([
-      { label: "Render Done", done: true },
-      { label: "3 Items", done: true },
-    ]);
-    expect(progressChips({ items: 1, steps: [{ key: "inspiration", done: true }] }).map((c) => c.label)).toEqual(["Inspiration Added", "1 Item"]);
-    expect(progressChips({ items: 0, steps: [] })).toEqual([
-      { label: "Not Started", done: false },
-      { label: "0 Items", done: false },
-    ]);
+  it("shows five steps and what to do next, in full words", () => {
+    const none = roomSteps({ sized: false, steps: [] });
+    expect(none.steps.map((s) => s.label)).toEqual(["Size", "Inspiration", "Scheme", "Products", "Render"]);
+    expect(none.next).toBe("Next: Add Size");
+    expect(roomSteps({ sized: true, steps: [{ key: "inspiration", done: true }] }).next).toBe("Next: Propose Schemes");
+    expect(roomSteps({ sized: true, steps: [{ key: "inspiration", done: true }, { key: "schemes", done: true }, { key: "choose", done: true }] }).next).toBe("Next: Make a Render");
+    const all = roomSteps({ sized: true, steps: ["inspiration", "schemes", "choose", "render"].map((key) => ({ key, done: true })) });
+    expect(all.next).toBe("Ready");
+    expect(all.steps.every((s) => s.done)).toBe(true);
   });
 
-  it("keeps at most two chips and counts the rest", () => {
-    expect(visibleChips(["a", "b", "c"])).toEqual({ shown: ["a", "b"], more: 1 });
-    expect(visibleChips(["a"])).toEqual({ shown: ["a"], more: 0 });
+  it("says how many items are chosen", () => {
+    expect(chosenLine(3, 8)).toBe("3 of 8 items chosen");
+    expect(chosenLine(0, 1)).toBe("0 of 1 item chosen");
+    expect(chosenLine(0, 0)).toBe("No items listed yet");
   });
 
   it("moves a room up or down and stops at the ends", () => {
