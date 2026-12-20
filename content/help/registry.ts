@@ -134,7 +134,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "Create a project, find your way around its tabs, add its rooms and track it from brief to complete.",
     category: "Projects",
     audience: "studio",
-    keywords: ["project", "room", "stage", "brief", "dimensions", "create", "tabs", "overview", "workspace", "activity"],
+    keywords: ["room progress", "progress", "needs schemes", "needs render", "do next", "all pages", "project menu", "project", "room", "stage", "brief", "dimensions", "create", "tabs", "overview", "workspace", "activity"],
   },
   {
     slug: "importing-a-document",
@@ -744,6 +744,7 @@ export const routeHelp: Record<string, string> = {
   "/projects/[projectId]/schemes": "room-schemes",
   "/projects/[projectId]/activity": "projects",
   "/projects/[projectId]/rooms": "projects",
+  "/projects/[projectId]/progress": "projects",
   "/projects/[projectId]/messages": "projects",
   "/projects/[projectId]/documents": "importing-a-document",
   "/projects/[projectId]/finishes": "finishes",

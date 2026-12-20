@@ -1,14 +1,14 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { projectNavigation } from "@/lib/projects/navigation";
+import { pageSections, projectNavigation } from "@/lib/projects/navigation";
 
 // Every page of a project sits in exactly one area of the project navigation, whichever branch added it. A new
 // folder under the project needs a place in lib/projects/navigation.ts before this passes.
 
 const root = "app/(app)/projects/[projectId]";
 const folders = readdirSync(root).filter((name) => statSync(join(root, name)).isDirectory());
-const counts = { showCosts: true, itemsToChoose: 12, unreadMessages: 1, unreadMail: 4, openAlerts: 5, overdueTasks: 6, approvalsWaiting: 3 };
+const counts = { showCosts: true, itemsToChoose: 12, unreadMessages: 1, unreadMail: 4, openAlerts: 5, overdueTasks: 6, approvalsWaiting: 3, rooms: { total: 14, rendered: 3 } };
 const groups = projectNavigation("/projects/p1", counts);
 const pages = groups.flatMap((g) => g.pages);
 const area = (key: string) => groups.find((g) => g.key === key)!;
@@ -33,6 +33,26 @@ describe("project navigation", () => {
     expect(none.find((p) => p.key === "approvals")?.clearText).toBe("Nothing waiting");
     expect(none.find((p) => p.key === "tasks")?.clearText).toBe("None overdue");
     expect(page("Approvals").clearText).toBeUndefined();
+    const rendered = projectNavigation("/projects/p1", { ...counts, rooms: { total: 4, rendered: 4 } }).flatMap((g) => g.pages);
+    expect(rendered.find((p) => p.key === "progress")).toMatchObject({ clearText: "All rooms rendered" });
+    expect(none.find((p) => p.key === "progress")?.clearText).toBeUndefined();
+  });
+
+  it("puts the pages of an area in small sets, in the order the work is done", () => {
+    const sets = (key: string) => pageSections(area(key).pages).map((s) => `${s.name}: ${s.pages.map((p) => p.label).join(", ")}`);
+    expect(sets("design")).toEqual(["Set Up: Brief, Rooms, Progress, Plans", "Ideas: Inspiration, Moodboard, Schemes", "Choose: Selections, Finishes, Samples, Fit Check", "Show: Renders, Photo Tour"]);
+    expect(sets("client")).toEqual(["Present: Presentations, Approvals", "Talk: Portal, Messages, Meeting Notes"]);
+    expect(sets("delivery")).toEqual(["Order: Orders, Supplier Mail, Price Alerts", "On Site: Deliveries, Site Visits"]);
+    expect(pageSections(area("budget").pages)).toHaveLength(1);
+  });
+
+  it("keeps the rooms rendered words beside Progress, out of the Design area's total", () => {
+    expect(page("Progress").ownLine).toBe(true);
+  });
+
+  it("puts room Progress right after Rooms, at its own address", () => {
+    expect(page("Progress").href).toBe("/projects/p1/progress");
+    expect(existsSync(routeFile("/projects/p1/progress"))).toBe(true);
   });
 
   it("has the six areas, each with an icon", () => {
@@ -42,9 +62,9 @@ describe("project navigation", () => {
 
   it("puts every page in the area it belongs to", () => {
     expect(names("overview")).toEqual(["Overview"]);
-    expect(names("design")).toEqual(["Brief", "Rooms", "Inspiration", "Moodboard", "Schemes", "Selections", "Renders", "Plans", "Photo Tour", "Finishes", "Samples", "Fit Check"]);
+    expect(names("design")).toEqual(["Brief", "Rooms", "Progress", "Plans", "Inspiration", "Moodboard", "Schemes", "Selections", "Finishes", "Samples", "Fit Check", "Renders", "Photo Tour"]);
     expect(names("client")).toEqual(["Presentations", "Approvals", "Portal", "Messages", "Meeting Notes"]);
-    expect(names("delivery")).toEqual(["Orders", "Deliveries", "Supplier Mail", "Site Visits", "Price Alerts"]);
+    expect(names("delivery")).toEqual(["Orders", "Supplier Mail", "Price Alerts", "Deliveries", "Site Visits"]);
     expect(names("budget")).toEqual(["Budget", "Invoices", "Variations", "Time"]);
     expect(names("project")).toEqual(["Details", "Tasks", "Documents", "Team", "Settings", "Activity"]);
   });
@@ -89,6 +109,7 @@ describe("project navigation", () => {
     expect(page("Supplier Mail")).toMatchObject({ countShort: "4 unread", countText: "4 unread conversations" });
     expect(page("Price Alerts")).toMatchObject({ countShort: "5 to check" });
     expect(page("Messages")).toMatchObject({ countShort: "1 unread", countText: "1 unread message" });
+    expect(page("Progress")).toMatchObject({ count: 11, countShort: "3 of 14 rendered", countText: "3 of 14 rooms rendered" });
     for (const p of pages.filter((p) => p.countShort)) expect(p.countShort, p.label).toMatch(/^\d+ [a-z]/);
   });
 

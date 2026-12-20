@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roomJourney, type RoomJourneyFacts } from "@/lib/projects/room-journey";
+import { asRoomProgressFilter, matchesRoomProgress, roomJourney, summariseRoomProgress, type RoomJourneyFacts } from "@/lib/projects/room-journey";
 
 // One room's way from ideas to a render: inspiration, schemes, choose, render.
 
@@ -26,5 +26,32 @@ describe("room journey", () => {
 
   it("is finished once there is a render", () => {
     expect(roomJourney(facts({ inspiration: 1, schemes: 3, schemeChosen: true, selected: 5, renders: 1 })).next).toBeNull();
+  });
+});
+
+describe("room progress", () => {
+  const fresh = roomJourney(facts({ roomId: "a" }));
+  const chosen = roomJourney(facts({ roomId: "b", inspiration: 1, selected: 3 }));
+  const finished = roomJourney(facts({ roomId: "c", inspiration: 1, schemes: 2, schemeChosen: true, selected: 3, renders: 1 }));
+  const all = [fresh, chosen, finished];
+
+  it("counts the rooms with each step done", () => {
+    expect(summariseRoomProgress(all)).toEqual({ total: 3, inspiration: 2, schemes: 2, chosen: 2, rendered: 1 });
+    expect(summariseRoomProgress([])).toEqual({ total: 0, inspiration: 0, schemes: 0, chosen: 0, rendered: 0 });
+  });
+
+  it("filters rooms by the step they still need, or by being done", () => {
+    const keep = (f: Parameters<typeof matchesRoomProgress>[1]) => all.filter((j) => matchesRoomProgress(j, f)).map((j) => j.roomId);
+    expect(keep("")).toEqual(["a", "b", "c"]);
+    expect(keep("schemes")).toEqual(["a"]);
+    expect(keep("choose")).toEqual(["a"]);
+    expect(keep("render")).toEqual(["a", "b"]);
+    expect(keep("done")).toEqual(["c"]);
+  });
+
+  it("reads only the filters it knows from the address", () => {
+    expect(asRoomProgressFilter("render")).toBe("render");
+    expect(asRoomProgressFilter("nonsense")).toBe("");
+    expect(asRoomProgressFilter(undefined)).toBe("");
   });
 });
