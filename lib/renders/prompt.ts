@@ -17,7 +17,19 @@ export type RenderPart = { text: string } | { image: number };
 
 // finishes: the paints, tiles, floors and fabrics chosen for the room, one line each, such as
 // "Feature wall: Dulux Natural White (paint, low sheen, #ece6da)".
-export function buildRenderPrompt(input: { roomName: string; roomSize: string | null; baseKind: "photo" | "view" | "none"; profile: StyleProfileContent | null; items: RenderItem[]; notes: string | null; finishes?: string[] }): { prompt: string; imageOrder: string[]; parts: RenderPart[] } {
+// baseKind "plan" starts from a floor plan picture, "inspiration" takes only the mood of an inspiration picture, and
+// "render" refines an earlier render. direction holds the render studio's lines (style words, light, camera, shape);
+// without it the picture is asked for at eye level in natural daylight, as before.
+export function buildRenderPrompt(input: {
+  roomName: string;
+  roomSize: string | null;
+  baseKind: "photo" | "view" | "none" | "plan" | "inspiration" | "render";
+  profile: StyleProfileContent | null;
+  items: RenderItem[];
+  notes: string | null;
+  finishes?: string[];
+  direction?: string[];
+}): { prompt: string; imageOrder: string[]; parts: RenderPart[] } {
   const lines: string[] = [];
   const imageOrder: string[] = [];
   const parts: RenderPart[] = [];
@@ -42,6 +54,18 @@ export function buildRenderPrompt(input: { roomName: string; roomSize: string | 
     say(`Image ${next()} is a view from a 3D model of a ${input.roomName.toLowerCase()}. It shows the true shape of the room: where the walls, doorways and windows are, and the camera position. Its floors, walls and lighting are a rough guide to the chosen finishes. The simple furniture shapes in it mark where each piece sits and how big it is:`);
     show("View from the 3D plan");
     say(`Create a photorealistic interior design photograph of this same room, finished and furnished. Keep the walls, doorways, windows and camera position exactly as shown. Give the room realistic floors, wall finishes, ceiling, skirting, window frames and natural daylight. Replace the simple furniture shapes with the real pieces listed below, at the same size and in the same places.`);
+  } else if (input.baseKind === "plan") {
+    say(`Image ${next()} is the floor plan of the client's home:`);
+    show("The floor plan");
+    say(`Find the ${input.roomName.toLowerCase()} on this plan. Create a photorealistic interior design photograph taken inside that room, finished and furnished. Keep its true shape from the plan: where every wall, doorway and window is, and its proportions. Give it realistic floors, wall finishes, ceiling, skirting, window frames and natural light, and furnish it with only the pieces listed below. Do not show the plan itself.`);
+  } else if (input.baseKind === "inspiration") {
+    say(`Image ${next()} is an inspiration picture the designer chose for its mood:`);
+    show("Inspiration picture");
+    say(`Create a photorealistic interior design photograph of a ${input.roomName.toLowerCase()}, furnished with only the pieces listed below. Take only the mood, light, colours and styling from the inspiration picture. Do not copy its room, its layout or any of its furniture or objects.`);
+  } else if (input.baseKind === "render") {
+    say(`Image ${next()} is an earlier render of this ${input.roomName.toLowerCase()}:`);
+    show("Earlier render");
+    say(`Create a refined version of this same photograph. Keep the room, the camera position and the layout as they are, apply the designer's notes below, and furnish it with only the pieces listed below.`);
   } else {
     say(`Create a photorealistic interior design photograph of a ${input.roomName.toLowerCase()}, furnished with only the pieces listed below.`);
   }
@@ -79,12 +103,17 @@ export function buildRenderPrompt(input: { roomName: string; roomSize: string | 
     "Do not add furniture, lamps, art or decor that is not listed. That includes lighting, rugs, cushions, throws, bedding, curtains, mirrors, plants, flowers, vases, books, bowls and every other object. Do not repeat a listed piece to fill space. If something is not listed, leave that space empty. A sparse room is correct.",
     finishes.length
       ? "Apply the finishes listed above to the surfaces they name. Any surface without a listed finish stays as it is now, or plain and neutral."
-      : input.baseKind === "photo"
-        ? "Keep the walls, floor and ceiling as they are in the photograph."
+      : input.baseKind === "photo" || input.baseKind === "render"
+        ? `Keep the walls, floor and ceiling as they are in the ${input.baseKind === "photo" ? "photograph" : "earlier render"}.`
         : "Keep the walls, floor and ceiling plain and neutral: white walls, a light timber floor and a white ceiling.",
   );
   if (input.notes?.trim()) say(`Designer's notes: ${input.notes.trim()}`);
-  say("Style of image: editorial interiors photography, eye level, natural daylight, realistic materials and shadows, true to life proportions. No people, no text, no logos, no watermarks.");
+  if (input.direction?.length) {
+    say(...input.direction);
+    say("Style of image: editorial interiors photography, realistic materials and shadows, true to life proportions, sharp and detailed. No people, no text, no logos, no watermarks.");
+  } else {
+    say("Style of image: editorial interiors photography, eye level, natural daylight, realistic materials and shadows, true to life proportions. No people, no text, no logos, no watermarks.");
+  }
   parts.push({ text: pending.join("\n") });
   return { prompt: lines.join("\n"), imageOrder, parts };
 }

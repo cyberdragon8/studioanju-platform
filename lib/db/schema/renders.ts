@@ -1,5 +1,6 @@
-import { index, jsonb, numeric, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, numeric, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { RenderCheck } from "@/lib/renders/check-rules";
+import type { RenderSettings } from "@/lib/renders/studio";
 import { users } from "./auth";
 import { projects, rooms } from "./projects";
 import { roomSchemes } from "./schemes";
@@ -48,6 +49,19 @@ export const renders = pgTable(
     editSlotId: uuid("edit_slot_id"),
     // The render this one is a new version of, if any.
     parentId: uuid("parent_id"),
+    // What the designer chose in the render studio: the starting point, style words, products left out or added,
+    // shape, light, camera and variation. Null on renders made before 21 Dec 2026, which used the older form.
+    settings: jsonb("settings").$type<RenderSettings>(),
+    favourite: boolean("favourite").notNull().default(false),
+    // Resized WebP copies of the finished picture (see lib/catalogue/picture-variants.ts), its size, a blurred preview
+    // and what the image model cost, as the AI Gateway reported it, in US dollars. The original stays at full size.
+    thumbPathname: text("thumb_pathname"),
+    mediumPathname: text("medium_pathname"),
+    largePathname: text("large_pathname"),
+    width: integer("width"),
+    height: integer("height"),
+    blur: text("blur"),
+    costUsd: numeric("cost_usd", { precision: 10, scale: 4 }),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

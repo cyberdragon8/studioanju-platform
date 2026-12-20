@@ -214,14 +214,56 @@ When schemes are proposed or re-picked, `renderScheme` inserts a render with `sc
 
 `RENDER_CAPTION` reads "Indicative visualisation only. Colours, proportions and products may differ from what is supplied." It is exported from `lib/renders/prompt.ts` for the screens and presentations that show renders.
 
+## The Render Studio (21 December 2026)
+
+The Renders page is a studio built from `components/renders/studio/`, with its data gathered once by `loadRenderStudio` in `lib/renders/studio-data.ts`. The plain rules (composer state, request mapping, include and exclude, refine, compare, estimate, direction lines) live in `lib/renders/studio.ts` and are tested in `tests/render-studio.test.ts`.
+
+| Part | What It Does |
+|---|---|
+| Room rail (`data-guide="renders.rail"`) | Each room with its latest render's thumbnail, render and product counts, and a status in words |
+| Composer (`renders.new`) | Room chips, Start From tiles, style words, product toggles with Add Product, shape, time of day, camera, variations, notes with suggestion chips, Make Render with the estimate |
+| What Goes In (`renders.inputs`) | The start picture, style words, product references (which pictures are sent), room size, light, camera and shape, finishes, notes, estimate and the full instruction built with `buildRenderPrompt`, plus the presentation caption |
+| Gallery (`renders.grid`) | A masonry of cards from the large copy, with progress and Cancel while making, a favourite star, View, Compare, Refine and a More menu |
+| Viewer | Full screen, arrow keys move between renders, In This Render lists each product with picture, name, supplier, price and catalogue link |
+| Compare | A before and after slider against the starting picture or another version of the room |
+| Swap a Product | Picks an item in the render and a catalogue product, then makes an edit render with only that piece changed |
+
+### Settings
+
+Every studio render saves `renders.settings` (`RenderSettings`): `start` and `startId`, `aspect`, `light`, `camera`, `styleWords`, `excluded` (room item ids), `extras` (product option ids), the batch for variations and, for a swap, `swap`. Renders made before have `settings` null and work as before. `startOf` reads the start of any render. `base_kind` is still written (`baseKindOf`) for the screens that read it.
+
+| Start | Request | Starting Picture | Prompt |
+|---|---|---|---|
+| `site`, `photo` | `site`, `photo` | Site photo or room photo | Keep the room, replace the furnishings |
+| `view` | `view` (fresh capture) or `savedView` (an earlier render's captured view) | The captured view | Keep walls, openings and camera |
+| `plan` | `plan` | The floor plan picture (not a PDF) | Find the room on the plan and show it from inside |
+| `inspiration` | `inspiration` | The inspiration picture | Take its mood, light and colour only |
+| `render` | `render` (Refine) | The earlier render | Keep room, camera and layout, apply the notes |
+| `none` | `none` | None | A typical room of that kind |
+
+`directionLines` adds the style words, the light, the camera (only when the start does not fix it) and the frame shape. The model is asked for the chosen shape at 4K (`imageConfig: { aspectRatio, imageSize: "4K" }`).
+
+### Variations, Cancel and Favourites
+
+`createRender` inserts one row per variation, sharing a batch id, and starts a job for each. `cancelRender` marks a render that is still being made as failed with "Cancelled." and `generateRender` only finishes a render still `generating`, throwing away a picture that arrives after a cancel. `setRenderFavourite` sets `renders.favourite`.
+
+### Storage and Cost
+
+The finished picture is stored at full size under the project's `renders/` folder, then `tryStoreVariants` makes the thumb, medium and large WebP copies (`thumb_pathname`, `medium_pathname`, `large_pathname`, with `width`, `height` and `blur`). The gallery and viewer use the large copy through signed links, with the original route as the fallback. Presentations serve the large copy. Download Original serves the full size file. The cost the gateway reports is saved in `cost_usd`.
+
+The model is `google/gemini-3-pro-image` (`models.render`). At 4K a render costs about US$0.25 with its pictures (the photo tour measured US$0.246 to US$0.248 at 4K, and US$0.134 at 2K), and takes about a minute.
+
+Migration `0046_render_studio` adds the columns. It must run before this code is deployed, because the render queries select them.
+
 ## Edge Cases and Limits
 
 - **A room with no chosen products cannot be rendered.** There is nothing real to show.
-- **One render per room at a time.** A second request is refused while one is generating.
-- **More than twelve products.** The first twelve have their pictures sent. The rest are described in words. When changing one item, that item's picture is always fetched.
-- **A product with no usable picture** is described by its name, materials, colour and size.
+- **Up to four renders per room at a time.** Variations run side by side. A request that would make more than four at once is refused.
+- **More than twelve products.** The first twelve have their pictures sent. The rest are described in words. When changing one item, that item's picture is always read.
+- **Only stored pictures are sent.** Product references come from the studio's own store (large copy, then medium, then the original). A product with no stored picture is described by its name, materials, colour and size. Supplier links are never fetched for a render.
+- **Big pictures are shrunk before they are sent.** A starting photo or earlier render over 4 MB or 2560 pixels is sent as a 2560 pixel JPEG (`inputCopy`), and so is the render the product check reads.
 - **Out of stock or discontinued selections** are left out of a new render.
-- **Deleting a render** removes its result file unless another render still uses it as a starting image. A captured 3D view is removed with its last render. A room photo belongs to Inspiration and is left alone.
+- **Deleting a render** removes its result file unless another render still uses it as a starting image. A captured 3D view is removed with its last render. A room photo, site photo, floor plan or inspiration picture belongs to its own page and is left alone.
 - **Edits list every piece.** A Change One Item, Redraw or Redraw Without Extras render records all the pieces the picture should show, not just the one changed, so the check and the scheme's out of date test keep working.
 - **The model may still deviate.** The prompt forbids added objects and restyled products, but the result is a generated image and must be checked by the designer before it is shown to a client.
 - **What is sent to AI.** The starting image, product photos, product names, materials, colours and sizes, the room name and size, the style profile, finishes and the designer's notes. No prices, trade costs, client names or addresses are in the prompt.

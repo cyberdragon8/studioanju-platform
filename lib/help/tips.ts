@@ -245,7 +245,7 @@ export const tips = {
     article: "viewing-in-3d",
   },
   "render.base": {
-    text: "A render that starts from a real photo or the 3D plan keeps the true shape of the room. A description only gives a typical room of that kind.",
+    text: "A site photo, a saved 3D view or the floor plan keeps the true shape of the room. An inspiration picture lends only its mood. A description only gives a typical room of that kind.",
     article: "renders",
   },
   "schemes.steer": {
@@ -253,7 +253,7 @@ export const tips = {
     article: "room-schemes",
   },
   "render.notes": {
-    text: "Anything specific for this picture, such as time of day or a feature to show. Only the room's chosen products are shown.",
+    text: "Anything specific for this picture, such as a feature to show or what to change. Only the products ticked above are shown.",
     article: "renders",
   },
   "render.fromView": {

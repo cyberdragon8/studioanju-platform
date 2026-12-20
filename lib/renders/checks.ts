@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { products, productVariants, renderChecks, renders } from "@/lib/db/schema";
 import { readPrivateFile } from "@/lib/storage";
 import { parseCheck, pieceCount, type CheckPiece, type RenderCheck } from "./check-rules";
-import { productPicture } from "./pictures";
+import { inputCopy, productPicture } from "./pictures";
 
 // The product check made after every render: is each piece the real product, and was anything else drawn? Results
 // live in render_checks. Until that table exists (its migration is run by the owner) every read here returns
@@ -96,7 +96,8 @@ export async function checkFinishedRender(studioId: string, renderId: string, la
       const source = r.variantId ? byVariant.get(r.variantId) : undefined;
       images.push(source ? await productPicture(source) : null);
     }
-    const picture: CheckImage = { data: await readPrivateFile(render.resultPathname), contentType: render.resultContentType };
+    // A 4K render is shrunk first: the check needs to see each piece, not every pixel, and the model limits its size.
+    const picture: CheckImage = await inputCopy({ data: await readPrivateFile(render.resultPathname), contentType: render.resultContentType });
     const { raw, costUsd } = await checkRender(
       picture,
       pieces.map((p, i) => ({ ...p, supplierName: listed[i].supplierName, image: images[i] })),

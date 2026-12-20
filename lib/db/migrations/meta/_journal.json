@@ -323,6 +323,13 @@
       "when": 1797776652494,
       "tag": "0045_product_knowledge",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797778220625,
+      "tag": "0046_render_studio",
+      "breakpoints": true
     }
   ]
 }

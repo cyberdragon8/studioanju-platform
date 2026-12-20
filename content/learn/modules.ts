@@ -180,11 +180,13 @@ export const modules: LessonModule[] = [
     summary: "Show the client how a room will look before you buy.",
     icon: "camera",
     roles: both,
-    minutes: 2,
+    minutes: 3,
     steps: [
-      { slug: "gallery", title: "Your Renders", route: "/projects/[projectId]/renders", target: "renders.grid", caption: "Renders show the client how a room will look.", help: "renders", capture: still("Hero project renders") },
-      { slug: "new", title: "Make a Render", route: "/projects/[projectId]/renders", target: "renders.new", caption: "Pick a room, then AI paints a picture of your design.", line: "It takes about a minute.", help: "renders", capture: still("Hero project renders, new render control in view", { scroll: "top" }) },
-      { slug: "share", title: "Use It", route: "/projects/[projectId]/renders", target: "renders.grid", caption: "Open a render to look closer, try again, or add it to a presentation.", help: "renders", capture: still("Hero project renders") },
+      { slug: "gallery", title: "Your Renders", route: "/projects/[projectId]/renders", target: "renders.grid", caption: "Each room's renders show here. Hover one for View, Compare and Refine.", help: "renders", capture: still("Hero project renders"), version: 2, changed: "2026-12-21" },
+      { slug: "rail", title: "Pick a Room", route: "/projects/[projectId]/renders", target: "renders.rail", caption: "The room list shows each room's latest render and how many products it has.", help: "renders", capture: still("Hero project renders, room list in view", { scroll: "top" }), changed: "2026-12-21" },
+      { slug: "new", title: "Make a Render", route: "/projects/[projectId]/renders", target: "renders.new", caption: "Pick a starting point, the style and the products, then click Make Render.", line: "It shows below straight away and takes about a minute.", help: "renders", capture: still("Hero project renders, new render control in view", { scroll: "top" }), version: 2, changed: "2026-12-21" },
+      { slug: "inputs", title: "What Goes In", route: "/projects/[projectId]/renders", target: "renders.inputs", caption: "What Goes In shows exactly what the next render is given.", help: "renders", capture: still("Hero project renders, What Goes In in view", { scroll: "top" }), changed: "2026-12-21" },
+      { slug: "share", title: "Use It", route: "/projects/[projectId]/renders", target: "renders.grid", caption: "Click More on a render to swap a product or add it to a presentation.", help: "renders", capture: still("Hero project renders"), version: 2, changed: "2026-12-21" },
     ],
   }),
   mod({

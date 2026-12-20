@@ -34,7 +34,10 @@ export const models = {
   embedding: "openai/text-embedding-3-small",
   // Speech to text for voice notes recorded on a site visit (webm or mp4 audio from the browser).
   transcription: "openai/gpt-4o-transcribe",
-  // Photoreal room renders from a starting image plus product reference images.
+  // Photoreal room renders from a starting image plus product reference images. The best photoreal interior model on
+  // the live gateway list (December 2026): the same trials as the photo tour below found it the only one to keep every
+  // wall, doorway and window and follow each product's picture. Asked for at 4K with the shape the designer picks,
+  // about US$0.25 a render with its pictures (docs/features/renders.md).
   render: "google/gemini-3-pro-image",
   // Checking each finished render against its products' own photos: does every piece match, and what else was drawn.
   // Needs careful side by side comparison of many images at once, so a capable vision model rather than a fast one.
