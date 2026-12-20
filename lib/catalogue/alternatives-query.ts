@@ -6,7 +6,7 @@ import { leadTimeOf, savingText, similarFaster, similarForLess, soonerText } fro
 import { knowledgeOf } from "./knowledge";
 import { matchProducts } from "./match";
 import { productImageSrc } from "./upsert";
-import { formatMoney } from "@/lib/pricing/money";
+import { formatPriceRange } from "@/lib/pricing/poa";
 
 // Finds the look-alikes for Similar for Less and Similar, Shorter Lead Time, through the one product matcher
 // (lib/catalogue/match.ts), and picks the two rows from them.
@@ -80,7 +80,7 @@ export async function findAlternatives(studioId: string, productId: string): Pro
     name: r.name,
     supplierName: r.supplierName,
     image: productImageSrc(r) ?? null,
-    price: `${r.variantCount > 1 && r.maxRetailCents !== r.priceCents ? "From " : ""}${formatMoney(r.priceCents)}`,
+    price: formatPriceRange(r.priceCents, r.maxRetailCents, r.variantCount),
     note,
     productType: r.productType,
   });

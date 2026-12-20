@@ -15,6 +15,7 @@ import { deliveryUpdateFrom } from "@/lib/planning/rules";
 import { expectedDates } from "@/lib/planning/server";
 import { formatMoney } from "@/lib/pricing/money";
 import { brisbaneDate } from "@/lib/weekly/week";
+import { POA_LABEL } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -73,7 +74,7 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
                   </span>
                 </p>
                 <p className="whitespace-nowrap tabular-nums">
-                  {line.quantity} × {line.unitCostCents == null ? "price not known" : formatMoney(line.unitCostCents)}
+                  {line.quantity} × {line.unitCostCents == null ? POA_LABEL : formatMoney(line.unitCostCents)}
                 </p>
               </div>
               {draft ? null : request.status === "closed" ? (

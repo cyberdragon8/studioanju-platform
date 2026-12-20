@@ -1,10 +1,10 @@
 import "server-only";
 import { overdueFrom, todayIn, type InboxItem } from "@/lib/inbox/group";
-import { formatMoney } from "@/lib/pricing/money";
 import { alertKindLabels } from "./alerts";
 import { openAlertsForInbox } from "./alerts-server";
 import { overdueSamplesForInbox } from "./queries";
 import { daysOverdue } from "./sample-library";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 // Sourcing items for the inbox: price and stock alerts still waiting, and samples that are overdue.
 // Both are read from records that already exist, like the rest of the inbox. Retail prices only, never trade cost.
@@ -19,7 +19,7 @@ export async function sourcingInboxItems(studioId: string, limit: number, now: D
         title: `${alertKindLabels[a.kind]}: ${a.productName}`,
         detail:
           a.kind === "price"
-            ? `Selected for ${a.slotName}. Retail was ${formatMoney(a.oldRetailCents)}, now ${formatMoney(a.newRetailCents)}.`
+            ? `Selected for ${a.slotName}. Retail was ${formatSupplierPrice(a.oldRetailCents)}, now ${formatSupplierPrice(a.newRetailCents)}.`
             : `Selected for ${a.slotName}. ${a.kind === "discontinued" ? "The supplier no longer lists it." : "The supplier shows it as out of stock."} Substitutes are suggested.`,
         projectName: a.projectName,
         at: a.at.toISOString(),

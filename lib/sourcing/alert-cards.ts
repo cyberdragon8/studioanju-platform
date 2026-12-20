@@ -3,6 +3,7 @@ import { formatMoney } from "@/lib/pricing/money";
 import { alertKindLabels, alertStatusLabels, deltaWords, type AlertKind, type AlertStatus, type BudgetAfter } from "./alerts";
 import type { AlertView } from "./alerts-server";
 import { toSimilarView, type SimilarView } from "./similar-view";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 // An alert as it is shown: every figure already in words. Margin is only put in for people allowed to see costs.
 export type AlertCard = {
@@ -43,7 +44,7 @@ export function toAlertCard(view: AlertView, showCosts: boolean): AlertCard {
   const product = view.variantName === "Standard" ? view.productName : `${view.productName}, ${view.variantName}`;
   const headline =
     view.kind === "price"
-      ? `Retail was ${formatMoney(view.oldRetailCents)} and is now ${formatMoney(view.newRetailCents)}.`
+      ? `Retail was ${formatSupplierPrice(view.oldRetailCents)} and is now ${formatSupplierPrice(view.newRetailCents)}.`
       : view.kind === "discontinued"
         ? "The supplier no longer lists this product."
         : "The supplier shows this product as out of stock.";

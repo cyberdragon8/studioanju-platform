@@ -1,4 +1,7 @@
+import { supplierPrice } from "./poa";
+
 // Works out what the studio pays a supplier for an item. Pure functions, integer cents.
+// A supplier price of $0 is Price on Application (lib/pricing/poa.ts) and is treated as unknown.
 
 export type PricingRule = { matchType: "category" | "brand"; matchValue: string; discountBps: number };
 
@@ -20,6 +23,7 @@ export function tradeCost(input: {
   supplierDiscountBps: number;
   rules: PricingRule[];
 }): TradeCost {
+  input = { ...input, retailCents: supplierPrice(input.retailCents), tradeCents: supplierPrice(input.tradeCents) };
   if (input.tradeCents != null) {
     const discountBps = input.retailCents ? Math.max(0, Math.round(((input.retailCents - input.tradeCents) * 10000) / input.retailCents)) : 0;
     return { costCents: input.tradeCents, basis: "trade_price", discountBps };
@@ -51,5 +55,5 @@ export const basisLabels: Record<TradeCost["basis"], string> = {
   category_rule: "Category discount rule",
   supplier_discount: "Supplier discount",
   retail: "No discount set",
-  none: "No price yet",
+  none: "Price on Application",
 };

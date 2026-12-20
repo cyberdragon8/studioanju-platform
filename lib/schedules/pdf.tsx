@@ -3,6 +3,7 @@ import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@
 import type { ReactNode } from "react";
 import type { PdfBranding, PdfImage } from "@/lib/documents/pdf-kit";
 import { formatMoney } from "@/lib/pricing/money";
+import { POA_LABEL } from "@/lib/pricing/poa";
 import { copyLabels, leadTimeText, statusLabels, type ScheduleDoc, type ScheduleLine, type ScheduleTotals } from "./build";
 
 export type SchedulePdfProps = {
@@ -48,7 +49,7 @@ const s = StyleSheet.create({
 type Column = { key: string; label: string; width?: number; flex?: number; right?: boolean; render: (l: ScheduleLine) => ReactNode };
 
 function columns(doc: ScheduleDoc): Column[] {
-  const money = (cents: number | null) => (cents == null ? "To confirm" : formatMoney(cents));
+  const money = (cents: number | null) => (cents == null ? POA_LABEL : formatMoney(cents));
   const cols: Column[] = [
     { key: "picture", label: "", width: 58, render: () => null },
     {
@@ -256,7 +257,7 @@ function ScheduleDocument(p: SchedulePdfProps) {
             </View>
           </View>
         ) : null}
-        {doc.show.prices && doc.totals.unpriced ? <Text style={s.note}>{doc.totals.unpriced === 1 ? "1 item has" : `${doc.totals.unpriced} items have`} no price yet and {doc.totals.unpriced === 1 ? "is" : "are"} not included in the totals.</Text> : null}
+        {doc.show.prices && doc.totals.unpriced ? <Text style={s.note}>{doc.totals.unpriced === 1 ? "1 item is" : `${doc.totals.unpriced} items are`} {POA_LABEL} and not included in the totals.</Text> : null}
         {doc.copy === "studio" ? <Text style={s.note}>Studio Copy. Contains trade costs and margin. Not for clients.</Text> : null}
         {doc.copy === "trade" ? <Text style={s.note}>For builders and trades. Sizes are width by depth by height in millimetres. Confirm sizes on site before ordering or installing.</Text> : null}
 

@@ -6,6 +6,7 @@ import type { SchemePieceView, SchemeView } from "@/lib/schemes/queries";
 import { cn } from "@/lib/utils";
 import { imageCardHost } from "@/components/ui/image-card-actions";
 import { RemovePiece, SchemePieceActions } from "./scheme-forms";
+import { POA_LABEL } from "@/lib/pricing/poa";
 
 // A scheme's real products, led with on every scheme screen: each supplier photo with the product's name, supplier,
 // client price and quantity. A piece no supplier sells yet shows as a dashed tile with what to do about it.
@@ -13,7 +14,7 @@ import { RemovePiece, SchemePieceActions } from "./scheme-forms";
 /** "$1,200" or "$2,400 for 2". */
 export const piecePrice = (piece: SchemePieceView) => {
   const each = piece.product?.figures.sellCents;
-  if (each == null) return "No price yet";
+  if (each == null) return POA_LABEL;
   return `${formatMoney(each * piece.quantity)}${piece.quantity > 1 ? ` for ${piece.quantity}` : ""}`;
 };
 

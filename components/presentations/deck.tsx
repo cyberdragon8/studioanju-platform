@@ -22,13 +22,14 @@ import { BeforeAfter } from "./before-after";
 import { Lightbox, useFocusReturn } from "./lightbox";
 import { FollowBar, JoinCard, PresenterBar, useLivePoll, type LiveProps } from "./live";
 import { WalkTheHome } from "./walk-the-home";
+import { poaNote, POA_LABEL } from "@/lib/pricing/poa";
 
 type Props = { presentationId: string; title: string; intro: string | null; studioName: string; logoUrl: string | null; projectName: string; viewerName: string; canDecide: boolean; preview: boolean; sections: Section[]; initialScreen?: number; live?: LiveProps };
 type Zoom = (src: string, alt: string) => void;
 
 const when = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
 const link = "inline-flex items-center text-sm underline underline-offset-4 pointer-coarse:min-h-11 disabled:text-muted-foreground disabled:no-underline";
-const money = (cents: number | null) => (cents == null ? "a price to be confirmed" : formatMoney(cents));
+const money = (cents: number | null) => (cents == null ? POA_LABEL : formatMoney(cents));
 
 function DecisionLine({ decision }: { decision: Decision | null }) {
   if (!decision) return null;
@@ -195,7 +196,7 @@ function ItemRow({ item, presentationId, sectionId, canDecide, onDone, onOpen }:
       </button>
       <div className="grid flex-1 content-start gap-2 p-5 pt-2 sm:p-6 sm:pt-2">
         <p className="mt-1 text-lg font-medium">
-          {item.totalCents == null ? "Price to be confirmed" : formatMoney(item.totalCents)}
+          {item.totalCents == null ? POA_LABEL : formatMoney(item.totalCents)}
           {item.quantity > 1 && item.priceCents != null ? <span className="font-normal text-muted-foreground"> ({formatMoney(item.priceCents)} each)</span> : null}
         </p>
         <ChangeNote change={item.change} />
@@ -249,7 +250,7 @@ function ItemSheet({ item, sectionId, props, onClose, onDone, onZoom }: { item: 
               ))}
             </dl>
             <p className="text-xl font-medium">
-              {item.totalCents == null ? "Price to be confirmed" : formatMoney(item.totalCents)}
+              {item.totalCents == null ? POA_LABEL : formatMoney(item.totalCents)}
               {item.quantity > 1 && item.priceCents != null ? <span className="text-base font-normal text-muted-foreground"> ({formatMoney(item.priceCents)} each)</span> : null}
               <span className="block text-sm font-normal text-muted-foreground">Including GST</span>
             </p>
@@ -369,6 +370,7 @@ function Slide({ section, props, onDone, onZoom, onOpenItem, onWalking }: { sect
             </ul>
             <p className="mt-8 rounded-2xl bg-foreground px-6 py-5 text-lg text-background sm:px-8 sm:text-xl">
               <span className="font-semibold">{section.roomName ?? "Room"} total:</span> {formatMoney(section.totalCents)} <span className="text-sm text-background/75">including GST</span>
+              {section.items.some((i) => i.totalCents == null) ? <span className="mt-1 block text-sm text-background/75">{poaNote(section.items.filter((i) => i.totalCents == null).length)}</span> : null}
             </p>
             <a href={`/api/present/${presentationId}/schedule-pdf`} download className={cn(link, "mt-5")}>
               Download Schedule (PDF)

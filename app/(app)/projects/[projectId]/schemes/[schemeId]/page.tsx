@@ -22,6 +22,7 @@ import { getScheme } from "@/lib/schemes/queries";
 import { fitWarning } from "@/lib/sourcing/fit-notes";
 import { loadFitChecker } from "@/lib/sourcing/queries";
 import { cn } from "@/lib/utils";
+import { formatSupplierPrice, POA_LABEL } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -109,7 +110,7 @@ export default async function SchemePage({ params }: { params: Promise<{ project
                           {[piece.product.supplierName, size(piece.product) && `${size(piece.product)} mm`, piece.product.variantName !== "Standard" ? piece.product.variantName : null].filter(Boolean).join(", ")}
                         </p>
                         <div className="flex items-baseline justify-between gap-3 border-y border-border py-2.5 text-sm">
-                          <span className="font-medium">{formatMoney(piece.product.figures.sellCents)} each</span>
+                          <span className="font-medium">{piece.product.figures.sellCents == null ? POA_LABEL : `${formatMoney(piece.product.figures.sellCents)} each`}</span>
                           {showCosts ? <span className="text-muted-foreground">{formatMoney(piece.product.figures.marginExGstCents)} margin ex GST</span> : null}
                         </div>
                         {!piece.product.available || piece.product.discontinued ? <p className="text-sm font-medium text-destructive">No longer available to buy</p> : null}
@@ -157,7 +158,7 @@ export default async function SchemePage({ params }: { params: Promise<{ project
                                   <div className="grid gap-1 text-sm">
                                     <p className="font-medium leading-snug">{alt.name}</p>
                                     <p className="text-muted-foreground">
-                                      {alt.supplierName}, {formatMoney(alt.figures.sellCents)}
+                                      {alt.supplierName}, {formatSupplierPrice(alt.figures.sellCents)}
                                     </p>
                                     {delta.price != null ? (
                                       <p className="flex flex-wrap gap-x-3 gap-y-0.5">

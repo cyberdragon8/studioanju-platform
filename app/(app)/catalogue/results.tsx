@@ -12,6 +12,7 @@ import { budgetFit, clientPrice, fitHint, fitLines, sizeFit, type RoomRanking } 
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 import type { SupplierMark } from "@/lib/suppliers/logo-parse";
+import { cardPrice } from "@/lib/pricing/poa";
 
 // One page of catalogue results: the count and what the words were read as, the paging control, the cards and the
 // paging control again below. Rendered once for the text matches and again when look-alike matches are blended in.
@@ -122,7 +123,7 @@ export function CatalogueResults({ result, view, sizeNote, refining = false }: {
                 detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
                 supplier: view.logos && p.supplierName ? { name: p.supplierName, mark: view.logos[p.supplierId] ?? { src: null, background: null } } : null,
                 size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),
-                price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
+                price: cardPrice(p.minRetailCents, p.maxRetailCents, p.variantCount),
                 cost: view.showCosts && cost.costCents != null ? `Costs you ${formatMoney(cost.costCents)}` : null,
                 margin: view.showCosts && margin ? `${formatPercent(margin.marginBps)} margin` : null,
                 marginLow: Boolean(margin && margin.marginBps < view.targetMarginBps),

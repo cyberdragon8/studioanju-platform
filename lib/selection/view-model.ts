@@ -18,6 +18,8 @@ export type OptionView = {
   brand: string | null;
   category: string | null;
   supplierName: string;
+  // Used to open the supplier's stock check on the Orders page, for a Price on Application product.
+  supplierId?: string;
   sku: string | null;
   leadTimeDays: number | null;
   imageUrl: string | null;
@@ -77,8 +79,9 @@ export type RoomView = { id: string; name: string; budgetCents: number | null; i
 export type SchedulePlanning = { installDate: string | null; defaultLeadDays: number; today: string };
 export type ScheduleView = { projectId: string; budgetCents: number | null; gstInclusive: boolean; targetMarginBps: number; rooms: RoomView[]; planning?: SchedulePlanning };
 
-export type Sums = { items: number; chosen: number; units: number; sellCents: number; sellExGstCents: number; costCents: number; marginCents: number };
-export const emptySums = (): Sums => ({ items: 0, chosen: 0, units: 0, sellCents: 0, sellExGstCents: 0, costCents: 0, marginCents: 0 });
+// unpriced counts chosen items left out of the money because their supplier price is Price on Application.
+export type Sums = { items: number; chosen: number; units: number; sellCents: number; sellExGstCents: number; costCents: number; marginCents: number; unpriced: number };
+export const emptySums = (): Sums => ({ items: 0, chosen: 0, units: 0, sellCents: 0, sellExGstCents: 0, costCents: 0, marginCents: 0, unpriced: 0 });
 
 export const chosenOption = (item: ItemView): OptionView | null => item.options.find((o) => o.selected) ?? null;
 
@@ -152,7 +155,10 @@ export function addLine(sums: Sums, line: Pick<Line, "item" | "quantity" | "home
   if (!chosen) return;
   if (line.home) sums.chosen += 1;
   // An option with no price or no cost on file is left out of the money, as it is everywhere else.
-  if (!chosen.priced || chosen.sellCents == null) return;
+  if (!chosen.priced || chosen.sellCents == null) {
+    if (line.home) sums.unpriced += 1;
+    return;
+  }
   sums.units += line.quantity;
   sums.sellCents += chosen.sellCents * line.quantity;
   sums.sellExGstCents += splitGst(chosen.sellCents, true).exGst * line.quantity;

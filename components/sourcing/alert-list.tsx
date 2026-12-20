@@ -43,7 +43,7 @@ function Substitutes({ alert, items, onSwap, busy }: { alert: AlertCard; items: 
             </Link>
             <span className="text-[13px] text-muted-foreground">{item.detail}</span>
             {item.size ? <span className="text-[13px] text-muted-foreground">{item.size}</span> : null}
-            <span className="mt-1 text-sm">{item.price ?? "No price yet"}</span>
+            <span className="mt-1 text-sm">{item.price ?? "Price on Application"}</span>
             <span className="mt-1 text-[13px] leading-snug text-muted-foreground">{item.why}</span>
             <Button type="button" size="sm" className="mt-3 self-start pointer-coarse:h-11" disabled={busy || !item.variantId} aria-label={`Swap ${alert.productName} for ${item.name}`} onClick={() => onSwap(item)}>
               Swap for This

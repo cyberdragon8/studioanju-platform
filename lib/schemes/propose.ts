@@ -15,6 +15,7 @@ import { roomInspirationVector } from "@/lib/catalogue/inspiration-match";
 import { choosingText, RENDERING } from "./compare";
 import { progressWriter } from "./progress";
 import { chooseWithinBudget, cleanPicks, type BudgetPiece } from "./rules";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 // Proposes room schemes: what the room needs, three directions drawn from the inspiration, then for each
 // direction a real catalogue product for every piece, kept within the room budget. Every query is scoped
@@ -151,7 +152,7 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
           withCandidates.map(({ n, candidates: list }) => ({
             name: n.name,
             quantity: n.quantity,
-            candidates: list.map((c) => ({ name: c.name, supplier: c.supplierName, look: c.lookDescription ?? "", sizeText: sizeText(c), price: formatMoney(c.figures.sellCents) })),
+            candidates: list.map((c) => ({ name: c.name, supplier: c.supplierName, look: c.lookDescription ?? "", sizeText: sizeText(c), price: formatSupplierPrice(c.figures.sellCents) })),
           })),
         )
       : [];

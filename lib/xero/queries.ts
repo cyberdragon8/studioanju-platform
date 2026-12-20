@@ -8,17 +8,24 @@ import type { ScheduleItem } from "./drafts";
 // Every query takes the studio id and filters on it.
 
 // The selected products on a project at the client's price, ready to be invoiced. Never includes trade cost.
-export async function invoiceableItems(studioId: string, projectId: string): Promise<{ items: ScheduleItem[]; sellCents: number; costCents: number; sellExGstCents: number; marginExGstCents: number }> {
+// unpriced lists the selected items with no client price, because their supplier price is Price on Application.
+// They cannot go on an invoice until a client price is typed on the item.
+export async function invoiceableItems(studioId: string, projectId: string): Promise<{ items: ScheduleItem[]; unpriced: string[]; sellCents: number; costCents: number; sellExGstCents: number; marginExGstCents: number }> {
   const schedule = await loadSchedule(studioId, projectId);
   const items: ScheduleItem[] = [];
+  const unpriced: string[] = [];
   for (const room of schedule.rooms) {
     for (const slot of room.slots) {
       const chosen = slot.options.find((o) => o.selected);
-      if (!chosen || chosen.figures.sellCents == null) continue;
+      if (!chosen) continue;
+      if (chosen.figures.sellCents == null) {
+        unpriced.push(`${room.name}: ${slot.name}`);
+        continue;
+      }
       items.push({ slotId: slot.id, description: `${room.name}: ${slot.name}, ${chosen.variantName === "Standard" ? chosen.productName : `${chosen.productName}, ${chosen.variantName}`}`.slice(0, 500), quantity: slot.quantity, unitCents: chosen.figures.sellCents });
     }
   }
-  return { items, sellCents: schedule.totals.sellCents, costCents: schedule.totals.costCents, sellExGstCents: schedule.totals.sellExGstCents, marginExGstCents: schedule.totals.marginExGstCents };
+  return { items, unpriced, sellCents: schedule.totals.sellCents, costCents: schedule.totals.costCents, sellExGstCents: schedule.totals.sellExGstCents, marginExGstCents: schedule.totals.marginExGstCents };
 }
 
 export async function projectMoney(studioId: string, projectId: string) {

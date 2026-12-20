@@ -17,6 +17,7 @@ import { loadProjectForOrders } from "@/lib/orders/load";
 import { listRequestLines, listRequests, listSuppliersById, selectedBySupplier } from "@/lib/orders/queries";
 import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
+import { poaNote, POA_LABEL } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -125,6 +126,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {group.lines.length === 1 ? "1 item" : `${group.lines.length} items`}, about {formatMoney(orderTotal(group.lines))} at trade
+                      {group.lines.some((l) => l.unitCostCents == null) ? `. ${poaNote(group.lines.filter((l) => l.unitCostCents == null).length)}. Ask the supplier with a stock check below.` : ""}
                     </p>
                   </div>
                   <div className="overflow-x-auto border-t border-border/70 [&_th]:static!">
@@ -149,7 +151,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
                             </td>
                             <td className="text-muted-foreground">{line.sku ?? ""}</td>
                             <td className="text-right">{line.quantity}</td>
-                            <td className="text-right">{line.unitCostCents == null ? "Not known" : formatMoney(line.unitCostCents)}</td>
+                            <td className="text-right">{line.unitCostCents == null ? POA_LABEL : formatMoney(line.unitCostCents)}</td>
                             <td className="text-right">{line.unitCostCents == null ? "" : formatMoney(line.unitCostCents * line.quantity)}</td>
                           </tr>
                         ))}

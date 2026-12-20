@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { acceptRefresh, checkSupplierPage } from "@/app/(app)/catalogue/add-from-link/actions";
 import { FormError } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
-import { formatMoney } from "@/lib/pricing/money";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 type Result = Extract<Awaited<ReturnType<typeof checkSupplierPage>>, { ok: true }>;
 type Row = { key: string; label: string; before: React.ReactNode; after: React.ReactNode };
@@ -52,7 +52,7 @@ export function RefreshFromSupplier({ productId }: { productId: string }) {
             ]
           : []),
         ...diff.variants.flatMap((v) => [
-          ...(v.price ? [{ key: `price:${v.variantId}`, label: diff.variants.length > 1 || v.label !== "Standard" ? `Retail Price, ${v.label}` : "Retail Price", before: formatMoney(v.price.before), after: formatMoney(v.price.after) }] : []),
+          ...(v.price ? [{ key: `price:${v.variantId}`, label: diff.variants.length > 1 || v.label !== "Standard" ? `Retail Price, ${v.label}` : "Retail Price", before: formatSupplierPrice(v.price.before), after: formatSupplierPrice(v.price.after) }] : []),
           ...(v.availability ? [{ key: `stock:${v.variantId}`, label: diff.variants.length > 1 || v.label !== "Standard" ? `Availability, ${v.label}` : "Availability", before: stock(v.availability.before), after: stock(v.availability.after) }] : []),
         ]),
       ]

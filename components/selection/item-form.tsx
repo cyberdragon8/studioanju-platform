@@ -10,7 +10,6 @@ import { applyServerErrors, FormError, genericFailure, SelectField, TextField } 
 import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatMoney } from "@/lib/pricing/money";
 import { isDuplicateCode, nextCode, normaliseCode } from "@/lib/selection/codes";
 import { fieldInputValue, fieldsForCategory, parseFieldValue, type FieldDef } from "@/lib/selection/custom-fields";
 import { categoryLabels, codePrefix, itemCategories, scheduleTypeLabels, scheduleTypes } from "@/lib/selection/schedule-types";
@@ -19,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { customFormKey, slotSchema, type SlotInput } from "@/lib/validation/selection";
 import { quietLink } from "./bits";
 import { useSchedule } from "./schedule-context";
+import { formatSupplierPrice } from "@/lib/pricing/poa";
 
 const typeOptions = scheduleTypes.map((t) => ({ value: t, label: scheduleTypeLabels[t] }));
 const categoryOptions = itemCategories.map((c) => ({ value: c, label: categoryLabels[c] }));
@@ -207,7 +207,7 @@ export function CatalogueSearch({ projectId, label, actionLabel, actionName, onP
                   {r.detail ? <span className="text-muted-foreground">, {r.detail}</span> : null}
                 </span>
                 <span className="flex items-baseline gap-4">
-                  <span>{formatMoney(r.retailCents)}</span>
+                  <span>{formatSupplierPrice(r.retailCents)}</span>
                   <button
                     type="button"
                     className={quietLink}

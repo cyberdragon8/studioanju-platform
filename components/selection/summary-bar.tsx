@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { budgetUse } from "@/components/projects/budget-bar";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
+import { poaNote } from "@/lib/pricing/poa";
 import { itemLines, itemStatus, spentAgainstBudget, sumsMarginBps, type ScheduleView, type Sums } from "@/lib/selection/view-model";
 import { cn } from "@/lib/utils";
 
@@ -70,8 +71,8 @@ export function SummaryBar({ view, sums, canSeeCosts }: { view: ScheduleView; su
               </span>
             ) : null
           }
-          sub={view.budgetCents == null ? `Client prices ${basis}` : `${use.share ?? 0}% of ${formatMoney(view.budgetCents)} ${basis}${view.gstInclusive ? "" : `, ${formatMoney(sums.sellCents)} with GST`}`}
-          subTone={over ? "warn" : undefined}
+          sub={poaNote(sums.unpriced) ?? (view.budgetCents == null ? `Client prices ${basis}` : `${use.share ?? 0}% of ${formatMoney(view.budgetCents)} ${basis}${view.gstInclusive ? "" : `, ${formatMoney(sums.sellCents)} with GST`}`)}
+          subTone={over ? "warn" : sums.unpriced ? "attention" : undefined}
         />
         {canSeeCosts ? (
           <Tile

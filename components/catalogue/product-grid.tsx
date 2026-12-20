@@ -95,7 +95,7 @@ export function ProductGrid({ cards, canAddToRoom, forPiece = null, forSlot = nu
                     <span className="text-xs text-muted-foreground">retail</span>
                   </span>
                 ) : (
-                  <span className="block text-sm text-muted-foreground">No price yet</span>
+                  <span className="block text-sm text-muted-foreground">Price on Application</span>
                 )}
                 {p.cost || p.margin ? (
                   <span className="mt-1 block text-[13px] leading-5 text-muted-foreground">

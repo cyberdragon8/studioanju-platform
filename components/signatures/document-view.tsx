@@ -1,6 +1,7 @@
 import { AgreementView, type SignedMarks } from "@/components/proposals/agreement-view";
 import { formatMoney } from "@/lib/pricing/money";
 import { describeDevice, formatSignedAt, groupedHash, maskIp, type SignedDocument } from "@/lib/signatures/document";
+import { POA_LABEL } from "@/lib/pricing/poa";
 
 // Paragraphs, with lines that start with a dash shown as a list, the same way the proposal PDF reads them.
 function Body({ text }: { text: string }) {
@@ -73,10 +74,10 @@ export function DocumentView({ document, signed }: { document: SignedDocument; s
                   <span className="font-medium">{item.name}</span>
                   <span className="block text-sm text-muted-foreground">
                     {item.product}
-                    {item.quantity > 1 ? `, ${item.quantity} at ${item.priceCents == null ? "a price to be confirmed" : formatMoney(item.priceCents)} each` : ""}
+                    {item.quantity > 1 ? (item.priceCents == null ? `, quantity ${item.quantity}` : `, ${item.quantity} at ${formatMoney(item.priceCents)} each`) : ""}
                   </span>
                 </span>
-                <span className="font-medium">{item.totalCents == null ? "To be confirmed" : formatMoney(item.totalCents)}</span>
+                <span className="font-medium">{item.totalCents == null ? POA_LABEL : formatMoney(item.totalCents)}</span>
               </li>
             ))}
           </ul>

@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/pricing/money";
 import { findTemplate, recordTitle } from "@/lib/metadata/records";
+import { isPriceOnApplication, POA_LABEL } from "@/lib/pricing/poa";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -76,7 +77,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ templ
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     {flag ? <Pill tone="warn">{flag}</Pill> : null}
-                    {item.retailCents != null ? <span>{formatMoney(item.retailCents)} each</span> : null}
+                    <span>{isPriceOnApplication(item.retailCents) ? POA_LABEL : `${formatMoney(item.retailCents)} each`}</span>
                   </div>
                 </PanelRow>
               );
