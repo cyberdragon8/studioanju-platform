@@ -29,6 +29,7 @@ export const exemptRoutes: Record<string, string> = {
   "/catalogue/[productId]": "Detail page, covered by its help article",
   "/catalogue/new": "Simple form, covered by its help article",
   "/catalogue/import": "Price lists, covered by its help article",
+  "/catalogue/clipper/connect": "Opened by the Web Clipper's Connect button, closes by itself",
   "/catalogue/alerts": "Covered by its help article",
   "/catalogue/favourites": "Covered by its help article",
   "/catalogue/similar": "Covered by its help article",

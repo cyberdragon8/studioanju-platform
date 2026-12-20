@@ -395,6 +395,6 @@ describe("the browser extension", () => {
   });
 
   it("has no em or en dashes in what people read", () => {
-    for (const file of ["extension/popup.js", "extension/popup.html", "extension/background.js", "extension/manifest.json", "components/clipper/add-from-link.tsx", "components/clipper/refresh-from-supplier.tsx", "components/clipper/token-manager.tsx", "components/clipper/product-source.tsx", "lib/clipper/fetch-page.ts"]) expect(/[–—]/.test(readFileSync(file, "utf8")), file).toBe(false);
+    for (const file of ["extension/popup.js", "extension/popup.html", "extension/background.js", "extension/manifest.json", "components/clipper/add-from-link.tsx", "components/clipper/refresh-from-supplier.tsx", "components/clipper/connections.tsx", "components/clipper/setup-steps.tsx", "components/clipper/connect-browser.tsx", "lib/clipper/connect.ts", "components/clipper/product-source.tsx", "lib/clipper/fetch-page.ts"]) expect(/[–—]/.test(readFileSync(file, "utf8")), file).toBe(false);
   });
 });

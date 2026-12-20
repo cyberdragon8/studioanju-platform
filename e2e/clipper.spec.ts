@@ -182,20 +182,24 @@ test("clipper: add from a link, refresh from the supplier page, and clip with a 
   await settled(page);
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Web Clipper");
   await expect(page.getByRole("navigation", { name: "Catalogue views" }).getByRole("link", { name: "Web Clipper" }).filter(shown)).toHaveAttribute("aria-current", "page");
-  await expect(link(page, "Download the Web Clipper")).toHaveAttribute("href", "/downloads/studio-anju-web-clipper.zip");
+  await expect(link(page, "Download")).toHaveAttribute("href", "/downloads/studio-anju-web-clipper.zip");
   expect((await request.get(`${baseURL}/downloads/studio-anju-web-clipper.zip`)).status()).toBe(200);
-  await expect(text(page, "You have no tokens yet.")).toBeVisible();
-  await form(page, "Create a token").getByRole("button", { name: "Create Token" }).click();
-  await expect(text(page, "Give the token a name, such as Work Laptop")).toBeVisible();
-  await form(page, "Create a token").getByLabel("Token Name").fill("E2E Laptop");
-  await form(page, "Create a token").getByRole("button", { name: "Create Token" }).click();
+  await expect(link(page, "Connect")).toHaveAttribute("href", "/catalogue/clipper/connect");
+  await expect(text(page, "No browsers connected yet.")).toBeVisible();
+  // One click Connect needs the extension, so the paste fallback is used here. The name starts as this browser's.
+  await page.getByText("Connect by Pasting a Key").filter(shown).click();
+  await form(page, "Make a key").getByLabel("Connection Name").fill("");
+  await form(page, "Make a key").getByRole("button", { name: "Make a Key" }).click();
+  await expect(text(page, "Give the connection a name, such as Work Laptop")).toBeVisible();
+  await form(page, "Make a key").getByLabel("Connection Name").fill("E2E Laptop");
+  await form(page, "Make a key").getByRole("button", { name: "Make a Key" }).click();
   const token = (await page.getByTestId("new-clipper-token").filter(shown).textContent())!.trim();
   expect(token).toMatch(/^sac_[A-Za-z0-9_-]{43}$/);
-  const tokens = page.getByRole("list", { name: "Your tokens" }).filter(shown);
+  const tokens = page.getByRole("list", { name: "Your connections" }).filter(shown);
   await expect(tokens).toContainText("E2E Laptop");
-  await expect(tokens).toContainText("Not used yet.");
+  await expect(tokens).toContainText("Not used yet");
   // The token is shown once.
-  await button(page, "I Have Saved It").click();
+  await button(page, "Done").click();
   await expect(page.getByTestId("new-clipper-token")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(token);
 
@@ -257,11 +261,11 @@ test("clipper: add from a link, refresh from the supplier page, and clip with a 
   // The token shows as used, and stops working the moment it is revoked. The clip is listed under Recent Clips.
   await page.goto("/catalogue/clipper");
   await settled(page);
-  await expect(page.getByRole("list", { name: "Your tokens" }).filter(shown)).toContainText("Last used");
-  await button(page, "Revoke the token E2E Laptop").click();
-  await button(page, "Confirm Revoke").click();
-  await expect(text(page, "Token revoked")).toBeVisible();
-  await expect(text(page, "You have no tokens yet.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Your connections" }).filter(shown)).toContainText("Last used");
+  await button(page, "Disconnect E2E Laptop").click();
+  await button(page, "Confirm Disconnect").click();
+  await expect(text(page, "Disconnected")).toBeVisible();
+  await expect(text(page, "No browsers connected yet.")).toBeVisible();
   expect((await request.get(session, { headers: auth })).status()).toBe(401);
   expect((await request.post(`${baseURL}/api/clipper/clip`, { headers: auth, data: { destination: "catalogue", product } })).status()).toBe(401);
 

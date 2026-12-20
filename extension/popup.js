@@ -35,47 +35,69 @@ function field(label, control, { hint, name } = {}) {
 
 // ----- Connect -----
 
+// Connect opens Studio Anju's Connect page in a new tab. That page makes a connection for this browser and
+// hands it straight back to the extension (background.js), so nothing is copied. Pasting a key by hand stays
+// as a fallback, for a copy of the extension the page cannot reach.
 function connectView(message, previous = {}) {
   const address = el("input", { type: "url", value: previous.baseUrl ?? DEFAULT_ADDRESS, autocomplete: "off", spellcheck: false });
-  const token = el("input", { type: "password", value: "", autocomplete: "off", spellcheck: false, placeholder: "sac_" });
+  const key = el("input", { type: "password", value: "", autocomplete: "off", spellcheck: false, placeholder: "sac_" });
   const error = el("p", { class: "alert", hidden: !message, role: "alert" }, message ?? "");
-  const button = el("button", { class: "button", type: "submit" }, "Connect");
+  const fail = (text) => {
+    error.textContent = text;
+    error.hidden = false;
+  };
 
+  const connect = el(
+    "button",
+    {
+      class: "button wide",
+      type: "button",
+      onclick: async () => {
+        const baseUrl = normaliseBaseUrl(address.value);
+        if (!baseUrl) return fail("Enter your Studio Anju address, starting with https://");
+        await chrome.tabs.create({ url: `${baseUrl}/catalogue/clipper/connect?extension=${chrome.runtime.id}` });
+        window.close();
+      },
+    },
+    "Connect",
+  );
+
+  const pasteButton = el("button", { class: "button outline", type: "submit" }, "Connect");
   const form = el(
     "form",
     {
       class: "card",
-      "aria-label": "Connect to Studio Anju",
+      "aria-label": "Connect by pasting a key",
       onsubmit: async (event) => {
         event.preventDefault();
         const baseUrl = normaliseBaseUrl(address.value);
-        const fail = (text) => {
-          error.textContent = text;
-          error.hidden = false;
-        };
         if (!baseUrl) return fail("Enter your Studio Anju address, starting with https://");
-        if (!/^sac_[A-Za-z0-9_-]{43}$/.test(token.value.trim())) return fail("That does not look like a Web Clipper token. Copy it again from Catalogue, Web Clipper.");
-        button.disabled = true;
-        button.textContent = "Connecting";
+        if (!/^sac_[A-Za-z0-9_-]{43}$/.test(key.value.trim())) return fail("That does not look like a connection key. Copy it again from Catalogue, Web Clipper.");
+        pasteButton.disabled = true;
+        pasteButton.textContent = "Connecting";
         try {
-          const settings = { baseUrl, token: token.value.trim() };
+          const settings = { baseUrl, token: key.value.trim() };
           await api(settings, "/api/clipper/session");
           await saveSettings(settings);
           start();
         } catch (problem) {
-          button.disabled = false;
-          button.textContent = "Connect";
+          pasteButton.disabled = false;
+          pasteButton.textContent = "Connect";
           fail(problem instanceof ApiError ? problem.message : "That did not work. Try again.");
         }
       },
     },
-    field("Studio Anju Address", address),
-    field("Web Clipper Token", token, { hint: "Create one in Studio Anju under Catalogue, Web Clipper. It is shown once." }),
-    error,
-    el("div", { class: "actions" }, button),
+    field("Connection Key", key, { hint: "Make one in Studio Anju under Catalogue, Web Clipper, Connect by Pasting a Key." }),
+    el("div", { class: "actions" }, pasteButton),
   );
 
-  show(el("h1", {}, "Connect to Your Studio"), el("p", { class: "quiet" }, "The Web Clipper signs in with a personal token. The token can only clip products and property listings, and you can revoke it at any time."), form);
+  show(
+    el("h1", {}, "Connect to Studio Anju"),
+    el("p", { class: "quiet" }, "Connect once and the Web Clipper saves to your account. It never sees your password."),
+    error,
+    el("div", { class: "actions" }, connect),
+    el("details", { class: "more" }, el("summary", {}, "Connect by Pasting a Key"), el("div", { class: "more-body" }, field("Studio Anju Address", address), form)),
+  );
 }
 
 // ----- Reading the page -----
@@ -95,6 +117,9 @@ async function readPage(func = collectPage) {
 function messageView(title, text, ...actions) {
   show(el("h1", {}, title), el("p", { class: "quiet" }, text), actions.length ? el("div", { class: "actions" }, actions) : null);
 }
+
+// "Connected as Mark", with the studio's name on hover.
+const connectedAs = (session) => el("p", { class: "quiet", title: `${session.user.name}, ${session.studio.name}` }, `Connected as ${session.user.name.split(/\s+/)[0]}`);
 
 const disconnectLink = () =>
   el(
@@ -430,7 +455,7 @@ function formView(state) {
     session.existing ? el("p", { class: "notice" }, `This page is already in your catalogue as ${session.existing.name}. Sending will not change it, but it can still be added to a project item.`) : null,
     selectionCard,
     form,
-    el("div", { class: "foot" }, el("p", { class: "quiet" }, `${session.user.name}, ${session.studio.name}`), el("div", { class: "actions" }, reread, disconnectLink())),
+    el("div", { class: "foot" }, connectedAs(session), el("div", { class: "actions" }, reread, disconnectLink())),
   );
 }
 
@@ -597,7 +622,7 @@ function listingView(settings, session, listing) {
     listing.address ? el("p", { class: "notice" }, listing.address, listingFactsLine(listing) ? el("br") : null, listingFactsLine(listing)) : null,
     el("p", { class: "quiet" }, `Found ${listing.photos.length === 1 ? "1 photo" : `${listing.photos.length} photos`} and ${listing.floorPlans.length === 1 ? "1 floor plan" : `${listing.floorPlans.length} floor plans`} on this listing. They go to the project's Site Photos, where you check each room.`),
     form,
-    el("div", { class: "foot" }, el("p", { class: "quiet" }, `${session.user.name}, ${session.studio.name}`), el("div", { class: "actions" }, disconnectLink())),
+    el("div", { class: "foot" }, connectedAs(session), el("div", { class: "actions" }, disconnectLink())),
   );
 }
 

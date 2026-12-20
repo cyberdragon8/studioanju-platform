@@ -412,3 +412,23 @@ a:focus-visible {
 [hidden] {
   display: none !important;
 }
+
+.button.wide {
+  width: 100%;
+}
+
+.more summary {
+  cursor: pointer;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.more summary:hover {
+  color: var(--foreground);
+}
+
+.more-body {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
