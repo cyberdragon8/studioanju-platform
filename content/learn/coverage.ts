@@ -49,7 +49,6 @@ export const exemptRoutes: Record<string, string> = {
   "/settings": "Settings hub, each setting has its own page and help article",
   "/leads/[leadId]/proposal": "Proposal workspace for a lead, covered by the Proposals steps and its help article",
   "/projects/[projectId]/approvals": "New project page, lesson step to follow with the next capture",
-  "/projects/[projectId]/brief": "New project page, lesson step to follow with the next capture",
   "/projects/[projectId]/budget": "New project page, lesson step to follow with the next capture",
   "/projects/[projectId]/portal": "New project page, lesson step to follow with the next capture",
   "/projects/[projectId]/schemes": "New project page, covered by the room scheme steps",
