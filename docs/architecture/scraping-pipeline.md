@@ -240,6 +240,7 @@ Every way a product enters or changes ends in one pipeline: `ingestProducts` in 
 |---|---|---|---|
 | Stored search figures | `search_text` is null (always redone for products changed by hand) | 500 | `refreshProductRollups` |
 | Stored pictures | an `image_url` with no stored copy, never tried or tried over 7 days ago | 40 | `copyImagesWhere` |
+| Small picture copies | a stored picture (main or gallery) with no WebP copies, never tried or tried over 7 days ago. Not counted in "Preparing N products" | 30 | `makeVariantsWhere` |
 | Text vectors | `embedding` is null | 100 | `embedProductBatch` |
 | Looks | `looked_at` or `look_embedding` is null, once the picture has been tried | 40 | `describeLookBatch` |
 | Finish | always | | drops the cached Type list, reindexes the supplier's knowledge passage |
@@ -255,7 +256,13 @@ Only a complete, clean run is trusted to say a product has gone. `markDiscontinu
 
 ### Picture Copies
 
-Each picture is fetched with `safeFetch` (8 MB limit), checked by its content with `sniffImage`, and stored at `studios/{studioId}/products/{productId}.{ext}` in the private store. Pictures on a big shared image network (such as `cdn.shopify.com`, see `lib/catalogue/picture-pace.ts`) are copied eight at a time. Pictures on a supplier's own site are copied one at a time, about a second apart, and if that site answers 403, 429 or 503 the rest of its pictures in the batch are not asked for and wait a week. A picture that cannot be fetched is marked as checked and tried again after seven days. Stored pictures are served through `/api/products/[productId]/image`.
+Each picture is fetched with `safeFetch` (8 MB limit), checked by its content with `sniffImage`, and stored at `studios/{studioId}/products/{productId}.{ext}` in the private store. Pictures on a big shared image network (such as `cdn.shopify.com`, see `lib/catalogue/picture-pace.ts`) are copied eight at a time. Pictures on a supplier's own site are copied one at a time, about a second apart, and if that site answers 403, 429 or 503 the rest of its pictures in the batch are not asked for and wait a week. A picture that cannot be fetched is marked as checked and tried again after seven days. Stored originals are served through `/api/products/[productId]/image`.
+
+### Small Picture Copies and Signed Links
+
+Every stored picture (main and gallery) also gets two WebP copies made with sharp when it is copied: `thumb` (400 px wide, q72) for grids, search suggestions and Quick View, and `medium` (1200 px wide, q78) for the product page, presentations and PDFs (turned into JPG on white for PDFs). Its upright size, a 16 px blurred preview and its main colour are stored on the row (`lib/catalogue/picture-variants.ts`, `picture-store.ts`). Copies are named after a SHA-256 of the original's bytes, `studios/{studioId}/pictures/{key}-{thumb|medium}-v1.webp`, so they never change. Pictures stored before, or whose copies failed, are caught by the Small picture copies stage above.
+
+Pages show copies through `/api/pictures/{studioId}/{name}?e=&s=`: an HMAC-SHA256 over the stored path and an expiry, keyed from `PICTURE_LINK_SECRET` or else `BETTER_AUTH_SECRET` (`lib/catalogue/picture-links.ts`). Links are only made by pages the studio's own team can open. The expiry is rounded up to whole weeks (good for 7 to 14 days), so the same picture has the same link all week. A valid link is answered with `public, max-age=<seconds left>, immutable` and the same `CDN-Cache-Control`, with no session or database read, so repeat views come from the browser or Vercel's CDN. A bad or expired link gets a 404 with `no-store`. A picture without copies falls back to the original route (`lib/catalogue/picture-src.ts`). `pnpm pictures:measure` measures the saving on a read-only sample.
 
 ### Looks
 

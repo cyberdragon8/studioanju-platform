@@ -15,6 +15,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "clipper:build": "node scripts/build-clipper.mjs",
     "help:times": "tsx scripts/help-reading-times.ts",
+    "pictures:measure": "tsx scripts/picture-sizes.ts",
     "learn:check": "tsx scripts/learn-check.ts",
     "learn:capture": "tsx scripts/learn-capture.ts",
     "learn:seed": "tsx scripts/learn-demo-seed.ts",
