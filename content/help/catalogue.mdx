@@ -18,13 +18,28 @@ After a product is added, AI looks at its photo and notes what it is, its colour
 A slim bar at the top of the Catalogue shows how the last supplier update went. Suppliers update each Sunday night, between 10 pm and 5 am.
 
 <ScreenMap label="What the update banner shows" items={[
-  { name: "Green", text: "Every supplier updated. It says when, and counts the new products, price changes and discontinued products.", icon: "circle-check" },
+  { name: "Green", text: "Every supplier updated. It says when, and counts new, changed and unchanged products, price changes and products that may be discontinued.", icon: "circle-check" },
   { name: "Clay", text: "At least one supplier failed. It names them. **Retry Failed** tries them again.", icon: "bell" },
   { name: "Grey", text: "An update is running. It says how many are done, such as Updating 12 of 44 suppliers, 3 running.", icon: "refresh-cw" },
-  { name: "See Details", text: "Lists each supplier's last run: how it went, when, new products, price changes, discontinued, pages read, and any problem in plain words. **Retry** tries one again.", icon: "list-checks" },
+  { name: "See Details", text: "Lists each supplier's last run, such as Domo: 12 new, 30 changed, 840 unchanged. It also shows price changes, pages read and any problem in plain words. **Retry** tries one again.", icon: "list-checks" },
 ]} />
 
 Studio admins also see **Update All Suppliers**. It updates every supplier in use now, three at a time, with the same gentle pace as the Sunday night update. **Stop** cancels the suppliers still waiting. Any running already will finish. As each supplier finishes, its new and changed products are made ready for search and look-alikes.
+
+### New and Changed, With a Full Check Each Month
+
+Each week, an update only reads what is new or has changed. It does not read every product again.
+
+<ScreenMap label="How each update reads a supplier" items={[
+  { name: "New and Changed", text: "The weekly update. It checks the supplier's product list, then reads only new products and ones that changed since last time.", icon: "refresh-cw" },
+  { name: "Unchanged", text: "Products that have not changed are skipped. They are not read again and their pictures are not copied again.", icon: "circle-check" },
+  { name: "Full Check", text: "On the first Sunday night of each month, every product is read again. This catches price changes a site does not flag.", icon: "calendar" },
+  { name: "Possibly Discontinued", text: "A product the supplier no longer lists is marked as possibly discontinued. It is never deleted.", icon: "bell" },
+]} />
+
+Some sites do not say when a page changed. For those, new products are read each week, and about a quarter of the rest are checked each week. That way every price is checked about once a month.
+
+The arrow beside **Update All Suppliers** offers two choices. **New and Changed** is the usual one and is quick. **Full Refresh** reads every product again. It is slower, so use it only when prices look out of date.
 
 The **Price and Stock Alerts** tab shows how many alerts are open. See [Price and Stock Alerts](/help/price-alerts).
 

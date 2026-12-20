@@ -6,6 +6,20 @@ export function parseSitemap(xml: string): { sitemaps: string[]; urls: string[] 
   return { sitemaps: [], urls: [...xml.matchAll(/<url>([\s\S]*?)<\/url>/gi)].flatMap((m) => locs(m[1]).slice(0, 1)) };
 }
 
+// Each page a sitemap lists with its lastmod, the date the site says the page last changed. Null when it gives none
+// or gives one that is not a date.
+export function parseSitemapEntries(xml: string): { url: string; lastmod: string | null }[] {
+  const out: { url: string; lastmod: string | null }[] = [];
+  for (const block of xml.matchAll(/<url>([\s\S]*?)<\/url>/gi)) {
+    const loc = /<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/i.exec(block[1]);
+    if (!loc) continue;
+    const raw = /<lastmod>\s*([^<]+?)\s*<\/lastmod>/i.exec(block[1])?.[1];
+    const time = raw ? Date.parse(raw) : NaN;
+    out.push({ url: loc[1].replace(/&amp;/g, "&"), lastmod: Number.isNaN(time) ? null : new Date(time).toISOString() });
+  }
+  return out;
+}
+
 export const looksLikeProductUrl = (url: string) => /\/(products?|p|item|shop)\/[^/?#]+\/?(\?.*)?$/i.test(new URL(url).pathname + new URL(url).search) && !/\.(jpg|jpeg|png|webp|gif|pdf)$/i.test(url);
 
 const ASSET = /\.(jpe?g|png|webp|gif|svg|pdf|zip|mp4|css|js|xml|gz)(\?.*)?$/i;

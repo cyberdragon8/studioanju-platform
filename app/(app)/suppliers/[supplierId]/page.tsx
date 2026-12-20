@@ -219,6 +219,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <p className="text-[13px] text-muted-foreground">
                   Latest import, {formatTimestamp(latest.startedAt)} at {timeFormat.format(latest.startedAt)}
+                  {latest.fullRefresh ? ", full refresh" : ", new and changed"}
                 </p>
                 <span title={runResult[latest.status].text}>
                   <RunStatusText status={latest.status} />
@@ -226,10 +227,13 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
                 {[
-                  ["Products Read", latest.productsSeen],
+                  ["Products Checked", latest.productsSeen],
                   ["New", latest.productsNew],
+                  ["Changed", latest.productsChanged],
+                  ["Unchanged, Skipped", latest.productsUnchanged],
                   ["Price Changes", latest.pricesChanged],
-                  ["Discontinued", latest.discontinued],
+                  ["Possibly Discontinued", latest.discontinued],
+                  ["Pages Read", latest.pagesFetched],
                   ...(latest.proxyRequests ? [["Proxy Requests", latest.proxyRequests] as const] : []),
                 ].map(([label, value]) => (
                   <div key={label} className="flex items-baseline justify-between gap-3">

@@ -1,11 +1,11 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { extractProductsFromPage } from "@/lib/ai/extract-products";
-import { markDiscontinued, upsertProducts } from "@/lib/catalogue/upsert";
+import { markDiscontinued, markStillListed, upsertProducts } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secret-box";
 import { raiseAlertsSafely } from "@/lib/sourcing/alerts-server";
-import { scrapeConfigs, scrapeRuns, supplierCredentials, suppliers, type ScrapeLogEntry } from "@/lib/db/schema";
+import { products as productsTable, scrapeConfigs, scrapeRuns, supplierCredentials, supplierPages, suppliers, type ScrapeLogEntry } from "@/lib/db/schema";
 import { FetchBlockedError, FetchStatusError } from "@/lib/net/safe-fetch";
 import { parseJsonLdProducts } from "./jsonld";
 import { parseShopifyProducts, SHOPIFY_PAGE_SIZE, shopifyFeedUrl } from "./shopify";
@@ -13,7 +13,8 @@ import { parseDimensions } from "./dimensions";
 import { fillMissingSizes } from "./sizes";
 import { stripHtml } from "./types";
 import { parseMetaProduct } from "./meta";
-import { chooseChildSitemaps, parseSitemap, productUrlsFromSitemap, sitemapCandidates, topLevelPages } from "./site";
+import { chooseChildSitemaps, parseSitemap, parseSitemapEntries, productUrlsFromSitemap, sitemapCandidates, topLevelPages } from "./site";
+import { choosePagesToRead, pageChoiceText, splitUnchanged, type KnownPage, type StoredProduct } from "./differential";
 import { LoginError, signInToPortal } from "./session";
 import { allowedByRobots, fetchSupplierPage, loadRobots } from "./supplier-fetch";
 
@@ -30,6 +31,9 @@ export type ScrapePlan = {
   startedAt: string;
   useProxy: boolean;
   maxProducts: number;
+  // A full refresh reads every product page and saves every feed product. Otherwise only new and changed ones are
+  // read and saved (lib/scraping/differential.ts).
+  full: boolean;
   // For a signed in trade portal: the session cookies, encrypted, and the site they belong to.
   // Prices read while signed in are trade prices.
   session: { cookieEncrypted: string; host: string } | null;
@@ -48,7 +52,9 @@ export class RobotsBlockedError extends PermanentScrapeError {}
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PAGE_BATCH = 10;
 
-async function record(runId: string, message: string, add: Partial<Record<"pagesFetched" | "productsSeen" | "productsNew" | "pricesChanged" | "proxyRequests", number>> = {}) {
+type RunFigure = "pagesFetched" | "productsSeen" | "productsNew" | "productsChanged" | "productsUnchanged" | "pricesChanged" | "proxyRequests";
+
+async function record(runId: string, message: string, add: Partial<Record<RunFigure, number>> = {}) {
   const entry: ScrapeLogEntry = { at: new Date().toISOString(), message };
   await db
     .update(scrapeRuns)
@@ -58,6 +64,8 @@ async function record(runId: string, message: string, add: Partial<Record<"pages
       pagesFetched: sql`${scrapeRuns.pagesFetched} + ${add.pagesFetched ?? 0}`,
       productsSeen: sql`${scrapeRuns.productsSeen} + ${add.productsSeen ?? 0}`,
       productsNew: sql`${scrapeRuns.productsNew} + ${add.productsNew ?? 0}`,
+      productsChanged: sql`${scrapeRuns.productsChanged} + ${add.productsChanged ?? 0}`,
+      productsUnchanged: sql`${scrapeRuns.productsUnchanged} + ${add.productsUnchanged ?? 0}`,
       pricesChanged: sql`${scrapeRuns.pricesChanged} + ${add.pricesChanged ?? 0}`,
       proxyRequests: sql`${scrapeRuns.proxyRequests} + ${add.proxyRequests ?? 0}`,
     })
@@ -108,13 +116,14 @@ export async function beginRun(runId: string): Promise<ScrapePlan | null> {
   }
 
   await db.update(scrapeRuns).set({ status: "running" }).where(eq(scrapeRuns.id, runId));
-  await record(runId, `Started. ${config.startUrls.length === 1 ? "1 start page" : `${config.startUrls.length} start pages`}${config.useProxy ? ", using the proxy" : ""}${session ? ", signed in to the trade portal" : ""}.`);
+  await record(runId, `Started. ${config.startUrls.length === 1 ? "1 start page" : `${config.startUrls.length} start pages`}${config.useProxy ? ", using the proxy" : ""}${session ? ", signed in to the trade portal" : ""}. ${run.fullRefresh ? "Full refresh: every product is read again." : "New and changed products only."}`);
   return {
     studioId: run.studioId,
     supplierId: run.supplierId,
     startedAt: run.startedAt.toISOString(),
     useProxy: config.useProxy,
     maxProducts: config.maxProducts,
+    full: run.fullRefresh,
     session,
     robots,
     tasks: config.startUrls.map((url): ScrapeTask => (config.tier === "html_ai" ? { type: "ai", url } : { type: "shopify", startUrl: url, page: 1 })),
@@ -133,8 +142,51 @@ async function save(runId: string, plan: ScrapePlan, found: Awaited<ReturnType<t
   // Signed in to a trade portal, the price on the page is what the studio pays, not the retail price.
   const products = plan.session ? found.map((p) => ({ ...p, variants: p.variants.map((v) => ({ ...v, tradeCents: v.retailCents, retailCents: null })) })) : found;
   const counts = await upsertProducts(plan.studioId, plan.supplierId, products, "scrape");
-  await record(runId, `Saved ${counts.seen} products (${counts.created} new, ${counts.pricesChanged} price changes).`, { productsSeen: counts.seen, productsNew: counts.created, pricesChanged: counts.pricesChanged });
+  const unchanged = counts.seen - counts.created - counts.changed;
+  await record(runId, `Saved ${counts.seen} products (${counts.created} new, ${counts.changed} changed, ${counts.pricesChanged} price changes).`, {
+    productsSeen: counts.seen,
+    productsNew: counts.created,
+    productsChanged: counts.changed,
+    productsUnchanged: unchanged,
+    pricesChanged: counts.pricesChanged,
+  });
   return counts.seen;
+}
+
+const chunks = <T>(list: T[], size = 500) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+
+// What we know about a sitemap's pages: when each was last read, and which have a product marked discontinued.
+async function knownPages(plan: ScrapePlan, urls: string[]) {
+  const known = new Map<string, KnownPage>();
+  const discontinued = new Set<string>();
+  for (const part of chunks(urls)) {
+    const [pages, gone] = await Promise.all([
+      db.select({ url: supplierPages.url, lastmod: supplierPages.lastmod, lastReadAt: supplierPages.lastReadAt }).from(supplierPages).where(and(eq(supplierPages.supplierId, plan.supplierId), inArray(supplierPages.url, part))),
+      db.select({ url: productsTable.url }).from(productsTable).where(and(eq(productsTable.supplierId, plan.supplierId), isNotNull(productsTable.discontinuedAt), inArray(productsTable.url, part))),
+    ]);
+    for (const page of pages) known.set(page.url, { lastmod: page.lastmod, lastReadAt: page.lastReadAt });
+    for (const row of gone) if (row.url) discontinued.add(row.url);
+  }
+  return { known, discontinued };
+}
+
+// Notes every page the sitemap lists now, with its lastmod. When each was last read is kept.
+async function notePagesListed(plan: ScrapePlan, listed: { url: string; lastmod: string | null }[]) {
+  const now = new Date();
+  for (const part of chunks(listed)) {
+    await db
+      .insert(supplierPages)
+      .values(part.map((p) => ({ studioId: plan.studioId, supplierId: plan.supplierId, url: p.url, lastmod: p.lastmod ? new Date(p.lastmod) : null, listedAt: now })))
+      .onConflictDoUpdate({ target: [supplierPages.supplierId, supplierPages.url], set: { lastmod: sql`excluded.lastmod`, listedAt: sql`excluded.listed_at` } });
+  }
+}
+
+// Stamps the pages that were read in full, so a later update reads them again only once they change.
+async function notePagesRead(plan: ScrapePlan, urls: string[]) {
+  const now = new Date();
+  for (const part of chunks(urls)) {
+    await db.update(supplierPages).set({ lastReadAt: now }).where(and(eq(supplierPages.supplierId, plan.supplierId), inArray(supplierPages.url, part)));
+  }
 }
 
 // remaining is how many more products this run may save before it reaches the supplier's cap.
@@ -175,14 +227,32 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
         }
         return { seen: 0, newTasks: [] };
       }
-      const seen = await save(runId, plan, products.slice(0, remaining));
+      // Products whose version has not moved since we saved them are skipped: nothing is written and no picture is fetched.
+      // They are only stamped as still listed, so they are not marked discontinued.
+      const capped = products.slice(0, remaining).map((p) => (plan.session && p.sourceVersion ? { ...p, sourceVersion: `trade:${p.sourceVersion}` } : p));
+      const stored = new Map<string, StoredProduct>();
+      if (!plan.full) {
+        const rows = await db
+          .select({ externalId: productsTable.externalId, sourceVersion: productsTable.sourceVersion, discontinuedAt: productsTable.discontinuedAt })
+          .from(productsTable)
+          .where(and(eq(productsTable.supplierId, plan.supplierId), inArray(productsTable.externalId, capped.map((p) => p.externalId))));
+        for (const row of rows) stored.set(row.externalId, { sourceVersion: row.sourceVersion, discontinuedAt: row.discontinuedAt });
+      }
+      const { save: toSave, unchanged } = splitUnchanged(capped, stored, plan.full);
+      let skipped = 0;
+      if (unchanged.length) {
+        skipped = await markStillListed(plan.studioId, plan.supplierId, { externalIds: unchanged.map((p) => p.externalId) });
+        await record(runId, `${skipped.toLocaleString("en-AU")} unchanged ${skipped === 1 ? "product" : "products"} skipped.`, { productsSeen: skipped, productsUnchanged: skipped });
+      }
+      const seen = (toSave.length ? await save(runId, plan, toSave) : 0) + skipped;
       // A full page means there may be more. The run's cap decides whether the next page is fetched.
       return { seen, newTasks: products.length >= SHOPIFY_PAGE_SIZE || products.length > remaining ? [{ ...task, page: task.page + 1 }] : [] };
     }
 
     if (task.type === "sitemap") {
       // Product sitemaps of large ranges run to tens of megabytes.
-      const map = parseSitemap((await get(runId, plan, task.url, "application/xml,text/xml,application/gzip", 48 * 1024 * 1024)).text);
+      const xml = (await get(runId, plan, task.url, "application/xml,text/xml,application/gzip", 48 * 1024 * 1024)).text;
+      const map = parseSitemap(xml);
       if (map.sitemaps.length && task.depth < 2) {
         return { seen: 0, newTasks: chooseChildSitemaps(map.sitemaps).map((url) => ({ type: "sitemap", url, depth: task.depth + 1 })) };
       }
@@ -193,16 +263,29 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
       const unsure = !urls.length;
       if (unsure) urls = topLevelPages(map.urls, origin).slice(0, plan.maxProducts);
       await record(runId, unsure && urls.length ? `Found ${urls.length} pages in the sitemap that may be products.` : `Found ${urls.length} product pages in the sitemap.`);
+      if (!urls.length) return { seen: 0, newTasks: [] };
+
+      // Only pages that are new, changed since we read them, or due for their monthly price check are read.
+      const lastmods = new Map(parseSitemapEntries(xml).map((e) => [e.url, e.lastmod]));
+      const listed = urls.map((url) => ({ url, lastmod: lastmods.get(url) ?? null }));
+      const { known, discontinued } = await knownPages(plan, urls);
+      const choice = choosePagesToRead(listed, known, { full: plan.full, now: new Date(), discontinued });
+      await notePagesListed(plan, listed);
+      const skipped = choice.skipped.length ? await markStillListed(plan.studioId, plan.supplierId, { urls: choice.skipped }) : 0;
+      await record(runId, pageChoiceText(choice, plan.full), { productsSeen: skipped, productsUnchanged: skipped });
+
       const batches: ScrapeTask[] = [];
-      for (let i = 0; i < urls.length; i += PAGE_BATCH) batches.push({ type: "pages", urls: urls.slice(i, i + PAGE_BATCH), ...(unsure ? { unsure } : {}) });
-      return { seen: 0, newTasks: batches };
+      for (let i = 0; i < choice.read.length; i += PAGE_BATCH) batches.push({ type: "pages", urls: choice.read.slice(i, i + PAGE_BATCH), ...(unsure ? { unsure } : {}) });
+      return { seen: skipped, newTasks: batches };
     }
 
     if (task.type === "pages") {
       const found = [];
+      const read: string[] = [];
       for (const url of task.urls) {
         try {
           const page = await get(runId, plan, url, "text/html");
+          read.push(url);
           const structured = parseJsonLdProducts(page.text, url);
           // The block that describes this page's own product is preferred over related products on the same page.
           const own = structured.find((p) => p.url && new URL(p.url).pathname === new URL(url).pathname) ?? structured[0];
@@ -218,7 +301,13 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
         }
         await wait(400);
       }
-      return { seen: found.length ? await save(runId, plan, found.slice(0, remaining)) : 0, newTasks: [] };
+      const kept = found.slice(0, remaining);
+      const seen = kept.length ? await save(runId, plan, kept) : 0;
+      // A page whose product was left out by the product limit is not stamped as read, so it is read next time.
+      const keptUrls = new Set(kept.map((p) => p.url));
+      const leftOut = new Set(found.slice(remaining).map((p) => p.url).filter((u) => u && !keptUrls.has(u)));
+      await notePagesRead(plan, read.filter((u) => !leftOut.has(u)));
+      return { seen, newTasks: [] };
     }
 
     const page = await get(runId, plan, task.url, "text/html");
@@ -274,9 +363,11 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
   ]
     .filter(Boolean)
     .join(" ");
-  await db
+  const [figures] = await db
     .update(scrapeRuns)
     .set({ status, discontinued, finishedAt: new Date(), error: summary || null })
-    .where(and(eq(scrapeRuns.id, runId)));
-  await record(runId, `Finished. ${discontinued} marked discontinued, ${sized} sizes found${alerts ? `, ${alerts === 1 ? "1 project alert" : `${alerts} project alerts`} raised` : ""}. Preparing products for search and look-alikes in the background.`);
+    .where(and(eq(scrapeRuns.id, runId)))
+    .returning({ productsNew: scrapeRuns.productsNew, productsChanged: scrapeRuns.productsChanged, productsUnchanged: scrapeRuns.productsUnchanged });
+  const counted = figures ? `${figures.productsNew} new, ${figures.productsChanged} changed, ${figures.productsUnchanged} unchanged, ` : "";
+  await record(runId, `Finished. ${counted}${discontinued} possibly discontinued, ${sized} sizes found${alerts ? `, ${alerts === 1 ? "1 project alert" : `${alerts} project alerts`} raised` : ""}. Preparing products for search and look-alikes in the background.`);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Info, RefreshCw, RotateCcw, Square, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, Info, RefreshCw, RotateCcw, Square, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -8,13 +8,15 @@ import { retrySupplierUpdate, stopSupplierUpdate, supplierUpdateStatus, updateAl
 import { Drawer } from "@/components/selection/drawer";
 import { RunStatusText } from "@/components/suppliers/status-text";
 import { Button } from "@/components/ui/button";
-import { whenText, type SupplierRoundRow } from "@/lib/scraping/rounds";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { runFigures, whenText, type SupplierRoundRow } from "@/lib/scraping/rounds";
 import type { UpdateStatus } from "@/lib/scraping/updates";
 import { cn } from "@/lib/utils";
 
 // The latest supplier update round: a slim banner at the top of the Catalogue, or a compact control in the Suppliers
 // header. Studio admins can start Update All Suppliers, stop it, and retry suppliers that failed. While a round is
-// going it checks every few seconds. See Details lists each supplier's last run in the round.
+// going it checks every few seconds. See Details lists each supplier's last run in the round. Update All reads only
+// new and changed products; the arrow beside it offers Full Refresh, which reads every product again.
 
 const POLL_MS = 5000;
 const n = (v: number) => v.toLocaleString("en-AU");
@@ -53,7 +55,11 @@ export function SupplierUpdates({ initial, canManage, variant }: { initial: Upda
       await refresh();
     });
 
-  const updateAll = () => act(updateAllSuppliers, (r) => `Updating ${plural(r.queued ?? 0, "supplier", "suppliers")}, three at a time`);
+  const updateAll = (mode: "changes" | "full") =>
+    act(
+      () => updateAllSuppliers(mode),
+      (r) => `${mode === "full" ? "Full refresh of" : "Updating"} ${plural(r.queued ?? 0, "supplier", "suppliers")}, three at a time`,
+    );
   const stop = () => act(stopSupplierUpdate, (r) => (r.removed ? `Stopped. ${plural(r.removed, "supplier", "suppliers")} will not start. Any running now will finish.` : "Stopped. The suppliers running now will finish."));
   const retry = (supplierId?: string) => act(() => retrySupplierUpdate(status.round!.key, supplierId), (r) => `Retrying ${plural(r.queued ?? 0, "supplier", "suppliers")}`);
 
@@ -80,10 +86,38 @@ export function SupplierUpdates({ initial, canManage, variant }: { initial: Upda
         </Button>
       ) : null}
       {canManage && !running ? (
-        <Button type="button" variant={variant === "compact" ? "outline" : "ghost"} size="sm" disabled={pending} onClick={updateAll} data-guide={variant === "banner" ? "catalogue.update-all" : "suppliers.update-all"}>
-          <RefreshCw aria-hidden />
-          Update All Suppliers
-        </Button>
+        <span className="inline-flex items-center">
+          <Button
+            type="button"
+            variant={variant === "compact" ? "outline" : "ghost"}
+            size="sm"
+            disabled={pending}
+            onClick={() => updateAll("changes")}
+            title="Reads new and changed products only"
+            className="rounded-r-none"
+            data-guide={variant === "banner" ? "catalogue.update-all" : "suppliers.update-all"}
+          >
+            <RefreshCw aria-hidden />
+            Update All Suppliers
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button type="button" variant={variant === "compact" ? "outline" : "ghost"} size="sm" disabled={pending} className="-ml-px rounded-l-none px-1.5" aria-label="Choose how to update" data-guide={variant === "banner" ? "catalogue.update-mode" : "suppliers.update-mode"} />}
+            >
+              <ChevronDown aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto min-w-64">
+              <DropdownMenuItem className="flex-col items-start gap-0.5 py-2" onClick={() => updateAll("changes")}>
+                <span className="font-medium">New and Changed</span>
+                <span className="text-[12.5px] text-muted-foreground">Reads only new and changed products. Quick.</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem className="flex-col items-start gap-0.5 py-2" onClick={() => updateAll("full")}>
+                <span className="font-medium">Full Refresh</span>
+                <span className="text-[12.5px] text-muted-foreground">Reads every product again. Slower.</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </span>
       ) : null}
     </>
   );
@@ -92,7 +126,7 @@ export function SupplierUpdates({ initial, canManage, variant }: { initial: Upda
     <Drawer
       open={open}
       onClose={() => setOpen(false)}
-      eyebrow={round.kind === "update_all" ? "Update All Suppliers" : "Sunday Night Update"}
+      eyebrow={`${round.kind === "update_all" ? "Update All Suppliers" : "Sunday Night Update"}, ${round.full ? "Full Refresh" : "New and Changed"}`}
       title="Supplier Updates"
       description={status.text}
       wide
@@ -138,7 +172,7 @@ export function SupplierUpdates({ initial, canManage, variant }: { initial: Upda
 function SupplierRow({ row, canRetry, pending, onRetry }: { row: SupplierRoundRow; canRetry: boolean; pending: boolean; onRetry: () => void }) {
   const finished = row.status !== "waiting" && row.status !== "queued" && row.status !== "running";
   const when = finished ? whenText(new Date(row.finishedAt ?? row.startedAt), new Date()) : row.status === "waiting" ? "waiting for a place" : `started ${whenText(new Date(row.startedAt), new Date())}`;
-  const figures = [plural(row.productsNew, "new", "new"), plural(row.pricesChanged, "price change", "price changes"), `${n(row.discontinued)} discontinued`, plural(row.pagesFetched, "page", "pages")].join(", ");
+  const figures = `${runFigures(row)}, ${plural(row.pagesFetched, "page", "pages")} read${row.fullRefresh ? ", full refresh" : ""}`;
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 py-3.5">
       <div className="min-w-0 flex-1">

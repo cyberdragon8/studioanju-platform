@@ -1,12 +1,13 @@
 import { and, asc, eq, lte, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { scrapeConfigs, suppliers } from "@/lib/db/schema";
-import { advanceSlot } from "@/lib/scraping/schedule";
-import { dispatchWaiting, expireWaiting, queueRuns } from "@/lib/scraping/updates";
+import { advanceSlot, wantsFullRead } from "@/lib/scraping/schedule";
+import { dispatchWaiting, expireWaiting, lastFullReads, queueRuns } from "@/lib/scraping/updates";
 
 // Runs every five minutes from Vercel Cron. Queues an import for each supplier whose time slot has arrived and moves
 // its next run on by whole days, so the slot never drifts. A supplier with a run already going or waiting is skipped
-// for this slot. Then starts waiting imports, from the schedule, Update All or Retry, while fewer than three run.
+// for this slot. Runs read only new and changed products, except on the first Sunday night of the month, when they read
+// everything again (wantsFullRead in lib/scraping/schedule.ts). Then starts waiting imports, from the schedule, Update All or Retry, while fewer than three run.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
@@ -21,12 +22,17 @@ export async function GET(request: Request) {
     .limit(200);
 
   let queued = 0;
+  let full = 0;
+  const lastFull = await lastFullReads(due.map((c) => c.supplierId));
   for (const config of due) {
     await db.update(scrapeConfigs).set({ nextRunAt: advanceSlot(config.schedule, config.nextRunAt, now) }).where(eq(scrapeConfigs.supplierId, config.supplierId));
     if (!config.startUrls.length) continue;
-    queued += await queueRuns(config.studioId, [config.supplierId], "schedule");
+    const fullRead = wantsFullRead(now, lastFull.get(config.supplierId) ?? null);
+    const added = await queueRuns(config.studioId, [config.supplierId], "schedule", { full: fullRead });
+    queued += added;
+    if (fullRead) full += added;
   }
   const expired = await expireWaiting();
   const started = await dispatchWaiting();
-  return Response.json({ due: due.length, queued, started, expired });
+  return Response.json({ due: due.length, queued, full, started, expired });
 }

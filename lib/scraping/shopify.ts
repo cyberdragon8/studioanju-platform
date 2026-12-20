@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { parseDimensions } from "./dimensions";
 import { parseMoney } from "@/lib/pricing/money";
 import { clip, stripHtml, type ScrapedProduct } from "./types";
@@ -15,7 +16,17 @@ export function shopifyFeedUrl(startUrl: string, page: number): string {
 }
 
 type ShopifyVariant = { id?: number | string; title?: string; sku?: string | null; price?: string | number | null; available?: boolean };
-type ShopifyProduct = { id?: number | string; handle?: string; title?: string; vendor?: string; product_type?: string; body_html?: string; images?: { src?: string }[]; variants?: ShopifyVariant[] };
+type ShopifyProduct = { id?: number | string; updated_at?: string; handle?: string; title?: string; vendor?: string; product_type?: string; body_html?: string; images?: { src?: string }[]; variants?: ShopifyVariant[] };
+
+/**
+ * A product's version: Shopify's updated_at plus a short fingerprint of each option's price, stock, code and name.
+ * Stock changes do not always move updated_at, so the fingerprint catches them. Null without an updated_at.
+ */
+export function shopifyVersion(p: ShopifyProduct): string | null {
+  if (!p.updated_at) return null;
+  const options = (p.variants ?? []).map((v) => [v.id, v.price, v.available !== false, v.sku ?? "", v.title ?? ""].join("|")).join("\n");
+  return `${p.updated_at}#${createHash("sha1").update(options).digest("hex").slice(0, 12)}`;
+}
 
 export function parseShopifyProducts(json: unknown, origin: string): ScrapedProduct[] {
   const list = (json as { products?: ShopifyProduct[] } | null)?.products;
@@ -44,6 +55,7 @@ export function parseShopifyProducts(json: unknown, origin: string): ScrapedProd
       url: `${origin}/products/${p.handle}`,
       imageUrl: clip(p.images?.[0]?.src, 1000),
       variants,
+      sourceVersion: shopifyVersion(p),
     });
   }
   return out;

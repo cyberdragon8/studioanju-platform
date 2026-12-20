@@ -33,14 +33,14 @@ async function busySuppliers(): Promise<Set<string>> {
  * Queues a run for each supplier that has nothing going or waiting already, with the trigger that names its
  * round. Returns how many were queued. The runs start as places come free (dispatchWaiting).
  */
-export async function queueRuns(studioId: string, supplierIds: string[], trigger: string): Promise<number> {
+export async function queueRuns(studioId: string, supplierIds: string[], trigger: string, options: { full?: boolean } = {}): Promise<number> {
   if (!supplierIds.length) return 0;
   const busy = await busySuppliers();
   const fresh = [...new Set(supplierIds)].filter((id) => !busy.has(id));
   if (!fresh.length) return 0;
   const inserted = await db
     .insert(scrapeRuns)
-    .values(fresh.map((supplierId) => ({ studioId, supplierId, trigger, error: WAITING_NOTE })))
+    .values(fresh.map((supplierId) => ({ studioId, supplierId, trigger, error: WAITING_NOTE, fullRefresh: options.full ?? false })))
     .returning({ id: scrapeRuns.id });
   return inserted.length;
 }
@@ -53,6 +53,17 @@ export async function importableSuppliers(studioId: string, only?: string[]): Pr
     .innerJoin(suppliers, eq(scrapeConfigs.supplierId, suppliers.id))
     .where(and(eq(scrapeConfigs.studioId, studioId), eq(suppliers.active, true), only ? inArray(suppliers.id, only.length ? only : ["00000000-0000-0000-0000-000000000000"]) : undefined));
   return rows.filter((r) => r.startUrls.length > 0).map((r) => r.id);
+}
+
+/** When each supplier last finished a full read, for the first Sunday rule (wantsFullRead). */
+export async function lastFullReads(supplierIds: string[]): Promise<Map<string, Date>> {
+  if (!supplierIds.length) return new Map();
+  const rows = await db
+    .select({ supplierId: scrapeRuns.supplierId, at: sql<string | null>`max(${scrapeRuns.startedAt})` })
+    .from(scrapeRuns)
+    .where(and(inArray(scrapeRuns.supplierId, supplierIds), eq(scrapeRuns.fullRefresh, true), inArray(scrapeRuns.status, ["succeeded", "partial"])))
+    .groupBy(scrapeRuns.supplierId);
+  return new Map(rows.filter((r) => r.at).map((r) => [r.supplierId, new Date(r.at!)]));
 }
 
 /** Closes runs that waited a whole day without a place, so they never block their supplier for good. */
@@ -143,6 +154,9 @@ async function recentRoundRuns(studioId: string): Promise<RoundRun[]> {
       startedAt: scrapeRuns.startedAt,
       finishedAt: scrapeRuns.finishedAt,
       productsNew: scrapeRuns.productsNew,
+      productsChanged: scrapeRuns.productsChanged,
+      productsUnchanged: scrapeRuns.productsUnchanged,
+      fullRefresh: scrapeRuns.fullRefresh,
       pricesChanged: scrapeRuns.pricesChanged,
       discontinued: scrapeRuns.discontinued,
       pagesFetched: scrapeRuns.pagesFetched,

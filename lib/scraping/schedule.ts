@@ -157,3 +157,26 @@ export function chooseRunsToStart<T extends { id: string; supplierId: string }>(
   }
   return chosen;
 }
+
+/** A page by page supplier that has not had a full read for this many days gets one at its next scheduled run. */
+export const FULL_CHECK_MAX_DAYS = 35;
+
+/**
+ * Whether a time falls on the first Sunday night of its month, Brisbane time. A night runs noon to noon, so the early
+ * hours of Monday belong to Sunday night.
+ */
+export function isFirstSundayNight(at: Date): boolean {
+  const night = new Date(at.getTime() + BRISBANE_OFFSET_MS - 12 * 60 * 60 * 1000);
+  return night.getUTCDay() === 0 && night.getUTCDate() <= 7;
+}
+
+/**
+ * Whether a scheduled run reads every product page again rather than only new and changed ones. On the first Sunday
+ * night of each month every supplier gets a full read, so a price change on a page that gives no change date is still
+ * caught. A supplier scheduled on another day gets one when its last full read is over five weeks old, or it has
+ * never had one.
+ */
+export function wantsFullRead(at: Date, lastFullAt: Date | null): boolean {
+  if (isFirstSundayNight(at)) return true;
+  return !lastFullAt || at.getTime() - lastFullAt.getTime() > FULL_CHECK_MAX_DAYS * DAY_MS;
+}

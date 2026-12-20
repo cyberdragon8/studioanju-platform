@@ -51,6 +51,8 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
         startedAt: scrapeRuns.startedAt,
         finishedAt: scrapeRuns.finishedAt,
         productsNew: scrapeRuns.productsNew,
+        productsChanged: scrapeRuns.productsChanged,
+        productsUnchanged: scrapeRuns.productsUnchanged,
         pricesChanged: scrapeRuns.pricesChanged,
         productsSeen: scrapeRuns.productsSeen,
         error: scrapeRuns.error,
