@@ -48,7 +48,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ templ
                 <PanelRow key={item.id} className="items-start">
                   <div className="flex min-w-0 items-center gap-4">
                     {item.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                      // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
                       <img src={item.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-14 shrink-0 rounded-lg bg-white object-contain ring-1 ring-foreground/[0.06]" />
                     ) : (
                       <span aria-hidden className="size-14 shrink-0 rounded-lg border border-dashed border-foreground/15 bg-background" />

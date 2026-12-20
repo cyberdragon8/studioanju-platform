@@ -180,8 +180,8 @@ Every request goes through `fetchSupplierPage` in `lib/scraping/supplier-fetch.t
 
 | Protection | Detail |
 |---|---|
-| Identity | The user agent names the crawler `StudioAnjuBot` |
-| Robots rules | `robotsAllows` in `lib/scraping/site.ts` follows the longest matching rule for `StudioAnjuBot`, or for `*` when there is no group of its own. A blocked page raises `RobotsBlockedError` |
+| Identity | The user agent is `Mozilla/5.0 (compatible; CatalogueReader/1.0)`, from `lib/net/user-agent.ts`. It is plainly a bot and does not name the studio or the platform. The same name is used for every site and every request (feeds, pages, logos, picture copies, trend feeds). It never poses as a browser and is never rotated |
+| Robots rules | `robotsAllows` in `lib/scraping/site.ts` follows the longest matching rule for `CatalogueReader` (or its earlier names `StudioAnjuBot` and `StudioAnju-FeedReader`, so a site that turned those away still does), or for `*` when there is no group of its own. A blocked page raises `RobotsBlockedError` |
 | Spacing | One second between tasks, 400 milliseconds between pages in a batch, 600 milliseconds between pages when filling sizes |
 | Public addresses only | `safeFetch` allows only http and https, refuses private, loopback, link local and internal addresses, and checks every redirect hop again |
 | Size and time caps | 12 MB per page by default, 30 second timeout. Robots files are capped at 512 KB |
@@ -256,7 +256,9 @@ Only a complete, clean run is trusted to say a product has gone. `markDiscontinu
 
 ### Picture Copies
 
-Each picture is fetched with `safeFetch` (8 MB limit), checked by its content with `sniffImage`, and stored at `studios/{studioId}/products/{productId}.{ext}` in the private store. Pictures on a big shared image network (such as `cdn.shopify.com`, see `lib/catalogue/picture-pace.ts`) are copied eight at a time. Pictures on a supplier's own site are copied one at a time, about a second apart, and if that site answers 403, 429 or 503 the rest of its pictures in the batch are not asked for and wait a week. A picture that cannot be fetched is marked as checked and tried again after seven days. Stored originals are served through `/api/products/[productId]/image`.
+Each picture is fetched with `safeFetch` (8 MB limit), checked by its content with `sniffImage`, and stored at `studios/{studioId}/products/{productId}.{ext}` in the private store. Pictures on a big shared image network (such as `cdn.shopify.com`, see `lib/catalogue/picture-pace.ts`) are copied eight at a time. Pictures on a supplier's own site are copied one at a time, about a second apart, and if that site answers 403, 429 or 503 the rest of its pictures in the batch are not asked for and wait a week. A picture that cannot be fetched is marked as checked and tried again after seven days. Stored originals are served through `/api/products/[productId]/image` (and `/api/present/[presentationId]/image?product=` for clients).
+
+The supplier's picture address is never shown in a browser. `productPicture` and `productImageSrc` (`lib/catalogue/picture-src.ts`, `picture-address.ts`) give the stored copy's address or null, and screens show a plain placeholder until the copy exists. The catalogue, the product page, schedules, presentations and the schedule and moodboard PDFs call `queuePictureCopies` (`lib/catalogue/picture-queue.ts`), which queues the pipeline for each supplier with pictures still to copy, after the response. PDFs, renders and the photo tour also use only stored copies. Pictures shown for review before saving (Add From a Link, Refresh From the Supplier Page, inspiration from a page, a finish's picture link) are fetched by the platform through `/api/image-preview`.
 
 ### Small Picture Copies and Signed Links
 

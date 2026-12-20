@@ -35,7 +35,7 @@ export function BoardsList({ projectId, boards }: { projectId: string; boards: B
         <li key={board.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3">
           <div className="min-w-0">
             <p className="text-sm font-medium">
-              <a href={board.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+              <a href={board.url} target="_blank" rel="noreferrer noopener" className="underline-offset-4 hover:underline">
                 {board.title}
               </a>
               <span className="font-normal text-muted-foreground">, {board.scope}</span>

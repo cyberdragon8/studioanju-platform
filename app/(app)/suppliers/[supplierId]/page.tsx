@@ -133,7 +133,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <StatusTag active={supplier.active} />
                 {domain ? (
-                  <a href={supplier.website!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground">
+                  <a href={supplier.website!} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 hover:text-foreground">
                     <Globe aria-hidden className="size-3.5" />
                     {domain}
                   </a>

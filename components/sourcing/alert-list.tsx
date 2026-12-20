@@ -33,7 +33,7 @@ function Substitutes({ alert, items, onSwap, busy }: { alert: AlertCard; items: 
         {items.map((item) => (
           <li key={item.id} className="flex flex-col rounded-xl bg-background/60 p-3 ring-1 ring-foreground/[0.08]">
             {item.image ? (
-              // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+              // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
               <img src={item.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full rounded-lg bg-white object-contain p-2" />
             ) : (
               <span className="flex aspect-square w-full items-center justify-center rounded-lg bg-muted text-xs text-muted-foreground">No image</span>
@@ -82,7 +82,7 @@ function AlertItem({ alert, showProject }: { alert: AlertCard; showProject: bool
     <li aria-label={`${alert.kindLabel}: ${alert.productName}`} className="grid gap-2.5 px-5 py-4">
       <div className="flex flex-wrap items-start gap-3">
         {alert.image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+          // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
           <img src={alert.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-12 shrink-0 rounded-lg bg-white object-contain ring-1 ring-foreground/10" />
         ) : (
           <span aria-hidden className="size-12 shrink-0 rounded-lg border border-dashed border-foreground/15 bg-background" />

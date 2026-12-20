@@ -99,7 +99,7 @@ export default async function SchemePage({ params }: { params: Promise<{ project
                       <>
                         <h3 className="font-heading text-[26px] leading-tight">
                           {piece.product.url ? (
-                            <a href={piece.product.url} target="_blank" rel="noopener noreferrer" className="hover:underline hover:underline-offset-4">
+                            <a href={piece.product.url} target="_blank" rel="noreferrer noopener" className="hover:underline hover:underline-offset-4">
                               {piece.product.name}
                             </a>
                           ) : (

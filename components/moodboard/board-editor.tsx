@@ -570,7 +570,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
                     <li key={p.id}>
                       <button type="button" disabled={full} onClick={() => addPicture("product", p.id)} className="flex min-h-11 w-full items-center gap-3 rounded-md p-1.5 text-left text-sm ring-1 ring-foreground/10 hover:ring-foreground/40 disabled:opacity-50">
                         <span className="size-12 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-foreground/10">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- product pictures come from our route or the supplier */}
+                          {/* eslint-disable-next-line @next/next/no-img-element -- product pictures come from our own route */}
                           {p.image ? <img src={p.image} alt="" loading="lazy" className="size-full object-contain" /> : null}
                         </span>
                         <span className="min-w-0">

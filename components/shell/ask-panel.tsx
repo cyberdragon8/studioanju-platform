@@ -189,7 +189,7 @@ function ProductCards({ products, onNavigate }: { products: ProductOut[]; onNavi
         <li key={p.id}>
           <Link href={p.href} onClick={onNavigate} className="flex min-h-16 items-center gap-3 rounded-md bg-background p-2 pr-3 ring-1 ring-border transition-colors hover:bg-muted/60">
             {p.image ? (
-              // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+              // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
               <img src={p.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-12 shrink-0 rounded-sm bg-white object-contain p-1 ring-1 ring-border" />
             ) : (
               <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-muted">

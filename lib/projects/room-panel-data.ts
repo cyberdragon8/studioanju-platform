@@ -40,7 +40,7 @@ export async function loadRoomPanels(studioId: string, projectId: string, rooms:
     rooms.map((room) => {
       const chosen = room.slots.flatMap((slot) => {
         const option = slot.options.find((o) => o.selected);
-        return option ? [{ id: slot.id, name: option.productName, priceCents: option.figures.sellCents, thumb: productImageSrc({ id: option.productId, imageUrl: option.imageUrl, imageBlobPathname: option.imageBlobPathname }) }] : [];
+        return option ? [{ id: slot.id, name: option.productName, priceCents: option.figures.sellCents, thumb: productImageSrc({ id: option.productId, imageBlobPathname: option.imageBlobPathname }) }] : [];
       });
       return [
         room.id,

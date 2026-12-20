@@ -39,7 +39,7 @@ export function RebalanceRoomButton({ roomId, roomName }: { roomId: string; room
 
 function Picture({ src }: { src: string | null }) {
   return src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+    // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
     <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full max-w-40 rounded-xl bg-muted object-cover" />
   ) : (
     <span className="flex aspect-square w-full max-w-40 items-center justify-center rounded-xl bg-muted text-xs text-muted-foreground">No image</span>

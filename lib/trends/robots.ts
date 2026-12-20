@@ -2,9 +2,14 @@
 // It follows the usual rules: the group for our own name if there is one, otherwise the group for every robot
 // (User-agent: *); the longest matching rule wins, and Allow wins a tie. * and $ work as wildcards.
 
-/** The name the collector gives itself in its User-Agent, and looks for in robots.txt. */
-export const FEED_AGENT = "StudioAnju-FeedReader";
-export const FEED_USER_AGENT = `${FEED_AGENT}/1.0 (+https://studioanju.com.au)`;
+import { BOT_NAME, BOT_USER_AGENT, EARLIER_BOT_NAMES } from "@/lib/net/user-agent";
+
+/**
+ * The name the collector gives itself in its User-Agent, and looks for in robots.txt: the platform's one plainly
+ * named reader (lib/net/user-agent.ts). Rules written for its earlier names still apply.
+ */
+export const FEED_AGENT = BOT_NAME;
+export const FEED_USER_AGENT = BOT_USER_AGENT;
 
 type Rule = { allow: boolean; path: string };
 type Group = { agents: string[]; rules: Rule[] };
@@ -55,8 +60,8 @@ function matches(pattern: string, path: string): boolean {
 export function robotsAllows(robotsTxt: string | null | undefined, path: string, agent = FEED_AGENT): boolean {
   if (!robotsTxt) return true;
   const groups = parseGroups(robotsTxt);
-  const name = agent.toLowerCase();
-  const own = groups.filter((g) => g.agents.some((a) => a !== "*" && name.includes(a)));
+  const names = [agent, ...(agent === FEED_AGENT ? EARLIER_BOT_NAMES : [])].map((n) => n.toLowerCase());
+  const own = groups.filter((g) => g.agents.some((a) => a !== "*" && names.some((n) => n.includes(a))));
   const chosen = own.length ? own : groups.filter((g) => g.agents.includes("*"));
   const rules = chosen.flatMap((g) => g.rules);
   let best: Rule | null = null;

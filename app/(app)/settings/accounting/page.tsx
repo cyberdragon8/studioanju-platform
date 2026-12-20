@@ -175,7 +175,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
                   <Needed>
                     <NeededStep title="Create a Xero App">
                       Sign in at{" "}
-                      <a href="https://developer.xero.com/app/manage" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                      <a href="https://developer.xero.com/app/manage" target="_blank" rel="noreferrer noopener" className="underline underline-offset-4">
                         developer.xero.com
                       </a>{" "}
                       with the Xero login you use for your books. Choose New App, then Web App. Any name works, such as {ctx.studio.name}.
@@ -295,7 +295,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
               <Needed>
                 <NeededStep title="A Stripe Account">
                   Open or sign in to a{" "}
-                  <a href="https://dashboard.stripe.com/register" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                  <a href="https://dashboard.stripe.com/register" target="_blank" rel="noreferrer noopener" className="underline underline-offset-4">
                     Stripe account
                   </a>{" "}
                   in the studio&apos;s name, with the bank account payouts go to. Stripe takes a fee on each payment.

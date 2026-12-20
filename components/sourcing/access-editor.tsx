@@ -133,7 +133,7 @@ function Photos({ projectId, uploadPrefix, point }: { projectId: string; uploadP
     <div className="mt-3 flex flex-wrap items-center gap-3">
       {point.photos.map((key, i) => (
         <span key={key} className="relative">
-          <a href={`/api/access-points/${point.id}/photo/${i}?v=${key}`} target="_blank" rel="noreferrer" className="block">
+          <a href={`/api/access-points/${point.id}/photo/${i}?v=${key}`} target="_blank" rel="noreferrer noopener" className="block">
             {/* eslint-disable-next-line @next/next/no-img-element -- a private photo served to the signed-in studio */}
             <img src={`/api/access-points/${point.id}/photo/${i}?v=${key}`} alt={`${point.label}, photo ${i + 1}`} loading="lazy" className="size-16 rounded-lg bg-muted object-cover ring-1 ring-foreground/10" />
           </a>

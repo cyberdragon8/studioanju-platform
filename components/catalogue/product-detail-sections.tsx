@@ -96,7 +96,7 @@ export function SupplierCard({ supplier, askHref, productUrl }: { supplier: Supp
   type Fact = { label: string; value: ReactNode };
   const facts = ([
     supplier.location ? { label: "Location", value: supplier.location } : null,
-    supplier.website ? { label: "Website", value: <a href={supplier.website} target="_blank" rel="noreferrer" className="underline underline-offset-4">{hostOf(supplier.website)}</a> } : null,
+    supplier.website ? { label: "Website", value: <a href={supplier.website} target="_blank" rel="noreferrer noopener" className="underline underline-offset-4">{hostOf(supplier.website)}</a> } : null,
     supplier.discount ? { label: "Trade Discount", value: supplier.discount } : null,
     supplier.leadTime ? { label: "Usual Lead Time", value: supplier.leadTime } : null,
     supplier.freight ? { label: "Freight and Minimum Order", value: supplier.freight } : null,
@@ -132,12 +132,12 @@ export function SupplierCard({ supplier, askHref, productUrl }: { supplier: Supp
             Open Supplier
           </Link>
           {askHref ? (
-            <a href={askHref} className={pill}>
+            <a href={askHref} rel="noreferrer noopener" className={pill}>
               Ask Supplier
             </a>
           ) : null}
           {productUrl ? (
-            <a href={productUrl} target="_blank" rel="noreferrer" className={pill}>
+            <a href={productUrl} target="_blank" rel="noreferrer noopener" className={pill}>
               Supplier&apos;s Page for This Product
               <ArrowUpRight aria-hidden className="size-4" />
             </a>

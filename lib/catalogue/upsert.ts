@@ -301,5 +301,4 @@ export async function copyImagesWhere(studioId: string, where: SQL, limit = 40):
   return rows.length;
 }
 
-// The address to show a product's picture from: our stored copy when there is one, otherwise the supplier's.
-export const productImageSrc = (p: { id: string; imageUrl: string | null; imageBlobPathname: string | null }) => (p.imageBlobPathname ? `/api/products/${p.id}/image` : p.imageUrl);
+export { productImageSrc } from "./picture-address";

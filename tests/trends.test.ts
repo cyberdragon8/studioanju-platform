@@ -325,6 +325,7 @@ describe("robots.txt", () => {
 
   it("uses our own group when a site names us", () => {
     expect(robotsAllows("User-agent: StudioAnju-FeedReader\nDisallow: /feed\n\nUser-agent: *\nAllow: /", "/feed/")).toBe(false);
+    expect(robotsAllows("User-agent: CatalogueReader\nDisallow: /feed\n\nUser-agent: *\nAllow: /", "/feed/")).toBe(false);
     expect(robotsAllows("User-agent: *\nDisallow: /*.xml$", "/feeds.xml")).toBe(false);
     expect(robotsAllows("User-agent: *\nDisallow: /*.xml$", "/feeds.xml?x=1")).toBe(true);
   });

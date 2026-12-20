@@ -42,7 +42,7 @@ export function SimilarResults({ results, target, label = "Similar products", na
           <Link href={`/catalogue/${p.id}`} className="group flex flex-1 flex-col rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className="block overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
               {p.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
                 <img src={p.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full object-contain p-4" />
               ) : (
                 <span className="flex aspect-square w-full items-center justify-center bg-muted text-sm text-muted-foreground">No image</span>

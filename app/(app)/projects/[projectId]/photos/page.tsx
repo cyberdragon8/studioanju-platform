@@ -131,7 +131,7 @@ export default async function SitePhotosPage({ params, searchParams }: { params:
                   {l.url ? (
                     <>
                       {" "}
-                      <a href={l.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                      <a href={l.url} target="_blank" rel="noreferrer noopener" className="underline underline-offset-4">
                         Open Listing
                       </a>
                     </>

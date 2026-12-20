@@ -62,7 +62,7 @@ export default async function WebClipperPage() {
                   <Link href={c.href} className="group flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-muted/60">
                     <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/[0.06]">
                       {c.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- product pictures come from many websites
+                        // eslint-disable-next-line @next/next/no-img-element -- pictures served by our own routes
                         <img src={c.image} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" className={c.kind === "Product" ? "size-full bg-white object-contain p-1" : "size-full object-cover"} />
                       ) : c.kind === "Product" ? (
                         <Package aria-hidden className="size-5 text-muted-foreground" strokeWidth={1.6} />

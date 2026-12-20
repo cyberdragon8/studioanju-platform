@@ -40,7 +40,7 @@ export default async function TemplatesPage() {
                   <span className="grid aspect-[2/1] grid-cols-4 gap-px bg-border">
                     {Array.from({ length: 4 }, (_, i) =>
                       pictures[i] ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                        // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
                         <img key={i} src={pictures[i].image!} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-full w-full bg-white object-contain p-2" />
                       ) : (
                         <span key={i} className="bg-muted" />

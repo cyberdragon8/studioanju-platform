@@ -151,7 +151,7 @@ export function ImageCardActions({ context, name, actions, tone = "dark", classN
         </Popover>
       );
     }
-    if (a.href && !a.confirm && !a.image) render = a.download ? <a href={a.href} download={a.download} /> : <Link href={a.href} />;
+    if (a.href && !a.confirm && !a.image) render = a.download ? <a href={a.href} rel="noreferrer noopener" download={a.download} /> : <Link href={a.href} />;
     return (
       <Tooltip>
         <TooltipTrigger
@@ -205,7 +205,7 @@ export function ImageCardActions({ context, name, actions, tone = "dark", classN
         </DropdownMenuSub>
       );
     }
-    const linkTo = a.href && !a.confirm && !a.image ? (a.download ? <a href={a.href} download={a.download} /> : <Link href={a.href} />) : undefined;
+    const linkTo = a.href && !a.confirm && !a.image ? (a.download ? <a href={a.href} rel="noreferrer noopener" download={a.download} /> : <Link href={a.href} />) : undefined;
     return (
       <DropdownMenuItem className="min-h-9" variant={a.kind === "delete" ? "destructive" : "default"} render={linkTo} onClick={linkTo ? undefined : () => act(a)}>
         {inner}

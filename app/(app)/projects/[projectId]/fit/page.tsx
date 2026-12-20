@@ -106,7 +106,7 @@ export default async function FitCheckPage({ params }: { params: Promise<{ proje
                     <PanelRow key={slot.id} className="items-start">
                       <div className="flex min-w-0 items-center gap-3">
                         {chosen.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                          // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
                           <img src={chosen.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-12 shrink-0 rounded-lg bg-muted object-cover ring-1 ring-foreground/10" />
                         ) : (
                           <span aria-hidden className="size-12 shrink-0 rounded-lg border border-dashed border-foreground/15 bg-background" />

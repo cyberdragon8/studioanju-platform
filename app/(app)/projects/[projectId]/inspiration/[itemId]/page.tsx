@@ -120,7 +120,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
   const step = "inline-flex size-9 items-center justify-center rounded-md ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted pointer-coarse:size-11";
 
   const details = [
-    { term: "Source", value: item.sourceUrl && host ? <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">{host}</a> : sourceLabels[item.source] },
+    { term: "Source", value: item.sourceUrl && host ? <a href={item.sourceUrl} target="_blank" rel="noreferrer noopener" className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">{host}</a> : sourceLabels[item.source] },
     { term: "Added", value: `${formatTimestamp(item.createdAt)}${extra?.addedBy ? ` by ${extra.addedBy}` : ""}` },
     { term: "File", value: [item.contentType.replace("image/", "").toUpperCase(), fileSize(extra?.sizeBytes ?? null)].filter(Boolean).join(", ") },
   ];

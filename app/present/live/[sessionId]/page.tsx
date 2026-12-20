@@ -24,7 +24,7 @@ function Message({ title, children, action }: { title: string; children: string;
       <h1 className="text-[2.75rem] leading-[1.02] sm:text-5xl">{title}</h1>
       <p className="mt-5 text-lg leading-relaxed text-foreground/80">{children}</p>
       {action ? (
-        <a href={action.href} className="mt-10 inline-flex h-12 items-center rounded-md bg-foreground px-7 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
+        <a href={action.href} rel="noreferrer noopener" className="mt-10 inline-flex h-12 items-center rounded-md bg-foreground px-7 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
           {action.label}
         </a>
       ) : null}

@@ -49,7 +49,7 @@ export function renderCatalogueSuggestion(s: Suggestion, { query }: { query: str
   return (
     <span className="grid min-w-0 flex-1 grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 py-0.5">
       {s.image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+        // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
         <img src={s.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-14 rounded-[3px] bg-white object-cover ring-1 ring-foreground/[0.06]" />
       ) : (
         <span aria-hidden className="size-14 rounded-[3px] bg-muted" />

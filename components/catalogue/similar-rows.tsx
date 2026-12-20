@@ -36,7 +36,7 @@ function Row({ title, tiles, canAddToRoom, forSlot, forPiece, narrow }: { title:
           <li key={t.id} className="relative min-w-0">
             <Link href={`/catalogue/${t.id}`} className="group block rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               {t.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
                 <img src={t.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full rounded-lg bg-white object-contain p-2 ring-1 ring-foreground/[0.06]" />
               ) : (
                 <span className="flex aspect-square w-full items-center justify-center rounded-lg bg-muted text-xs text-muted-foreground">No image</span>

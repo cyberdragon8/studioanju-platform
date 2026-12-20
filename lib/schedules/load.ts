@@ -8,9 +8,10 @@ import { quantitiesByRoom } from "@/lib/selection/locations";
 import { loadSchedule } from "@/lib/selection/queries";
 import { loadFields } from "@/lib/selection/server";
 import { itemStatus, type ScheduleLineInput } from "./build";
+import { queuePictureCopies } from "@/lib/catalogue/picture-queue";
 
 // Every selected item on a project, with what the schedule PDF needs: details, lead time and where it is up to.
-export async function loadScheduleLines(studioId: string, projectId: string): Promise<{ lines: ScheduleLineInput[]; images: Map<string, { imageBlobPathname: string | null; imageContentType: string | null; imageMediumPathname: string | null; imageUrl: string | null }> }> {
+export async function loadScheduleLines(studioId: string, projectId: string): Promise<{ lines: ScheduleLineInput[]; images: Map<string, { imageBlobPathname: string | null; imageContentType: string | null; imageMediumPathname: string | null }> }> {
   const schedule = await loadSchedule(studioId, projectId);
   const fields = await loadFields(studioId);
   const roomsById = new Map(schedule.rooms.map((r) => [r.id, r]));
@@ -31,7 +32,7 @@ export async function loadScheduleLines(studioId: string, projectId: string): Pr
   const slotIds = [...new Set(chosen.map((c) => c.slot.id))];
 
   const [details, decisions, ordered] = await Promise.all([
-    db.select({ id: products.id, materials: products.materials, colour: products.colour, imageUrl: products.imageUrl }).from(products).where(and(eq(products.studioId, studioId), inArray(products.id, productIds))),
+    db.select({ id: products.id, materials: products.materials, colour: products.colour }).from(products).where(and(eq(products.studioId, studioId), inArray(products.id, productIds))),
     // Client decisions on single items, oldest first so the latest one wins.
     db
       .select({ slotId: presentationDecisions.slotId, decision: presentationDecisions.decision, variantId: presentationDecisions.variantId })
@@ -82,7 +83,9 @@ export async function loadScheduleLines(studioId: string, projectId: string): Pr
       status: itemStatus({ ordered: orderedSlots.has(slot.id), approval: latest.get(slot.id) ?? null, variantId: option.variantId }),
     };
   });
-  const images = new Map(chosen.map(({ option }) => [option.productId, { imageBlobPathname: option.imageBlobPathname, imageContentType: option.imageContentType, imageMediumPathname: option.imageMediumPathname ?? null, imageUrl: more.get(option.productId)?.imageUrl ?? null }]));
+  const images = new Map(chosen.map(({ option }) => [option.productId, { imageBlobPathname: option.imageBlobPathname, imageContentType: option.imageContentType, imageMediumPathname: option.imageMediumPathname ?? null }]));
+  // Products whose picture has not been copied yet show a plain block, and their pictures are queued for copying.
+  queuePictureCopies(studioId, chosen.map(({ option }) => ({ id: option.productId, imageBlobPathname: option.imageBlobPathname })));
   return { lines, images };
 }
 

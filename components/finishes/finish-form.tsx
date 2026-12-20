@@ -10,6 +10,7 @@ import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { finishKindOptions, finishSchema, MAX_FINISH_IMAGE_BYTES, type FinishInput } from "@/lib/finishes/validation";
 import { Swatch } from "./swatch";
+import { previewImageSrc } from "@/lib/catalogue/picture-address";
 
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 
@@ -75,7 +76,7 @@ export function FinishForm({
     }
   });
 
-  const shownImage = preview ?? (imageUrl && /^https?:\/\//.test(imageUrl) ? imageUrl : null);
+  const shownImage = preview ?? previewImageSrc(imageUrl && /^https?:\/\//.test(imageUrl) ? imageUrl : null);
 
   return (
     <FormPage form={form} onSubmit={onSubmit} label="Finish details" embedded bodyClassName="@container grid gap-1">

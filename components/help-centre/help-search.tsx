@@ -255,7 +255,7 @@ export function HelpSearch({ tasks, articles, role, suggestions }: { tasks: Task
                     </Link>
                     {t.showMeHref ? (
                       <a
-                        href={t.showMeHref}
+                        href={t.showMeHref} rel="noreferrer noopener"
                         {...rowProps(show)}
                         className={cn(
                           "mr-1 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[0.8rem] font-medium ring-1 ring-foreground/12 outline-none hover:ring-foreground/30",

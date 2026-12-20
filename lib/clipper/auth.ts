@@ -6,6 +6,7 @@ import { clipperTokens, memberships, productClips, products, projectPhotos, proj
 import { listingsReady } from "@/lib/listings/ready";
 import { allowRequest, clientIp } from "@/lib/security/rate-limit";
 import { bearerToken, corsHeaders, hashToken, isExtensionOrigin, sameHash, scopeAllows, type ClipperAction } from "./token-format";
+import { productImageSrc } from "@/lib/catalogue/picture-address";
 
 // Signs the Web Clipper extension in. A request carries a personal token. The token leads to one person in
 // one studio, and what they may do is checked again on every request: a person who has left the studio, or
@@ -86,7 +87,7 @@ export type RecentClip = { key: string; kind: "Product" | "Listing"; title: stri
 /** The studio's most recent products and listings saved with the Web Clipper, newest first, for the Web Clipper page. */
 export async function listRecentClips(studioId: string, limit = 8): Promise<RecentClip[]> {
   const productRows = db
-    .select({ productId: products.id, name: products.name, imageUrl: products.imageUrl, imageBlobPathname: products.imageBlobPathname, supplier: suppliers.name, addedByName: productClips.addedByName, createdAt: productClips.createdAt })
+    .select({ productId: products.id, name: products.name, imageBlobPathname: products.imageBlobPathname, supplier: suppliers.name, addedByName: productClips.addedByName, createdAt: productClips.createdAt })
     .from(productClips)
     .innerJoin(products, eq(products.id, productClips.productId))
     .innerJoin(suppliers, eq(suppliers.id, products.supplierId))
@@ -115,7 +116,7 @@ export async function listRecentClips(studioId: string, limit = 8): Promise<Rece
   })();
   const [productList, listingList] = await Promise.all([productRows, listingRows]);
   const clips: RecentClip[] = [
-    ...productList.map((p) => ({ key: `product-${p.productId}`, kind: "Product" as const, title: p.name, detail: p.supplier, href: `/catalogue/${p.productId}`, image: p.imageBlobPathname ? `/api/products/${p.productId}/image` : p.imageUrl, by: p.addedByName, at: p.createdAt })),
+    ...productList.map((p) => ({ key: `product-${p.productId}`, kind: "Product" as const, title: p.name, detail: p.supplier, href: `/catalogue/${p.productId}`, image: productImageSrc({ id: p.productId, imageBlobPathname: p.imageBlobPathname }), by: p.addedByName, at: p.createdAt })),
     ...listingList.map((l) => {
       const staged = l.items.find((i) => i.tag !== "floor_plan" && i.contentType.startsWith("image/"));
       const image = l.photoId ? `/api/site-photos/${l.photoId}/image` : staged ? `/api/listings/${l.id}/file?key=${encodeURIComponent(staged.key)}` : null;

@@ -165,7 +165,7 @@ function PictureStrip({ room, roomPicture, products, busy, labels = [], hover = 
     );
   }
   const product = (src: string, padding: string) => (
-    // eslint-disable-next-line @next/next/no-img-element -- a supplier's product picture, our stored copy where there is one
+    // eslint-disable-next-line @next/next/no-img-element -- our stored copy of a product picture, our stored copy where there is one
     <img src={src} alt="" loading="lazy" className={cn("h-full w-full object-contain mix-blend-multiply", padding)} />
   );
   // Where a spot on the whole picture lands once it is cropped to fill the box. Spots cropped away are not shown.

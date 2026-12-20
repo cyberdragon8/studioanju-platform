@@ -2,9 +2,10 @@ import "server-only";
 import { gunzipSync } from "node:zlib";
 import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
 import { sameSite } from "./login-form";
-import { AGENT, robotsAllows } from "./site";
+import { BOT_USER_AGENT } from "@/lib/net/user-agent";
+import { robotsAllows } from "./site";
 
-const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://studioanju.com.au)`;
+const userAgent = BOT_USER_AGENT;
 
 // Oxylabs is used only here, as a proxy for supplier scraping, and only for suppliers that have it switched on.
 export function proxyConfigured() {

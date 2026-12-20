@@ -34,7 +34,7 @@ export function SitePhotoCard({ projectId, photo, rooms }: { projectId: string; 
 
   return (
     <li className="grid content-start gap-2">
-      <a href={`/api/site-photos/${photo.id}/image`} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10">
+      <a href={`/api/site-photos/${photo.id}/image`} target="_blank" rel="noreferrer noopener" className="block overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10">
         {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
         <img src={`/api/site-photos/${photo.id}/image`} alt={label} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
       </a>

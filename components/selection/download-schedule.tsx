@@ -43,7 +43,7 @@ export function DownloadSchedule({ projectId, room, canSeeCosts, size = "default
         <ul className="grid gap-1">
           {copies.map((c) => (
             <li key={c.copy}>
-              <a href={c.href} download className="grid min-h-11 gap-0.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
+              <a href={c.href} rel="noreferrer noopener" download className="grid min-h-11 gap-0.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
                 <span className="text-sm font-medium">{c.name}</span>
                 <span className="text-[13px] leading-snug text-muted-foreground">{c.text}</span>
               </a>

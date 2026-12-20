@@ -154,8 +154,9 @@ describe("which picture a page shows", () => {
     expect(productPicture(withCopies, "tile", null, NOW)!.src).toBe(`/api/products/${PRODUCT}/image`);
   });
 
-  it("uses the supplier's address before a copy is stored, and nothing without a picture", () => {
-    expect(productPicture({ ...stored, imageBlobPathname: null }, "tile", key, NOW)!.src).toBe(stored.imageUrl);
+  it("never uses the supplier's address: nothing until a copy is stored, and nothing without a picture", () => {
+    expect(productPicture({ ...stored, imageBlobPathname: null }, "tile", key, NOW)).toBeNull();
+    expect(productPicture({ ...stored, imageBlobPathname: null }, "detail", key, NOW)).toBeNull();
     expect(productPicture({ id: PRODUCT, imageUrl: null, imageBlobPathname: null }, "tile", key, NOW)).toBeNull();
   });
 

@@ -6,7 +6,6 @@ import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/lib/db";
 import { studioBranding } from "@/lib/db/schema";
-import { safeFetch } from "@/lib/net/safe-fetch";
 import { readPrivateFile } from "@/lib/storage";
 
 // Shared pieces for the studio's branded PDFs: logo, colours, heading font and pictures.
@@ -55,21 +54,13 @@ async function mediumPdfImage(pathname: string | null | undefined): Promise<PdfI
   }
 }
 
-// A product's picture: its medium copy when made, otherwise our stored copy, otherwise the supplier's address,
-// fetched with the same private address checks as any other outside link. Gives up quickly so one slow supplier
-// cannot stall a PDF.
-export async function productPdfImage(p: { imageBlobPathname: string | null; imageContentType: string | null; imageUrl: string | null; imageMediumPathname?: string | null }): Promise<PdfImage | null> {
+// A product's picture: its medium copy when made, otherwise our stored copy (WebP and GIF originals are turned into
+// JPG the same way). Never fetched from the supplier's site: a product without a stored copy shows a plain block.
+export async function productPdfImage(p: { imageBlobPathname: string | null; imageContentType: string | null; imageMediumPathname?: string | null }): Promise<PdfImage | null> {
   const medium = await mediumPdfImage(p.imageMediumPathname);
   if (medium) return medium;
-  const stored = await storedPdfImage(p.imageBlobPathname, p.imageContentType);
-  if (stored || !p.imageUrl) return stored;
-  try {
-    const response = await safeFetch(p.imageUrl, { maxBytes: 4 * 1024 * 1024, accept: "image/png,image/jpeg", timeoutMs: 4000 });
-    const format = pdfImageFormat(response.contentType);
-    return format ? { data: response.body, format } : null;
-  } catch {
-    return null;
-  }
+  if (pdfImageFormat(p.imageContentType)) return storedPdfImage(p.imageBlobPathname, p.imageContentType);
+  return mediumPdfImage(p.imageBlobPathname);
 }
 
 async function loadLogo(logoUrl: string | null | undefined, requestUrl: string): Promise<PdfImage | null> {

@@ -2,11 +2,13 @@ import "server-only";
 import { pictureLink, pictureLinkKey } from "./picture-links";
 import { fittedSize, PICTURE_SIZES, type PictureSize } from "./picture-variants";
 
+export { isOwnImageSrc, presentationProductImageSrc, previewImageSrc, productImageSrc } from "./picture-address";
+
 // What a page needs to show a catalogue picture quickly and sharply: signed links to the right resized copies, a
 // srcset so the browser picks the copy that suits the screen's pixel density, its size (so the page does not jump
 // as it loads) and a blurred preview with the main colour for the moment before it arrives. A picture whose copies
-// are not made yet is shown from its original through the old address, exactly as before, so nothing breaks while
-// the backfill catches up.
+// are not made yet is shown from its original through the old address, so nothing breaks while the backfill catches
+// up. A product picture with no stored copy is never shown from the supplier's site (see picture-address.ts).
 
 export type ShownPicture = { src: string; srcSet: string | null; width: number | null; height: number | null; blur: string | null; colour: string | null };
 
@@ -51,7 +53,7 @@ export function shownPicture(v: Variants, use: PictureUse, original: string, key
 
 export type ProductPictureRow = {
   id: string;
-  imageUrl: string | null;
+  imageUrl?: string | null;
   imageBlobPathname: string | null;
   imageThumbPathname?: string | null;
   imageMediumPathname?: string | null;
@@ -64,10 +66,11 @@ export type ProductPictureRow = {
 
 /**
  * A product's main picture for a tile or a detail view: the resized copies when made, otherwise our stored original through the
- * old address, otherwise the supplier's own address. Null when the product has no picture at all.
+ * old address. Never the supplier's own address: null until a copy is stored (the screen shows a placeholder), and
+ * null when the product has no picture at all.
  */
 export function productPicture(p: ProductPictureRow, use: PictureUse = "tile", key = pictureLinkKey(), nowMs = Date.now()): ShownPicture | null {
-  if (!p.imageBlobPathname) return p.imageUrl ? { src: p.imageUrl, srcSet: null, width: null, height: null, blur: null, colour: null } : null;
+  if (!p.imageBlobPathname) return null;
   const v = { thumb: p.imageThumbPathname, medium: p.imageMediumPathname, large: p.imageLargePathname, width: p.imageWidth, height: p.imageHeight, blur: p.imageBlur, colour: p.imageColour };
   return shownPicture(v, use, `/api/products/${p.id}/image`, key, nowMs);
 }

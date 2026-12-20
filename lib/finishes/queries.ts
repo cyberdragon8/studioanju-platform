@@ -3,13 +3,16 @@ import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { finishes, products, projectFinishes, projects, rooms, sampleRequests, suppliers } from "@/lib/db/schema";
 import { finishKindLabels, type FinishKind } from "./validation";
+import { previewImageSrc } from "@/lib/catalogue/picture-address";
 
 // Every query takes the studio id and filters on it.
 
 type FinishRow = typeof finishes.$inferSelect;
 
 // Where to show a finish's picture from: our private copy through the studio's own route, or the supplier's address.
-export const finishImageSrc = (f: Pick<FinishRow, "id" | "imagePathname" | "imageUrl">) => (f.imagePathname ? `/api/finishes/${f.id}/image?v=${f.imagePathname.slice(-12)}` : f.imageUrl || null);
+// A finish's own uploaded picture, or a picture link on the supplier's site fetched through the platform, so the
+// browser never loads it from the supplier.
+export const finishImageSrc = (f: Pick<FinishRow, "id" | "imagePathname" | "imageUrl">) => (f.imagePathname ? `/api/finishes/${f.id}/image?v=${f.imagePathname.slice(-12)}` : previewImageSrc(f.imageUrl));
 
 export type FinishCard = {
   id: string;

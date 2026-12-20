@@ -17,6 +17,8 @@ const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
 // app/favicon.ico and the home screen details from app/manifest.ts. See docs/reference/metadata.md.
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
+  // Matches the Referrer-Policy header in next.config.ts: no page address is ever passed on to another site.
+  referrer: "no-referrer",
   title: { default: SITE_TITLE, template: TITLE_TEMPLATE },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,

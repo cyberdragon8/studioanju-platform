@@ -194,7 +194,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
                   <MapPin aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
                   <span className="truncate">{client.address}</span>
                   <CopyIcon value={client.address} label="address" />
-                  <a href={`https://maps.google.com/?q=${encodeURIComponent(client.address)}`} target="_blank" rel="noreferrer" aria-label="Open in Google Maps" title="Open in Google Maps" className={cn(iconButton, "-ml-1.5")}>
+                  <a href={`https://maps.google.com/?q=${encodeURIComponent(client.address)}`} target="_blank" rel="noreferrer noopener" aria-label="Open in Google Maps" title="Open in Google Maps" className={cn(iconButton, "-ml-1.5")}>
                     <ArrowUpRight aria-hidden className="size-4" strokeWidth={1.7} />
                   </a>
                 </li>

@@ -44,7 +44,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     <>
       <SectionHeader back={{ href: base, label: "Back to Floor Plans" }} title={plan.name} intro={plan.status === "ready" ? "Checked and saved." : plan.status === "draft" ? "Check this plan against the original, fix anything that is wrong, then save." : undefined} route="/projects/[projectId]/plans/[planId]">
         {plan.sourcePathname ? (
-          <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className={secondAction}>
+          <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer noopener" className={secondAction}>
             Open the Original
           </a>
         ) : null}

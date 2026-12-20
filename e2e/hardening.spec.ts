@@ -9,7 +9,7 @@ test("every response carries the security headers", async ({ request }) => {
     expect(headers["strict-transport-security"], path).toContain("max-age=63072000");
     expect(headers["x-content-type-options"], path).toBe("nosniff");
     expect(headers["x-frame-options"], path).toBe("DENY");
-    expect(headers["referrer-policy"], path).toBe("strict-origin-when-cross-origin");
+    expect(headers["referrer-policy"], path).toBe("no-referrer");
     expect(headers["x-powered-by"], path).toBeUndefined();
   }
 });

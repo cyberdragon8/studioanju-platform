@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import { clipSchema, linkSchema, MAX_CLIP_IMAGES, type ClipInput, type LinkInput } from "@/lib/validation/clipper";
+import { previewImageSrc } from "@/lib/catalogue/picture-address";
 
 type Found = Extract<Awaited<ReturnType<typeof readLink>>, { ok: true }>;
 export type SlotTarget = { projectId: string; slotId: string; itemName: string; roomName: string; projectName: string };
@@ -129,8 +130,8 @@ function Review({ found, suppliers, slot, onBack }: { found: Found; suppliers: {
                         return (
                           <li key={url} className={cn("relative rounded-xl bg-white p-2 ring-1 ring-foreground/[0.08]", on && "ring-2 ring-foreground")}>
                             <label className="block cursor-pointer">
-                              {/* eslint-disable-next-line @next/next/no-img-element -- the supplier's own picture, shown for review before it is copied */}
-                              <img src={url} alt={`Picture ${i + 1} from the page`} referrerPolicy="no-referrer" loading="lazy" className={cn("aspect-square w-full rounded-lg object-contain", !on && "opacity-40")} />
+                              {/* eslint-disable-next-line @next/next/no-img-element -- the supplier's picture, fetched by the platform for review before it is copied */}
+                              <img src={previewImageSrc(url) ?? ""} alt={`Picture ${i + 1} from the page`} referrerPolicy="no-referrer" loading="lazy" className={cn("aspect-square w-full rounded-lg object-contain", !on && "opacity-40")} />
                               <span className="mt-2 flex items-center gap-2 text-sm text-neutral-900">
                                 <input type="checkbox" className="size-4 accent-neutral-900" checked={on} onChange={() => toggle(url)} />
                                 {main ? "Main Picture" : on ? "Keep" : "Leave Out"}

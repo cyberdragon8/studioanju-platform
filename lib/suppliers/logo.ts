@@ -9,7 +9,8 @@ import { db } from "@/lib/db";
 import { supplierLogos, suppliers } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { safeFetch } from "@/lib/net/safe-fetch";
-import { AGENT, sitemapsFromRobots } from "@/lib/scraping/site";
+import { BOT_USER_AGENT } from "@/lib/net/user-agent";
+import { sitemapsFromRobots } from "@/lib/scraping/site";
 import { allowedByRobots, fetchSupplierPage, loadRobots } from "@/lib/scraping/supplier-fetch";
 import { backgroundFor, findLogoCandidates, homeAlternatesFromSitemap, iconsFromManifest, looksLikeShell, MIN_LOGO_PX, ogLooksLikeLogo, pngsFromIco, sanitiseSvg, type LogoCandidate, type SupplierMark } from "./logo-parse";
 
@@ -19,7 +20,7 @@ import { backgroundFor, findLogoCandidates, homeAlternatesFromSitemap, iconsFrom
 
 export type { SupplierMark } from "./logo-parse";
 
-const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://studioanju.com.au)`;
+const userAgent = BOT_USER_AGENT;
 const LOGO_SIZE = 128;
 // The logo fits inside this box, leaving a little clear room around it.
 const LOGO_INNER = 120;
@@ -235,7 +236,7 @@ export type LogoFetchResult =
 
 /**
  * Finds a supplier's logo on its home page and keeps it. Polite: robots.txt is read and followed, every request
- * is made as StudioAnjuBot, never through the proxy and never signed in, and a site gets a handful of requests at
+ * is made as the CatalogueReader bot (lib/net/user-agent.ts), never through the proxy and never signed in, and a site gets a handful of requests at
  * most (the home page, a manifest or sitemap where needed, and up to five pictures).
  *
  * Candidates are tried best first (see findLogoCandidates). The first picture at least 64px on its longest side,

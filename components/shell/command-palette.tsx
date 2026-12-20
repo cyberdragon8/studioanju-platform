@@ -447,7 +447,7 @@ export function CommandPalette({ pages = [], firstName = "", finance = false, le
                             >
                               {entry.group === "Products" ? (
                                 entry.image ? (
-                                  // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                                  // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
                                   <img src={entry.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-10 shrink-0 rounded-sm bg-white object-contain p-1 ring-1 ring-border" />
                                 ) : (
                                   <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-muted">

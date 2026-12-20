@@ -248,7 +248,7 @@ export function PublishControls({ projectId, presentationId, published, hasSecti
           {busy ? "Working" : published ? "Withdraw From Clients" : "Publish to Clients"}
         </Button>
         {published ? <PresentLive presentationId={presentationId} /> : null}
-        <a href={`/present/view/${presentationId}`} target="_blank" rel="noreferrer" className={link}>
+        <a href={`/present/view/${presentationId}`} target="_blank" rel="noreferrer noopener" className={link}>
           Preview as the Client Sees It
         </a>
         {confirming ? (

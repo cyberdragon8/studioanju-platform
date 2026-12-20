@@ -206,7 +206,7 @@ The description, type, colours, materials and style words are then embedded as t
 - **Discontinued products** are hidden unless the status filter is set to discontinued. They are never deleted, because one may already be on a project.
 - **Products without a price** are left out of smart search, and of scheme proposals.
 - **Pictures over 5 MB and GIFs** are not sent to the look model. The product is described from its words.
-- **Stored picture missing.** `productImageSrc` falls back to the supplier's own picture address.
+- **Stored picture missing.** `productImageSrc` gives null and the screen shows a plain placeholder. The supplier's picture address is never loaded in a browser. Screens that list products queue the copy (`queuePictureCopies`), and the nightly ingest job is the safety net.
 - **Changing a product's name, description or picture** clears its look so it is described again.
 - **CSV sizes** must be whole millimetres from 1 to 20,000.
 - **Search without AI** still works, as a plain text ranking.
