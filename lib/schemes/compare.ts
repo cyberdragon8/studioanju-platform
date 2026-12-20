@@ -92,15 +92,19 @@ export const STARTING = "Getting started";
 export const RENDERING = "Rendering the room";
 
 export type SchemeStatus = "proposing" | "ready" | "failed" | "chosen" | "set_aside";
-export type SchemeState = { id: string; status: SchemeStatus; progress: string | null; rendering: boolean };
+// checking: the finished render is being checked against the products. The page keeps watching until it is done.
+export type SchemeState = { id: string; status: SchemeStatus; progress: string | null; rendering: boolean; checking?: boolean };
 
 /** Still being worked on: proposing, re-picking or rendering. */
 export const stillWorking = (s: Pick<SchemeState, "status" | "progress" | "rendering">) => s.status === "proposing" || s.rendering || Boolean(s.progress);
 
+/** Worth asking the server about again: still being worked on, or its render is still being checked. */
+export const worthWatching = (s: Pick<SchemeState, "status" | "progress" | "rendering" | "checking">) => stillWorking(s) || Boolean(s.checking);
+
 /** A fingerprint of what would change the page, so it is refreshed only when a scheme moves on. */
 export const stateSignature = (states: SchemeState[]) =>
   states
-    .map((s) => `${s.id}:${s.status}:${s.rendering ? "r" : ""}${s.progress ? "p" : ""}`)
+    .map((s) => `${s.id}:${s.status}:${s.rendering ? "r" : ""}${s.progress ? "p" : ""}${s.checking ? "c" : ""}`)
     .sort()
     .join("|");
 
@@ -109,3 +113,24 @@ export const pollDelay = (elapsedMs: number) => (elapsedMs < 60_000 ? 2000 : 600
 
 /** "Choosing the sofa (3 of 9)". */
 export const choosingText = (pieceName: string, done: number, total: number) => `Choosing the ${pieceName.trim().toLowerCase()} (${done} of ${total})`;
+
+// ----- Pieces with no product -----
+
+/** "10 of 11 pieces priced", or "All 11 pieces priced". */
+export function pricedText(priced: number, total: number): string {
+  if (!total) return "No pieces yet";
+  if (priced === total) return total === 1 ? "The piece is priced" : `All ${total} pieces priced`;
+  return `${priced} of ${total} ${total === 1 ? "piece" : "pieces"} priced`;
+}
+
+/** How many pieces have a product with a client price, and how many have none, for the totals. */
+export function pricedCount(pieces: { product: { figures: { sellCents: number | null } } | null }[]): { priced: number; gaps: number; total: number } {
+  const priced = pieces.filter((p) => p.product && p.product.figures.sellCents != null).length;
+  return { priced, gaps: pieces.filter((p) => !p.product).length, total: pieces.length };
+}
+
+/** The catalogue, filtered to the piece's type, ready to choose a product for it. */
+export function findProductHref(input: { projectId: string; schemeId: string; pieceId: string; productType: string }): string {
+  const params = new URLSearchParams({ type: input.productType, piece: input.pieceId, scheme: input.schemeId, project: input.projectId });
+  return `/catalogue?${params.toString()}`;
+}

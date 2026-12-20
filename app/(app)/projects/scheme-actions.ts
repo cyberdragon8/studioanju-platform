@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { renders, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
+import { products, productVariants, renders, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
 import { jobs } from "@/lib/jobs/start";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
@@ -135,3 +135,40 @@ export async function schemeProgress(projectId: string, schemeIds: unknown) {
   if (!s) return missing;
   return { ok: true as const, schemes: await schemeStates(s.ctx.studio.id, projectId, list.data) };
 }
+
+// Takes a piece out of a scheme, for example one no supplier sells. The scheme's render is then out of date.
+export async function removeSchemePiece(projectId: string, schemeId: string, pieceId: string) {
+  reindexSoon({ type: "scheme", projectId });
+  const s = await schemeScope(projectId, schemeId);
+  if (!s || !ids(pieceId)) return missing;
+  if (!settled(s.scheme.status)) return fail("Wait for this scheme to finish first.");
+  const [piece] = await db.delete(schemePieces).where(and(eq(schemePieces.studioId, s.ctx.studio.id), eq(schemePieces.schemeId, schemeId), eq(schemePieces.id, pieceId))).returning({ name: schemePieces.name });
+  if (!piece) return missing;
+  await log(s.ctx, "schemes.piece_removed", projectId, { scheme: s.scheme.name, piece: piece.name });
+  return { ok: true as const, wasChosen: s.scheme.status === "chosen" };
+}
+
+// Uses a product the designer found in the catalogue for a piece, such as one that had no supplier before. It joins
+// the piece's shortlist so it can be swapped back and forth like any other.
+export async function chooseProductForPiece(projectId: string, schemeId: string, pieceId: string, variantId: string) {
+  reindexSoon({ type: "scheme", projectId });
+  const s = await schemeScope(projectId, schemeId);
+  if (!s || !ids(pieceId, variantId)) return missing;
+  if (!settled(s.scheme.status)) return fail("Wait for this scheme to finish first.");
+  const [piece] = await db.select().from(schemePieces).where(and(eq(schemePieces.studioId, s.ctx.studio.id), eq(schemePieces.schemeId, schemeId), eq(schemePieces.id, pieceId))).limit(1);
+  if (!piece) return missing;
+  const [variant] = await db
+    .select({ id: productVariants.id, name: products.name, discontinuedAt: products.discontinuedAt })
+    .from(productVariants)
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .where(and(eq(productVariants.studioId, s.ctx.studio.id), eq(productVariants.id, variantId)))
+    .limit(1);
+  if (!variant) return fail("That product is no longer in the catalogue.");
+  if (variant.discontinuedAt) return fail("The supplier has stopped listing that product. Choose another.");
+  const reason = "Chosen by the designer from the catalogue.";
+  await db.insert(schemePieceOptions).values({ studioId: s.ctx.studio.id, pieceId, variantId, fitScore: 90, reason }).onConflictDoNothing();
+  await db.update(schemePieces).set({ variantId, reason }).where(eq(schemePieces.id, pieceId));
+  await log(s.ctx, "schemes.piece_found", projectId, { scheme: s.scheme.name, piece: piece.name, product: variant.name });
+  return { ok: true as const, wasChosen: s.scheme.status === "chosen", pieceName: piece.name };
+}
+

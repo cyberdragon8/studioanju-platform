@@ -70,10 +70,19 @@ const card = "flex h-full flex-col overflow-hidden rounded-xl bg-card shadow-[va
 const primary = "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90";
 const outline = "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-medium ring-1 ring-inset ring-foreground/20 transition-colors hover:bg-muted";
 
-function Picture({ src, className }: { src: string | null | undefined; className?: string }) {
-  if (!src) return null;
-  // eslint-disable-next-line @next/next/no-img-element -- a private render or a supplier's product picture
-  return <img src={src} alt="" loading="lazy" className={cn("h-full w-full object-cover", className)} />;
+/** Up to four of a scheme's products, each on white, so the tile shows what would actually be bought. */
+function Products({ pictures, className }: { pictures: string[]; className?: string }) {
+  if (!pictures.length) return null;
+  return (
+    <span className={cn("grid h-full w-full gap-px bg-border/60", pictures.length > 1 ? "grid-cols-2" : "grid-cols-1", className)}>
+      {pictures.map((src, i) => (
+        <span key={`${src}-${i}`} className="block min-h-0 bg-white">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a supplier's product picture */}
+          <img src={src} alt="" loading="lazy" className="h-full w-full object-contain p-1" />
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function RoomCard({ base, room, summary, need }: { base: string; room: SchemeRoom; summary?: RoomSchemeSummary; need: RoomNeed }) {
@@ -94,7 +103,7 @@ function RoomCard({ base, room, summary, need }: { base: string; room: SchemeRoo
         <div aria-hidden className="grid grid-cols-3 gap-0.5 bg-muted">
           {summary.schemes.slice(0, 3).map((s) => (
             <span key={s.id} className="block aspect-[4/5] bg-white">
-              <Picture src={s.image} />
+              <Products pictures={s.pictures} />
             </span>
           ))}
         </div>
@@ -127,12 +136,12 @@ function RoomCard({ base, room, summary, need }: { base: string; room: SchemeRoo
   }
 
   if (stage === "chosen" && summary?.chosen) {
-    const image = summary.schemes.find((s) => s.id === summary.chosen?.id)?.image ?? summary.schemes[0]?.image;
+    const pictures = summary.schemes.find((s) => s.id === summary.chosen?.id)?.pictures ?? summary.schemes[0]?.pictures ?? [];
     const spent = summary.chosen.againstBudgetCents;
     return (
       <article className={card}>
         <div className="relative aspect-[16/10] bg-muted">
-          <Picture src={image} />
+          <Products pictures={pictures} />
           <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-card/95 px-2 py-1 text-[12px] font-semibold text-sage shadow-sm">
             <Check aria-hidden className="size-3.5" strokeWidth={2.6} />
             Chosen

@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { chooseRoomScheme, proposeRoomSchemes, renderSchemeAgain, repickScheme, schemeProgress, setPieceLock, swapPiece } from "@/app/(app)/projects/scheme-actions";
+import { chooseRoomScheme, proposeRoomSchemes, removeSchemePiece, renderSchemeAgain, repickScheme, schemeProgress, setPieceLock, swapPiece, chooseProductForPiece } from "@/app/(app)/projects/scheme-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { pollDelay, RENDERING, STARTING, stateSignature, stillWorking, type SchemeState } from "@/lib/schemes/compare";
+import { pollDelay, RENDERING, STARTING, stateSignature, stillWorking, worthWatching, type SchemeState } from "@/lib/schemes/compare";
 import { cn } from "@/lib/utils";
 import { steerSchema } from "@/lib/validation/schemes";
 
@@ -32,7 +32,7 @@ export function SchemeProgressProvider({ projectId, schemes, children }: { proje
   const router = useRouter();
   const serverSig = stateSignature(schemes);
   const ids = schemes.map((s) => s.id).join(",");
-  const watch = schemes.some(stillWorking);
+  const watch = schemes.some(worthWatching);
   const [polled, setPolled] = useState<{ sig: string; states: SchemeState[] } | null>(null);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export function SchemeProgressProvider({ projectId, schemes, children }: { proje
           router.refresh();
         }
         // Settled, and the page already shows it.
-        if (!result.schemes.some(stillWorking) && sig === serverSig) return;
+        if (!result.schemes.some(worthWatching) && sig === serverSig) return;
       }
       next();
     };
@@ -365,5 +365,75 @@ export function ProposeHero({ projectId, roomId, roomName, readiness, again }: {
         </div>
       </form>
     </section>
+  );
+}
+
+/** Takes a piece out of the scheme, for example one no supplier sells yet. */
+export function RemovePiece({ projectId, schemeId, pieceId, name }: { projectId: string; schemeId: string; pieceId: string; name: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      disabled={busy}
+      aria-label={`Remove ${name} From Scheme`}
+      onClick={async () => {
+        setBusy(true);
+        const result = await removeSchemePiece(projectId, schemeId, pieceId).catch(() => null);
+        setBusy(false);
+        const message = errorOf(result);
+        if (message) return void toast.error(message);
+        toast.success(result && result.ok && "wasChosen" in result && result.wasChosen ? `${name} removed. Choose the scheme again to update the selections.` : `${name} removed`);
+        router.refresh();
+      }}
+    >
+      {busy ? "Removing" : "Remove From Scheme"}
+    </Button>
+  );
+}
+
+/** On the catalogue, uses the product being looked at for the scheme piece the designer came to find one for. */
+export function UseForPiece({ target, variants }: { target: { projectId: string; schemeId: string; pieceId: string; pieceName: string }; variants: { id: string; name: string; available: boolean }[] }) {
+  const router = useRouter();
+  const field = useId();
+  const choices = variants.filter((v) => v.available).length ? variants.filter((v) => v.available) : variants;
+  const [variantId, setVariantId] = useState(choices[0]?.id ?? "");
+  const [busy, setBusy] = useState(false);
+  if (!choices.length) return null;
+  return (
+    <div className="mt-8 grid gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/[0.06]">
+      <h3 className="text-xl">Use for {target.pieceName}</h3>
+      {choices.length > 1 ? (
+        <div className="grid gap-1.5">
+          <Label htmlFor={field}>Option</Label>
+          <select id={field} value={variantId} onChange={(e) => setVariantId(e.target.value)} className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm">
+            {choices.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      <div>
+        <Button
+          type="button"
+          disabled={busy || !variantId}
+          onClick={async () => {
+            setBusy(true);
+            const result = await chooseProductForPiece(target.projectId, target.schemeId, target.pieceId, variantId).catch(() => null);
+            setBusy(false);
+            const message = errorOf(result);
+            if (message) return void toast.error(message);
+            toast.success(`Added to the scheme as the ${target.pieceName.toLowerCase()}`);
+            router.push(`/projects/${target.projectId}/schemes/${target.schemeId}`);
+          }}
+        >
+          {busy ? "Saving" : "Use for This Piece"}
+        </Button>
+      </div>
+    </div>
   );
 }
