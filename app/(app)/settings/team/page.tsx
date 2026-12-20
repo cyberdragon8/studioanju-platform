@@ -1,13 +1,16 @@
-import { Check, Minus, Users } from "lucide-react";
+import { Check, Minus, UserRound, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StudioClientLogins } from "@/components/clients/studio-client-logins";
 import { TeamLearnProgress } from "@/components/learn/team-progress";
+import { SectionTabs } from "@/components/section/section-tabs";
 import { SettingsCard } from "@/components/settings/kit";
 import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
-import { DeviceIcon } from "@/components/team/device-icon";
 import { cn } from "@/lib/utils";
-import { actionLabels, allActions, permissionsFor, roleLabels, type StudioRole } from "@/lib/auth/permissions";
+import { actionLabels, allActions, can, permissionsFor, roleLabels, type StudioRole } from "@/lib/auth/permissions";
 import { deviceLabel, locationLabel } from "@/lib/auth/device";
+import { loadStudioClientLogins } from "@/lib/portal/logins";
+import { resolveTab, tabHref } from "@/lib/section/tabs";
 import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
 import { dayHeading, feedLine, personName, showInFeed, snapshotOf } from "@/lib/team/people";
@@ -16,7 +19,7 @@ import { teamProgress } from "@/lib/learn/queries";
 import { memberStatus, relativeTime } from "@/lib/team/rules";
 import { activityFor, activitySentence, asDeviceType, signInRow, upperFirst } from "@/lib/team/view";
 import { ActivityFeed, type FeedItem } from "./activity-feed";
-import { Avatar, InviteTeamMember, StatusPill, TeamList, type TeamRow } from "./team-forms";
+import { InviteTeamMember, TeamList, type TeamRow } from "./team-forms";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -27,16 +30,20 @@ const DAY = 24 * 60 * 60 * 1000;
 // A list or table that runs to the edges of its card, under a hairline.
 const flush = "-mx-5 -mb-5 border-t border-border/70 sm:-mx-6";
 const roles: StudioRole[] = ["studio_admin", "designer", "client"];
+const tabs = ["team", "clients"] as const;
 
-export default async function TeamPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ open?: string; tab?: string; project?: string }> }) {
   const ctx = await requirePermission("studio.manage_team");
-  const [everyone, activity, { open }, learning] = await Promise.all([loadMembers(ctx.studio.id), recentTeamActivity(ctx.studio.id, 60), searchParams, teamProgress(ctx.studio.id)]);
+  const [everyone, activity, { open, tab: tabParam, project }, learning] = await Promise.all([loadMembers(ctx.studio.id), recentTeamActivity(ctx.studio.id, 60), searchParams, teamProgress(ctx.studio.id)]);
+  const tab = resolveTab(tabParam, tabs);
+  const clientLogins = tab === "clients" ? await loadStudioClientLogins(ctx.studio.id) : [];
+  const clientProjects = [...new Map(clientLogins.flatMap((c) => c.projects).map((p) => [p.id, p])).values()].sort((a, b) => a.name.localeCompare(b.name));
   const now = new Date();
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
   const staff = everyone.filter((m) => m.role !== "client").sort(byName);
   const clients = everyone.filter((m) => m.role === "client").sort(byName);
   // What each person's row shows when it is opened, read for the whole team at once.
-  const panels = await loadTeamPanels(ctx.studio.id, staff.map((m) => m.userId));
+  const panels = await loadTeamPanels(ctx.studio.id, tab === "team" ? staff.map((m) => m.userId) : []);
   const adminCount = staff.filter((m) => m.role === "studio_admin").length;
 
   const rows: TeamRow[] = staff.map((m) => ({
@@ -103,6 +110,29 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         ))}
       </dl>
 
+      <SectionTabs
+        label="Team sections"
+        current={tab}
+        sticky={false}
+        className="mb-6"
+        items={[
+          { key: "team", label: "Team", href: tabHref("/settings/team", "team", tabs), icon: <Users /> },
+          { key: "clients", label: "Clients", href: tabHref("/settings/team", "clients", tabs), icon: <UserRound />, count: clients.length },
+        ]}
+      />
+
+      {tab === "clients" ? (
+        <SettingsCard
+          title="Client Sign Ins"
+          line="Every client who can sign in to the portal, across all projects."
+          explain={<p>Give, resend and remove access for one project on that project&apos;s Portal page. Here you can sign a client out everywhere, remove their passkeys or remove all their access at once.</p>}
+          className="overflow-hidden"
+        >
+          <div className={flush} data-guide="team.clients">
+            <StudioClientLogins people={clientLogins} projects={clientProjects} project={project ?? null} canAdmin={can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team")} />
+          </div>
+        </SettingsCard>
+      ) : (
       <div className="grid gap-6">
         <SettingsCard title="Team" line="Designers and studio admins. Select a person to see their access and security." className="overflow-hidden">
           <div className={flush}>
@@ -111,68 +141,6 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         </SettingsCard>
 
         <TeamLearnProgress people={learning.filter((p) => p.role !== "client") as { id: string; name: string; role: StudioRole; records: typeof learning[number]["records"] }[]} />
-
-        <SettingsCard
-          title="Clients"
-          line="Clients see only their own projects, never trade cost or margin."
-          explain={<p>Invite or remove a client from a project&apos;s Presentations page. They appear here with the projects they can see.</p>}
-          className="overflow-hidden"
-        >
-          <div className={flush}>
-          {clients.length ? (
-            <ul aria-label="Clients" className="divide-y divide-border/70">
-              {clients.map((c) => {
-                const status = memberStatus(c.lastSeen, now);
-                return (
-                  <li key={c.membershipId} className="grid gap-x-4 gap-y-2 px-5 py-3.5 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1.4fr)_auto] lg:items-center">
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <Avatar name={c.name} />
-                      <p className="min-w-0">
-                        <Link href={`/settings/team/${c.userId}`} className="text-[14.5px] font-medium leading-5 underline-offset-4 hover:underline">
-                          {c.name}
-                        </Link>
-                        <span className="block truncate text-sm text-muted-foreground">{c.email}</span>
-                      </p>
-                    </div>
-                    <div className="text-sm">
-                      <span className="text-xs text-muted-foreground lg:hidden">Projects </span>
-                      {c.projects.length ? (
-                        <span className="flex flex-wrap gap-x-3 gap-y-1">
-                          {c.projects.map((p) => (
-                            <Link key={p.id} href={`/projects/${p.id}`} className="underline underline-offset-4">
-                              {p.name}
-                            </Link>
-                          ))}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">No projects</span>
-                      )}
-                    </div>
-                    <div className="text-sm">
-                      {c.lastSignIn ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <DeviceIcon type={asDeviceType(c.lastSignIn.deviceType)} />
-                          {deviceLabel(c.lastSignIn.browser, c.lastSignIn.os, c.lastSignIn.deviceType)}, {relativeTime(c.lastSignIn.at, now)}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">{c.lastSeen ? `Last active ${relativeTime(c.lastSeen, now)}` : "Never signed in"}</span>
-                      )}
-                    </div>
-                    <div>
-                      <StatusPill status={status} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="flex items-center gap-2 px-5 py-5 text-sm text-muted-foreground sm:px-6">
-              <Users aria-hidden className="size-4 shrink-0" strokeWidth={1.7} />
-              No clients yet. Invite one from a project&apos;s Presentations page.
-            </p>
-          )}
-          </div>
-        </SettingsCard>
 
         <div className="grid items-start gap-6 xl:grid-cols-2">
           <SettingsCard title="Add a Team Member" line="They sign in with a code sent by email. There is no password.">
@@ -239,6 +207,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           </div>
         </SettingsCard>
       </div>
+      )}
     </SettingsPage>
   );
 }

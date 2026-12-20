@@ -11,7 +11,7 @@ The **Team** page shows everyone in your studio, what each person can do, and wh
 <ScreenMap label="The Team page" items={[
   { name: "Figures", text: "How many members, studio admins, designers and clients there are, who signed in this week and who has no passkey.", icon: "layout-grid" },
   { name: "Team", text: "Each designer and studio admin with their role, status, last activity, last sign in, passkeys and devices. Choose a row to see more under it.", icon: "users" },
-  { name: "Clients", text: "Each client and the projects they can see.", icon: "eye" },
+  { name: "Clients Tab", text: "Every client who can sign in, across all projects, with a filter by project.", icon: "eye" },
   { name: "Recent Team Activity", text: "Who was added, removed or signed out, and changes to roles and passkeys, grouped by day.", icon: "history" },
   { name: "Roles and Permissions", text: "A table of what each role can do.", icon: "shield-check" },
 ]} />
@@ -84,7 +84,21 @@ Open the person's row and pick a different role under **Access**, or do it on th
 
 Open their row, or their page, and choose **Remove From Studio**, then **Confirm Remove**. They lose access at once and are signed out on every device. Their past work, such as projects and proposals, is kept.
 
-Clients are not team members. Invite and remove them on a project's **Presentations** page.
+Clients are not team members. Give and remove their access on a project's **Portal** page.
+
+## Client Sign Ins
+
+The **Clients** tab lists every client who can sign in to the portal, across all your projects. Choose a project at the top to see only its clients.
+
+Each client shows their status (Active, Invited or Removed), how they sign in and when they last did. Choose a name to see their recent sign ins, their passkeys and a button for each project's **Portal** page.
+
+Studio admins can use the menu on each row to:
+
+- **Sign Out Everywhere**: ends every device they are signed in on.
+- **Remove Passkeys**: takes every passkey off their account. Their email code still works.
+- **Remove All Access**: takes away every project and signs them out. Their comments and signatures are kept.
+
+Each change is listed under **Recent Team Activity**.
 
 ## Recent Team Activity
 

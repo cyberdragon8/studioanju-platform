@@ -59,6 +59,8 @@ export type SendEmailResult = {
 type Email = Omit<SendEmailInput, "kind" | "studioId" | "project" | "related" | "reason" | "triggeredBy"> & { kind: string };
 
 const from = process.env.EMAIL_FROM ?? "Studio Anju <no-reply@studioanju.com.au>";
+/** The platform's sending address. A studio's messages carry the studio's name with this address. */
+export const platformFrom = from;
 
 /** Where links in messages point: the app's public address. */
 export function appBaseUrl(): string {

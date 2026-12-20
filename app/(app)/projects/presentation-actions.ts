@@ -199,8 +199,9 @@ export async function inviteClient(projectId: string, input: unknown) {
 export async function removeClient(projectId: string, memberId: string) {
   const s = await projectScope(projectId);
   if (!s || !uuid.safeParse(memberId).success) return missing;
-  await db.delete(projectMembers).where(and(eq(projectMembers.studioId, s.ctx.studio.id), eq(projectMembers.projectId, projectId), eq(projectMembers.id, memberId)));
-  await audit({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, action: "project.client_removed", targetType: "project", targetId: projectId });
+  const removed = await db.delete(projectMembers).where(and(eq(projectMembers.studioId, s.ctx.studio.id), eq(projectMembers.projectId, projectId), eq(projectMembers.id, memberId))).returning({ userId: projectMembers.userId });
+  // Who was removed is kept, so the Portal page can show them as Removed for a while.
+  await audit({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, action: "project.client_removed", targetType: "project", targetId: projectId, meta: removed[0] ? { clientUserId: removed[0].userId } : undefined });
   return { ok: true as const };
 }
 

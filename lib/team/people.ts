@@ -70,6 +70,8 @@ const kinds: Record<string, FeedKind> = {
   "team.member_removed": "removed",
   "security.passkey_added": "key",
   "security.passkey_removed": "key",
+  "security.passkeys_removed": "key",
+  "team.client_access_removed": "removed",
   "security.sessions_revoked": "signout",
   "security.session_revoked": "signout",
 };
