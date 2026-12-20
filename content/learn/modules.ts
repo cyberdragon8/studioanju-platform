@@ -71,9 +71,9 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 3,
     steps: [
-      { slug: "proposal", title: "The Proposal", route: "/projects/[projectId]/proposal", target: "proposal.builder", caption: "The proposal sets out your fee, the scope and your terms.", help: "proposals", capture: still("Hero project proposal") },
+      { slug: "proposal", title: "The Proposal", route: "/projects/[projectId]/proposal", target: "proposal.agreements", markers: ["proposal.new"], caption: "Every agreement for the project shows here. Click New Agreement to write one.", line: "It sets out your fee, the scope and your terms.", help: "proposals", capture: still("Hero project proposal"), version: 2, changed: "2026-12-20" },
       { slug: "send", title: "Send to Sign", route: "/proposals/[agreementId]", target: "proposals.agreement", caption: "Open the agreement and send it. The client reads and signs it online.", help: "signatures", capture: still("A sent agreement") },
-      { slug: "signed", title: "See When It Is Signed", route: "/projects/[projectId]/proposal", target: "proposal.agreements", caption: "Signed agreements show here, with the day the client signed.", help: "signatures", capture: still("Hero project proposal, agreements in view") },
+      { slug: "signed", title: "See When It Is Signed", route: "/projects/[projectId]/proposal", target: "proposal.agreements", caption: "Each agreement shows its status, when it was sent and when it was signed.", help: "signatures", capture: still("Hero project proposal, agreements in view"), version: 2, changed: "2026-12-20" },
       { slug: "settings", title: "Your Standard Terms", roles: admin, route: "/settings/proposals", target: "settings.proposals", caption: "Set your usual fees and terms once, right here.", line: "Every new proposal starts from them.", help: "proposals", capture: still("Proposal settings") },
     ],
   }),
@@ -114,7 +114,7 @@ export const modules: LessonModule[] = [
     steps: [
       { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.menu", markers: ["project.page-menu"], caption: "Pick an area, then a set like The Space. The Overview shows your next step.", help: "projects", version: 5, changed: "2026-12-20", capture: still("Hero project overview", { scroll: "top", phone: true }) },
       { slug: "stage", title: "The Stage Bar", route: "/projects/[projectId]", target: "project.stage-bar", caption: "The bar shows the project's stage. Click a stage to move the project there.", line: "Installation starts by itself once everything on order has arrived.", help: "projects", changed: "2026-12-20", capture: still("Hero project overview, stage bar in view", { scroll: "top" }) },
-      { slug: "brief", title: "The Brief", route: "/projects/[projectId]", target: "project.brief", caption: "The brief holds what the client wants, in their own words.", help: "projects", capture: still("Hero project overview, brief in view") },
+      { slug: "brief", title: "The Brief", route: "/projects/[projectId]", target: "project.brief", caption: "The brief holds what the client wants, in their own words.", line: "Open Brief to change it, with the scope and must haves.", help: "projects", capture: still("Hero project overview, brief in view"), version: 2, changed: "2026-12-20" },
       { slug: "documents", title: "Import a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Open Project, then Import. Upload a proposal and AI drafts the brief.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents"), version: 2, changed: "2026-12-20" },
       { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, from a file or a property listing, then place furniture.", help: "floor-plans", capture: still("Hero project plans"), version: 2, changed: "2026-12-20" },
       { slug: "property", title: "The Property", route: "/projects/[projectId]/brief", target: "property.card", caption: "See the home's photos, floor plan and facts beside the brief.", line: "No photos yet? Find the listing from here.", help: "site-photos", capture: still("Hero project brief, The Property in view"), changed: "2026-12-20" },
@@ -132,7 +132,7 @@ export const modules: LessonModule[] = [
       { slug: "grid", title: "Your Ideas", route: "/projects/[projectId]/inspiration", target: "inspiration.grid", caption: "Keep a project's pictures here. Hover one to view, move or delete it.", line: "Click a picture to open its full page.", help: "inspiration", capture: still("Hero project inspiration grid, quick buttons on the first picture", { actions: [{ do: "hover", target: "inspiration.grid" }] }), version: 2, changed: "2026-12-20" },
       { slug: "add", title: "Add a Picture", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Pick a tile to save a picture, a web link or listing photos.", help: "inspiration", capture: still("Inspiration, add control in view", { scroll: "top" }), version: 2, changed: "2026-12-20" },
       { slug: "pinterest", title: "Bring In Pinterest", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Paste a Pinterest board link to bring in all its pins.", help: "pinterest-boards", capture: still("Inspiration, Pinterest control in view") },
-      { slug: "moodboard", title: "Make a Moodboard", route: "/projects/[projectId]/moodboard", target: "moodboard.canvas", caption: "Drag pictures and finishes onto a moodboard to show the look.", help: "style-profiles-and-moodboards", capture: still("Hero project moodboard") },
+      { slug: "moodboard", title: "Make a Moodboard", route: "/projects/[projectId]/moodboard", target: "moodboard.canvas", markers: ["moodboard.profile"], caption: "Drag pictures and finishes onto a moodboard to show the look.", line: "The style profile below is changed on Inspiration.", help: "style-profiles-and-moodboards", capture: still("Hero project moodboard"), version: 2, changed: "2026-12-20" },
     ],
   }),
   mod({
@@ -149,7 +149,7 @@ export const modules: LessonModule[] = [
       { slug: "add-link", title: "Add From a Link", route: "/catalogue/add-from-link", target: "catalogue.add-link", caption: "Paste a link to a product page to add it here.", help: "add-from-a-link", capture: still("Add from a link form") },
       { slug: "clipper", title: "The Web Clipper", route: "/catalogue/clipper", target: "clipper.setup", markers: ["catalogue.clipper", "clipper.connect"], caption: "Download, install and connect the Web Clipper here in three short steps.", line: "Connect takes one click, with nothing to copy.", help: "web-clipper", version: 2, changed: "2026-12-20", capture: still("Web Clipper page", { scroll: "top" }) },
       { slug: "suppliers", title: "Your Suppliers", route: "/suppliers", target: "suppliers.list", caption: "Each supplier keeps its trade discount and how long it takes.", help: "suppliers", capture: still("Suppliers list") },
-      { slug: "pricing", title: "Client Prices", route: "/projects/[projectId]/edit", target: "pricing.policy", caption: "Choose how client prices are worked out for this project.", line: "Retail, cost plus a markup, or a discount.", help: "client-pricing", capture: still("Hero project edit, pricing in view") },
+      { slug: "pricing", title: "Client Prices", route: "/projects/[projectId]/edit", target: "pricing.policy", caption: "Choose how client prices are worked out for this project.", line: "Retail, cost plus a markup, or a discount.", help: "client-pricing", capture: still("Hero project edit, pricing in view"), version: 2, changed: "2026-12-20" },
     ],
   }),
   mod({
@@ -190,8 +190,9 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 3,
     steps: [
-      { slug: "list", title: "Presentations", route: "/projects/[projectId]/presentations", target: "presentations.list", caption: "A presentation walks the client through your design.", help: "presentations", capture: still("Hero project presentations") },
+      { slug: "list", title: "Presentations", route: "/projects/[projectId]/presentations", target: "presentations.list", markers: ["presentations.access"], caption: "A presentation walks the client through your design.", line: "Who can see it is set on the Portal page.", help: "presentations", capture: still("Hero project presentations"), version: 2, changed: "2026-12-20" },
       { slug: "new", title: "Make One", route: "/projects/[projectId]/presentations", target: "presentations.new", caption: "Click New Presentation to build one from your selections.", help: "presentations", capture: still("Hero project presentations, new control in view", { scroll: "top" }) },
+      { slug: "portal", title: "Give the Client Access", route: "/projects/[projectId]/portal", target: "portal.access", markers: ["portal.invite"], caption: "On Portal, type the client's name and email, then click Give Portal Access.", line: "They sign in with a code sent by email.", help: "clients", capture: still("Hero project portal"), changed: "2026-12-20" },
       { slug: "share", title: "Share a Link", route: "/projects/[projectId]/presentations/[presentationId]", target: "presentation.share", caption: "Send the client a private link so they can view it.", help: "one-time-links", capture: still("A shared presentation") },
       { slug: "approvals", title: "Approvals", route: "/projects/[projectId]/presentations/[presentationId]", target: "presentation.approvals", caption: "The client's approvals and comments show up here.", help: "presentations", capture: still("A presentation with approvals") },
     ],

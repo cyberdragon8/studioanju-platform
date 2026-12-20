@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -58,10 +59,8 @@ function ProjectSummary({ control }: { control: ReturnType<typeof useForm<Projec
 const anchor = "scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1.5rem)]";
 const sections = [
   { id: "details-project", title: "Project and Client" },
-  { id: "details-budget", title: "Budget and Pricing" },
+  { id: "pricing", title: "Budget and Pricing" },
   { id: "details-dates", title: "Dates" },
-  { id: "details-brief", title: "Brief" },
-  { id: "details-scope", title: "Scope" },
 ];
 
 export function ProjectForm({
@@ -162,7 +161,7 @@ export function ProjectForm({
         </FormSection>
         </div>
 
-        <div id="details-budget" className={anchor}>
+        <div id="pricing" className={anchor}>
         <FormSection title="Budget and Pricing" data-guide="pricing.policy">
           <div className="grid content-start gap-2">
             <TextField<ProjectInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" format="dollars" placeholder="85000" hint={budgetHint} />
@@ -209,6 +208,16 @@ export function ProjectForm({
         </FormSection>
         </div>
 
+        {projectId ? (
+          <p className="text-sm text-muted-foreground">
+            The brief, scope and must haves are kept on the{" "}
+            <Link href={`/projects/${projectId}/brief`} className="font-medium text-foreground underline underline-offset-4">
+              Brief
+            </Link>{" "}
+            page.
+          </p>
+        ) : (
+        <>
         <div id="details-brief" className={anchor}>
         <FormSection title="Brief" columns={1}>
           <TextAreaField<ProjectInput> name="brief" label="Design Brief" rows={5} className="min-h-32" count={10000} hint="What the client wants, in their words. A few sentences is enough to start" />
@@ -221,6 +230,8 @@ export function ProjectForm({
           <RowList<ProjectInput> name="constraints" label="Constraints and Must Haves" itemName="constraint" placeholder="For example, Keep the existing dining table" />
         </FormSection>
         </div>
+        </>
+        )}
 
         <FormActions submitLabel={projectId ? "Save Project" : "Create Project"} error={formError} />
       </FormPage>

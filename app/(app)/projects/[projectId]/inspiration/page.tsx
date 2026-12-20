@@ -14,7 +14,7 @@ import { imageCardHost } from "@/components/ui/image-card-actions";
 import { Panel, Pill } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { itemTitle, titleCase } from "@/lib/inspiration/display";
-import { getStyleProfile, listBoards, listInspiration } from "@/lib/inspiration/queries";
+import { getShownStyleProfile, listBoards, listInspiration } from "@/lib/inspiration/queries";
 import { domainApiEnabled } from "@/lib/listings/domain-api";
 import { listingsReady } from "@/lib/listings/ready";
 import { loadProject } from "@/lib/projects/load";
@@ -72,7 +72,7 @@ export default async function InspirationPage({ params, searchParams }: { params
   const rooms = await listRooms(ctx.studio.id, project.id);
   const requested = (await searchParams).room;
   const room = rooms.find((r) => r.id === requested) ?? null;
-  const [items, boards, profile, journeys] = await Promise.all([listInspiration(ctx.studio.id, project.id), listBoards(ctx.studio.id, project.id), getStyleProfile(ctx.studio.id, project.id, room?.id ?? null), loadRoomJourneys(ctx.studio.id, project.id)]);
+  const [items, boards, profile, journeys] = await Promise.all([listInspiration(ctx.studio.id, project.id), listBoards(ctx.studio.id, project.id), getShownStyleProfile(ctx.studio.id, project.id, room?.id ?? null), loadRoomJourneys(ctx.studio.id, project.id)]);
   const journey = room ? journeys.get(room.id) : undefined;
 
   const visible = room ? items.filter((i) => i.roomId === room.id) : items;
@@ -152,15 +152,16 @@ export default async function InspirationPage({ params, searchParams }: { params
       ) : null}
 
       <section id="style-profile" aria-label="Style profile" data-guide="inspiration.profile" className="rise mt-8 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
+        {profile.fromProject ? <p className="mb-3 text-[13px] text-muted-foreground">This room has no profile of its own yet, so it starts from the whole project&apos;s. Saving here keeps a copy for this room.</p> : null}
         {/* The key resets the form when switching between rooms. */}
         <StyleProfileForm
           key={room?.id ?? "project"}
           projectId={project.id}
           roomId={room?.id ?? ""}
-          initial={profileToForm(profile?.content ?? null)}
-          hasSaved={Boolean(profile)}
+          initial={profileToForm(profile.content)}
+          hasSaved={Boolean(profile.own)}
           scopeName={room ? room.name : "Whole Project"}
-          lastSaved={profile ? formatTimestamp(profile.updatedAt) : null}
+          lastSaved={profile.own ? formatTimestamp(profile.own.updatedAt) : null}
           sources={inspiration.filter((i) => i.status === "analysed").slice(0, 5).map((i) => ({ id: i.id, alt: i.analysis?.description ?? i.title ?? "Inspiration image" }))}
         />
       </section>

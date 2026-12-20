@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RoomFilter } from "@/components/projects/workspace/room-filter";
-import { StyleProfileForm } from "@/components/inspiration/style-profile-form";
+import { StyleProfileSummary } from "@/components/inspiration/style-profile-summary";
 import { BoardEditor } from "@/components/moodboard/board-editor";
 import { secondAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import type { BoardImages } from "@/components/moodboard/board-view";
-import { formatTimestamp } from "@/lib/format";
-import { getStyleProfile } from "@/lib/inspiration/queries";
+import { getShownStyleProfile } from "@/lib/inspiration/queries";
 import { boardFor, loadBoardSources } from "@/lib/moodboards/queries";
-import { profileToForm } from "@/lib/validation/inspiration";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 
@@ -23,11 +21,10 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
   const rooms = await listRooms(ctx.studio.id, project.id);
   const requested = (await searchParams).room;
   const room = rooms.find((r) => r.id === requested) ?? null;
-  const [sources, profile, fallback] = await Promise.all([
+  const [sources, profile] = await Promise.all([
     loadBoardSources(ctx.studio.id, project.id, room?.id ?? null),
-    getStyleProfile(ctx.studio.id, project.id, room?.id ?? null),
-    // A room without its own profile starts from the whole project's.
-    room ? getStyleProfile(ctx.studio.id, project.id, null) : Promise.resolve(null),
+    // The same profile Inspiration shows: a room without its own falls back to the whole project's.
+    getShownStyleProfile(ctx.studio.id, project.id, room?.id ?? null),
   ]);
   const title = room ? room.name : project.name;
   const board = await boardFor(ctx.studio.id, project.id, room?.id ?? null, title, sources);
@@ -71,18 +68,9 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
         />
       </section>
 
-      {/* The look behind the board: the same mood card as on Inspiration, changed in place. */}
+      {/* The look behind the board, read only. Inspiration owns the style profile, so it is changed there. */}
       <section id="style-profile" aria-label="Style profile" className="rise mt-6 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
-        <StyleProfileForm
-          key={room?.id ?? "project"}
-          projectId={project.id}
-          roomId={room?.id ?? ""}
-          initial={profileToForm(profile?.content ?? fallback?.content ?? null)}
-          hasSaved={Boolean(profile)}
-          scopeName={room ? room.name : "Whole Project"}
-          lastSaved={profile ? formatTimestamp(profile.updatedAt) : null}
-          sources={sources.images.slice(0, 5).map((i) => ({ id: i.id, alt: i.alt }))}
-        />
+        <StyleProfileSummary content={profile.content} scopeName={room ? room.name : "Whole Project"} fromProject={profile.fromProject} changeHref={`${back}#style-profile`} />
       </section>
     </>
   );

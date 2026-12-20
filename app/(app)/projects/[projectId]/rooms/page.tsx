@@ -1,12 +1,11 @@
 import { TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HelpTip } from "@/components/help-tip";
 import { budgetUse } from "@/components/projects/budget-bar";
 import { RoomsManager } from "@/components/projects/rooms-manager";
 import { textAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
-import { Panel, Stat, StatGrid } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { formatDimensions } from "@/lib/format";
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, moneyInputValue } from "@/lib/pricing/money";
@@ -68,11 +67,14 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
       ) : null}
       {budget.hasBudget ? (
         <section aria-label="Room budgets" className="rise mb-6">
-          <StatGrid className="lg:grid-cols-3">
-            <Stat label={project.gstInclusive ? "Project Budget Including GST" : "Project Budget Before GST"} value={formatMoney(project.budgetCents ?? 0)} help={<HelpTip tip="project.budget" />} />
-            <Stat label="Allocated to Rooms" value={formatMoney(budget.allocated)} help={<HelpTip tip="room.budget" />} />
-            <Stat label={budget.overAllocated ? "Over Allocated By" : "Left to Allocate"} value={formatMoney(Math.abs(budget.unallocated))} tone={budget.overAllocated ? "warn" : undefined} />
-          </StatGrid>
+          {/* The spend figures live on Budget; this page is where each room's budget is typed. */}
+          <p className="text-sm text-muted-foreground">
+            How much is allocated and left to allocate is on{" "}
+            <Link href={`/projects/${project.id}/budget`} className={cn(textAction, "text-foreground")}>
+              Budget
+            </Link>
+            .
+          </p>
           {budget.overAllocated ? (
             <div role="alert" data-guide="rooms.over-budget" className="mt-3 flex items-start gap-2.5 rounded-lg bg-destructive/[0.06] px-3.5 py-2.5 text-sm ring-1 ring-inset ring-destructive/25">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" strokeWidth={1.9} />

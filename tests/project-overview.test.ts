@@ -79,7 +79,7 @@ describe("next step, by stage", () => {
   it("installation: book it once everything has arrived, then hand over", () => {
     const arrived = { stage: "ordering", deliveries: { outstanding: 0, undated: 0, complete: true } };
     expect(step(arrived)).toMatchObject({ key: "install", title: "Book the Installation", href: "/projects/p1/calendar" });
-    expect(step({ ...arrived, installBooked: true })).toMatchObject({ key: "handover", href: "/projects/p1/settings" });
+    expect(step({ ...arrived, installBooked: true })).toMatchObject({ key: "handover", href: "/projects/p1/edit" });
   });
 
   it("handover: send the final invoice, then nothing", () => {

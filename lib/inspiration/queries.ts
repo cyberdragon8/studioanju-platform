@@ -60,3 +60,13 @@ export async function getStyleProfile(studioId: string, projectId: string, roomI
     .limit(1);
   return rows[0] ?? null;
 }
+
+/**
+ * The style profile to show for a project or one room. A room without its own profile shows the whole project's,
+ * so Inspiration and Moodboard always show the same look. `own` is the saved row for this scope, if any.
+ */
+export async function getShownStyleProfile(studioId: string, projectId: string, roomId: string | null) {
+  const [own, project] = await Promise.all([getStyleProfile(studioId, projectId, roomId), roomId ? getStyleProfile(studioId, projectId, null) : Promise.resolve(null)]);
+  const shown = own ?? project;
+  return { own, content: shown?.content ?? null, fromProject: !own && Boolean(project) };
+}

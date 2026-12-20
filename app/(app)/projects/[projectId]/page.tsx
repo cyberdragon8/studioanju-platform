@@ -5,7 +5,6 @@ import { Fragment } from "react";
 import { ThePropertyCard } from "@/components/listings/the-property";
 import { PlanningStatus } from "@/components/planning/planning-status";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
-import { budgetUse } from "@/components/projects/budget-bar";
 import { NextStepPanel, OverviewBlock, RailCard, RailFacts, RoomsGlance, StageBar, WaitingPanel, type OverviewSection, type RoomGlance } from "@/components/projects/overview";
 import { SetupStrip } from "@/components/projects/setup-strip";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
@@ -21,9 +20,9 @@ import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
 import { daysBetween, overviewNextStep, phaseFor, waitingOnYou } from "@/lib/projects/overview";
 import { loadOverview } from "@/lib/projects/overview-data";
+import { summariseRoomProgress } from "@/lib/projects/room-journey";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { loadWorkspaceSummary } from "@/lib/projects/workspace";
-import { againstBudget } from "@/lib/selection/figures";
 import { checklistFacts } from "@/lib/setup/queries";
 import { checklistState } from "@/lib/setup/wizard";
 
@@ -75,13 +74,19 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   const setDates = `${base}/edit#details-dates`;
   const step = overviewNextStep(facts);
 
-  // Each room's steps from inspiration to a render, with its spend against its own budget.
-  const rooms: RoomGlance[] = flow.schedule.rooms.flatMap((r) => {
-    const journey = journeys.get(r.id);
-    if (!journey) return [];
-    const use = budgetUse(againstBudget(r.totals.sellCents, project.gstInclusive), r.budgetCents);
-    return [{ journey, spend: use.text, share: use.share, over: use.over }];
-  });
+  // A compact summary of the rooms' steps. Each room's progress is on Room Progress, and its spend is on Budget.
+  const roomJourneys = flow.schedule.rooms.flatMap((r) => journeys.get(r.id) ?? []);
+  const progress = summariseRoomProgress(roomJourneys);
+  const rooms: RoomGlance = {
+    total: progress.total,
+    steps: [
+      { label: "With Inspiration", done: progress.inspiration },
+      { label: "With Schemes", done: progress.schemes },
+      { label: "Products Chosen", done: progress.chosen },
+      { label: "Rendered", done: progress.rendered },
+    ],
+    next: roomJourneys.find((j) => j.next) ?? null,
+  };
 
   const designer = designers.find((d) => d.id === project.assignedTo)?.name ?? null;
   const quickLinks = [
@@ -111,14 +116,14 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
           title="Rooms at a Glance"
           icon={LayoutTemplate}
           action={
-            rooms.length ? (
+            rooms.total ? (
               <Link href={`${base}/rooms`} className={linkClass}>
                 Open Rooms
               </Link>
             ) : undefined
           }
         >
-          <RoomsGlance rooms={rooms} roomsHref={`${base}/rooms`} />
+          <RoomsGlance rooms={rooms} roomsHref={`${base}/rooms`} progressHref={`${base}/progress`} />
         </OverviewBlock>
       ),
     },
@@ -141,7 +146,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
               ) : (
                 <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                   No brief yet.
-                  <Link href={`${base}/edit#details-brief`} className={tileButton}>
+                  <Link href={`${base}/brief`} className={tileButton}>
                     Write the Brief
                   </Link>
                 </p>

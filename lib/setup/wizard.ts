@@ -323,7 +323,7 @@ export type ChecklistItem = { key: string; label: string; done: boolean; detail:
 /** The checklist, ticked from what the project already has. Every item is something the platform can show. */
 export function checklistState(facts: ChecklistFacts, base: string, portalHref = `${base}/presentations`): { items: ChecklistItem[]; done: number; allDone: boolean } {
   const items: ChecklistItem[] = [
-    { key: "brief", label: "Brief Written", done: facts.briefWritten, detail: "The design brief is on the project.", href: `${base}/edit`, action: "Write the Brief" },
+    { key: "brief", label: "Brief Written", done: facts.briefWritten, detail: "The design brief is on the project.", href: `${base}/brief`, action: "Write the Brief" },
     {
       key: "rooms",
       label: "Rooms Measured",

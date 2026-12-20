@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ClientForm } from "@/components/clients/client-form";
 import { MessagingPanel } from "@/components/clients/messaging-panel";
-import { PortalAccess, type PortalPerson } from "@/components/clients/portal-access";
+import { PortalAccessList, type PortalPerson } from "@/components/clients/portal-access";
 import { ProjectCard } from "@/components/projects/project-card";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { HelpLink } from "@/components/shell/page-header";
@@ -284,15 +284,10 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
             className="rise"
             id="portal"
             title="Portal Access"
-            description="Clients sign in with an emailed code to see where their project is up to, presentations to review, documents to sign, invoices and messages. They never see costs or margin."
+            description="Who can sign in to see their projects. They never see costs or margin. Access is given on each project's Portal page."
             flush
           >
-            <PortalAccess
-              clientId={client.id}
-              people={people}
-              projects={projects.map((p) => ({ id: p.project.id, name: p.project.name }))}
-              defaults={{ name: people.length ? "" : client.name, email: people.length ? "" : (client.email ?? ""), phone: "" }}
-            />
+            <PortalAccessList people={people} projects={projects.map((p) => ({ id: p.project.id, name: p.project.name }))} />
           </Panel>
           <MessagingPanel studioId={ctx.studio.id} clientId={client.id} />
           <Panel className="rise" title="Details" bodyClassName="pt-4">

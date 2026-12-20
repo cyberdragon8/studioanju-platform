@@ -156,11 +156,14 @@ export function WaitingPanel({ rows }: { rows: WaitingRow[] }) {
   );
 }
 
-export type RoomGlance = { journey: RoomJourney; spend: string; share: number | null; over: boolean };
+export type RoomGlance = { total: number; steps: { label: string; done: number }[]; next: RoomJourney | null };
 
-/** A small card for each room: how far it has come from inspiration to a render, and its spend against its budget. */
-export function RoomsGlance({ rooms, roomsHref }: { rooms: RoomGlance[]; roomsHref: string }) {
-  if (!rooms.length) {
+/**
+ * A compact summary of the rooms: how many have reached each step, and the next room to work on. Each room's steps
+ * are on Room Progress and its spend is on Budget, so this only points the way.
+ */
+export function RoomsGlance({ rooms, roomsHref, progressHref }: { rooms: RoomGlance; roomsHref: string; progressHref: string }) {
+  if (!rooms.total) {
     return (
       <p className="text-sm text-muted-foreground">
         No rooms yet.{" "}
@@ -171,46 +174,34 @@ export function RoomsGlance({ rooms, roomsHref }: { rooms: RoomGlance[]; roomsHr
     );
   }
   return (
-    <ul aria-label="Rooms at a glance" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {rooms.map(({ journey, spend, share, over }) => {
-        const done = journey.steps.filter((s) => s.done).length;
-        return (
-          <li key={journey.roomId} className={cn(card, "flex min-w-0 flex-col gap-2 p-3.5")}>
-            <p className="truncate text-[14.5px] font-semibold">{journey.roomName}</p>
-            <ol aria-label={`Steps for the ${journey.roomName}`} className="grid grid-cols-4 gap-1">
-              {journey.steps.map((s) => (
-                <li key={s.key} className="min-w-0">
-                  <span aria-hidden className={cn("block h-1.5 rounded-full", s.done ? "bg-sage" : journey.next?.key === s.key ? "bg-foreground/35" : "bg-muted")} />
-                  <span className={cn("mt-1 block truncate text-[11.5px]", s.done ? "text-foreground" : "text-muted-foreground")}>
-                    {s.label}
-                    <span className="sr-only">{s.done ? ", done" : ", not done yet"}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p className={cn("text-[12.5px]", over ? "font-medium text-clay" : "text-muted-foreground")}>{spend}</p>
-            {share != null ? (
-              <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-muted">
-                <span className={cn("block h-full rounded-full", over ? "bg-clay" : "bg-foreground/70")} style={{ width: `${share}%` }} />
-              </span>
-            ) : null}
-            <div className="mt-auto pt-1">
-              {journey.next ? (
-                <Link href={journey.next.href} className="inline-flex items-center gap-1 text-[13px] font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
-                  {journey.next.action}
-                  <ChevronRight aria-hidden className="size-3.5" strokeWidth={1.8} />
-                </Link>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-sage">
-                  <Check aria-hidden className="size-3.5" strokeWidth={2.4} />
-                  {done === 4 ? "All Four Steps Done" : "Up to Date"}
-                </span>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div className={cn(card, "grid gap-3 p-4")} data-guide="overview.rooms">
+      <dl aria-label="Rooms at a glance" className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+        {rooms.steps.map((s) => (
+          <div key={s.label} className="min-w-0">
+            <dt className="truncate text-[12.5px] text-muted-foreground">{s.label}</dt>
+            <dd className="text-[15px] font-semibold tabular-nums">
+              {s.done} of {rooms.total}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[13px]">
+        {rooms.next?.next ? (
+          <Link href={rooms.next.next.href} className="inline-flex items-center gap-1 font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+            {rooms.next.roomName}: {rooms.next.next.action}
+            <ChevronRight aria-hidden className="size-3.5" strokeWidth={1.8} />
+          </Link>
+        ) : (
+          <span className="inline-flex items-center gap-1 font-medium text-sage">
+            <Check aria-hidden className="size-3.5" strokeWidth={2.4} />
+            Every Room Is Up to Date
+          </span>
+        )}
+        <Link href={progressHref} className="font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+          See Room Progress
+        </Link>
+      </div>
+    </div>
   );
 }
 

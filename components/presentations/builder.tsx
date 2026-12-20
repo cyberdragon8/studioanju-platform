@@ -6,15 +6,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { addSection, createPresentation, createShareLink, deletePresentation, inviteClient, moveSection, removeClient, removeSection, replyAsStudio, revokeShareLink, setPublished, updatePresentation } from "@/app/(app)/projects/presentation-actions";
-import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { addSection, createPresentation, createShareLink, deletePresentation, moveSection, removeSection, replyAsStudio, revokeShareLink, setPublished, updatePresentation } from "@/app/(app)/projects/presentation-actions";
+import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { startLiveSession } from "@/app/present/live/actions";
 import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { formActions, iconAction, secondAction } from "@/components/projects/workspace/ui";
-import { inviteSchema, presentationSchema, sectionKinds, sectionSchema, walkthroughSectionKind, shareLinkSchema, type InviteInput, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
-import { formatAuMobile } from "@/lib/validation/common";
+import { presentationSchema, sectionKinds, sectionSchema, walkthroughSectionKind, shareLinkSchema, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
 
 const link = "text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground disabled:text-muted-foreground disabled:no-underline";
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string } | null;
@@ -278,68 +277,6 @@ export function PublishControls({ projectId, presentationId, published, hasSecti
         )}
       </div>
       <FormError message={error} />
-    </div>
-  );
-}
-
-export type MemberRow = { id: string; name: string; email: string; phone: string | null };
-
-export function Clients({ projectId, members }: { projectId: string; members: MemberRow[] }) {
-  const router = useRouter();
-  const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<InviteInput>({ resolver: zodResolver(inviteSchema), mode: "onTouched", defaultValues: { name: "", email: "", phone: "" } });
-  const onSubmit = form.handleSubmit(async (values) => {
-    setFormError(null);
-    const result = await inviteClient(projectId, values).catch(() => null);
-    if (!result) return setFormError(genericFailure);
-    if (!result.ok) return "fieldErrors" in result ? applyServerErrors<InviteInput>(form.setError, result.fieldErrors) : setFormError(result.formError);
-    toast.success(result.notified ? "Client invited and told about the published presentation" : "Client invited. They will be told when you publish.");
-    form.reset();
-    router.refresh();
-  });
-  return (
-    <div className="grid gap-3">
-      {members.length ? (
-        <ul aria-label="Invited clients" className="divide-y divide-border/70 border-y border-border/70">
-          {members.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
-              <span className="min-w-0 break-words">
-                <span className="block font-medium">{m.name}</span>
-                <span className="block text-[13px] text-muted-foreground">{[m.email, formatAuMobile(m.phone)].filter(Boolean).join(", ")}</span>
-              </span>
-              <ConfirmInline
-                label="Remove Access"
-                ariaLabel={`Remove ${m.name}`}
-                confirmLabel="Confirm Remove Access"
-                message={`${m.name} will no longer be able to open this project's presentations. Their comments and decisions are kept.`}
-                onConfirm={async () => {
-                  const result = await removeClient(projectId, m.id).catch(() => null);
-                  if (!result?.ok) return void toast.error(genericFailure);
-                  toast.success("Access removed");
-                  router.refresh();
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted-foreground">No clients invited to this project yet.</p>
-      )}
-      <FormProvider {...form}>
-        <form onSubmit={onSubmit} noValidate aria-label="Invite a client" className="grid gap-1">
-          <div className="grid gap-x-3 gap-y-1 sm:grid-cols-3 xl:grid-cols-1">
-            <TextField<InviteInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
-            <EmailField<InviteInput> name="email" label="Email Address" tip="presentation.invite" />
-            <PhoneField<InviteInput> name="phone" label="Mobile for Texts" tip="presentation.sms" kind="mobile" />
-          </div>
-          <FormError message={formError} />
-          <div>
-            <Button type="submit" variant="outline" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Inviting" : "Invite Client"}
-            </Button>
-          </div>
-        </form>
-      </FormProvider>
     </div>
   );
 }

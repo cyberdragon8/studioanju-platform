@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clients, PresentationForm } from "@/components/presentations/builder";
+import { PresentationForm } from "@/components/presentations/builder";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
 import { db } from "@/lib/db";
@@ -51,8 +51,33 @@ export default async function PresentationsPage({ params }: { params: Promise<{ 
           <Panel title="New Presentation" data-guide="presentations.new">
             <PresentationForm projectId={project.id} presentationId={null} initial={{ title: "", intro: "" }} />
           </Panel>
-          <Panel title="Clients on This Project" description="Invited clients sign in with an emailed code and see every published presentation. They never see costs or margin.">
-            <Clients projectId={project.id} members={members.map((m) => ({ id: m.id, name: m.name, email: m.email, phone: m.phone }))} />
+          <Panel
+            title="Who Can See This"
+            description="People with portal access see every published presentation. They never see costs or margin."
+            data-guide="presentations.access"
+            action={
+              <Link href={`/projects/${project.id}/portal`} className="text-sm font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+                Manage on Portal
+              </Link>
+            }
+          >
+            {members.length ? (
+              <ul aria-label="People who can see presentations" className="grid gap-1.5 text-[15px]">
+                {members.map((m) => (
+                  <li key={m.id} className="min-w-0 break-words">
+                    <span className="font-medium">{m.name}</span> <span className="text-[13px] text-muted-foreground">{m.email}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">
+                Nobody yet. Give the client access on the{" "}
+                <Link href={`/projects/${project.id}/portal`} className="font-medium text-foreground underline underline-offset-4">
+                  Portal
+                </Link>{" "}
+                page.
+              </p>
+            )}
           </Panel>
         </div>
       </div>
