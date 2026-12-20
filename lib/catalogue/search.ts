@@ -6,6 +6,7 @@ import { productTypeName } from "./product-types";
 import { allRules, CATALOGUE_PAGE_SIZE, catalogueConditions, hasRetail, lastUpdated, loadProductCards, lowestRetail, lowestTrade, marginBpsOf, skuContains, wordContains, type CatalogueFilter, type ProductCard } from "./queries";
 import { embedQuery, knownQueryVector, queryVector } from "./query-vectors";
 import { logTimings, startTimings, timed, type Timings } from "./timing";
+import { forRoom } from "./room-fit";
 import { combinePriceLimits, combineSizeLimits, noSize, parseSearchQuery, rankResults, sortResults, wantsLookMatch, type ParsedQuery, type Shape, type SizeLimits } from "./search-query";
 
 // Smart search for the catalogue and the command palette. A search like "oat boucle armchair under 2k" is read
@@ -81,6 +82,11 @@ export async function runSearch(plan: SearchPlan, vector: number[] | null, timin
     supplierId: products.supplierId,
     supplierDiscountBps: suppliers.defaultDiscountBps,
     minTradeCents: lowestTrade(),
+    // For searching for a room.
+    productType: products.productType,
+    widthMm: products.widthMm,
+    depthMm: products.depthMm,
+    heightMm: products.heightMm,
   };
   const select = (where: SQL | undefined, limit: number, byLook: boolean) =>
     db
@@ -133,7 +139,7 @@ export async function runSearch(plan: SearchPlan, vector: number[] | null, timin
   for (const row of [...byText, ...byLook]) merged.set(row.id, { ...row, skuMatch: Boolean(row.skuMatch), typeMatch: Boolean(row.typeMatch), price: row.price == null ? null : Number(row.price), distance: row.distance == null ? null : Number(row.distance) });
   // Margin follows the discount rules, so it is worked out here for the products found, by the same sums as the cards.
   const rules = sort === "margin" ? await allRules(studioId) : [];
-  const scored = rankResults([...merged.values()], parsed.words, parsed.words.join(" "));
+  const scored = forRoom(rankResults([...merged.values()], parsed.words, parsed.words.join(" ")), filter.room ?? null, sort === "best");
   const ranked = sortResults(sort === "margin" ? scored.map((r) => ({ ...r, marginBps: marginBpsOf({ ...r, minRetailCents: r.price }, rules) })) : scored, sort);
 
   const total = ranked.length;

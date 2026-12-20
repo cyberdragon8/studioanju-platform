@@ -213,9 +213,9 @@ export async function projectSchemeSummaries(studioId: string, projectId: string
 }
 
 /** The scheme piece a designer is finding a product for, named on the catalogue page. Null when it is not theirs. */
-export async function pieceToFind(studioId: string, projectId: string, schemeId: string, pieceId: string): Promise<{ name: string; productType: string; schemeName: string; roomName: string } | null> {
+export async function pieceToFind(studioId: string, projectId: string, schemeId: string, pieceId: string): Promise<{ name: string; productType: string; quantity: number; schemeName: string; roomId: string; roomName: string } | null> {
   const [row] = await db
-    .select({ name: schemePieces.name, productType: schemePieces.productType, schemeName: roomSchemes.name, roomName: rooms.name })
+    .select({ name: schemePieces.name, productType: schemePieces.productType, quantity: schemePieces.quantity, schemeName: roomSchemes.name, roomId: rooms.id, roomName: rooms.name })
     .from(schemePieces)
     .innerJoin(roomSchemes, eq(schemePieces.schemeId, roomSchemes.id))
     .innerJoin(rooms, eq(roomSchemes.roomId, rooms.id))

@@ -39,7 +39,13 @@ Each product card shows the supplier's logo as a small tile beside their name. Q
 
 ### Suggestions as You Type
 
-After two letters, a list opens under **Search** with matching product types and how many of each you have, suppliers, brands, colours, materials and up to five products with their pictures.
+After two letters, a list opens under **Search** with matching product types and how many of each you have, suppliers, brands, colours, materials and up to five products.
+
+Each product row shows a picture, the name with your words in bold and the client price on the right. If you can see costs, it also shows what it costs you and your margin. The line below shows the supplier with its logo, the type, size, main colour or material, and how soon you can get it: **In stock**, a lead time such as **8 weeks**, or **Discontinued**.
+
+- **The same product at two suppliers** shows once, with a small **Also at** link to the other supplier and its price.
+- **See All Results** at the foot of the list shows how many products your words find. Choose it, or press Enter, to see them all.
+- **Finding for a room**, each product also says whether it fits the room and stays in budget.
 
 <Steps>
 <Step title="Choose a Type, Supplier, Colour or Material">
@@ -56,7 +62,7 @@ Searches for the words as typed.
 </Step>
 </Steps>
 
-Use the up and down arrows to move through the list, Enter or Tab to choose, and Esc to close it. On a phone or iPad, tap a suggestion. The **Colour** and **Material** fields under **More Filters** suggest the colours and materials your catalogue holds.
+Use the up and down arrows to move through the list, Enter or Tab to choose, and Esc to close it. When finding for a room, press **A** on a highlighted product to add it to that room. On a phone or iPad, tap a suggestion. The **Colour** and **Material** fields under **More Filters** suggest the colours and materials your catalogue holds.
 
 ### Searching by Size
 
@@ -130,7 +136,7 @@ Matching by look uses what AI noted from each product's photo. Products still wa
 
 Hover over a product and round buttons appear at the top right of its photo. On a phone or iPad they always show.
 
-- **Quick View** slides in a panel with a large picture, the details, and the retail price, what it costs you and your margin for each option.
+- **Quick View** slides in a panel with a large picture, the details, and the retail price, what it costs you and your margin for each option. Below are **Similar for Less** and **Similar, Shorter Lead Time**.
 - **Add to Room**, the plus, opens a small picker over the card, so the card stays the same size.
 - The star adds the product to **Favourites**.
 
@@ -155,12 +161,46 @@ Adding a product never selects it. It sits with the other options until you choo
 Choose **Browse the Catalogue** on an item in Selections, or **Find a Product** on a scheme. The plus on each product then adds it straight to that room in one click, and its name says which room, such as Add to Lounge.
 </Callout>
 
+## Finding for a Room
+
+Open the catalogue from a room and it searches for that room. This happens when you choose **Browse the Catalogue** on an item in Selections, or **Find a Product** on a scheme.
+
+A slim bar above the results names the room and project, the room's size, the budget left and the room's style, such as **Finding for Lounge, 2 Norwich Street · 6.2 x 4.5 m · Budget left $8,400 · Relaxed Coastal, Soft Hamptons**.
+
+<KeyFacts items={[
+  { label: "Fits the room", value: "Its width fits along one wall, and its depth plus a 600 mm walkway fits along the other" },
+  { label: "Too big for the room", value: "It does not fit either way round, or it is taller than the ceiling" },
+  { label: "Within budget", value: "What the client pays, for as many as the item needs, is within the budget left" },
+  { label: "Over budget by $1,200", value: "How much more it costs than the budget left" },
+]} />
+
+- **The budget left** is the room's budget less what is chosen in the room. When you came from an item, what is chosen for that item is added back, since a new product would take its place. Prices follow the project's pricing, and the budget's own GST setting.
+- **Best Match** puts products that fit, are within budget and look closest to the room's style profile first. Nothing is hidden, and other orders such as **Price Low to High** stay as they are.
+- **Show Only What Fits**, in the bar, hides products that are too big or over budget. Products with no size or price on file stay in the list.
+- **The cross** at the end of the bar goes back to the whole catalogue.
+
+Each card shows a small line, such as **Fits the room, Within budget**. The fit only shows when both the product's and the room's sizes are on file. Add room sizes on the project's **Rooms** page.
+
+<Callout type="note" title="From Any Room">
+A link with project, room and item in the address, such as one saved from a room, opens the catalogue the same way.
+</Callout>
+
+## Similar for Less, and Sooner
+
+Quick View and the product page show up to two short rows under the prices:
+
+- **Similar for Less**: up to six products of the same type that look close to this one and cost the client less. Each says how much less, such as **$640 less**.
+- **Similar, Shorter Lead Time**: up to six look alikes that are in stock, or arrive at least two weeks sooner. Each says **In stock** or how much sooner, such as **3 weeks sooner**.
+
+The closest look comes first. A row with nothing in it is left out. The plus on each picture adds it to a room, the same as on the catalogue cards. The lead time is the one noted on the product, or else the supplier's.
+
 ## The Product Page
 
 <ScreenMap label="Sections on a product page" items={[
   { name: "Add to Room", text: "At the top, beside the picture. Choose the project, room, item and how many. On a phone, use the Add to Room bar at the bottom.", icon: "package-check" },
   { name: "Prices and Margin", text: "Retail, what it costs you and your margin for each option, with how the cost was worked out. Set prices by hand here.", icon: "tag" },
   { name: "Details", text: "Brand, category, size in millimetres, materials and colour.", icon: "ruler" },
+  { name: "Similar for Less and Sooner", text: "Look alikes of the same type that cost less, or arrive sooner. A row with nothing in it is left out.", icon: "tag" },
   { name: "More Like This", text: "Eight products from your catalogue that look the most alike, matched from their photos.", icon: "images" },
   { name: "Price History", text: "Every price change and where it came from.", icon: "history" },
 ]} />

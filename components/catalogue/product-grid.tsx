@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { toast } from "sonner";
 import { setFavourite } from "@/app/(app)/catalogue/favourite-actions";
 import { quickAddToRoom, chooseCatalogueProductForPiece } from "@/app/(app)/catalogue/search-actions";
@@ -42,6 +42,8 @@ export type CatalogueCard = {
   favourite: boolean;
   /** The product's type key, such as "sofa", used to name a new item and find matching ones. */
   productType: string | null;
+  /** Searching for a room: "Fits the room", "Over budget by $1,200". Good lines show in sage, the others in clay. */
+  fit?: { text: string; good: boolean }[];
 };
 
 /** A scheme piece being found a product for, from Find a Product on a scheme. */
@@ -73,6 +75,16 @@ export function ProductGrid({ cards, canAddToRoom, forPiece = null, forSlot = nu
                 <span className="truncate">{p.detail}</span>
               </span>
               {p.size ? <span className="block truncate text-[13px] leading-5 text-muted-foreground">{p.size}</span> : null}
+              {p.fit?.length ? (
+                <span data-guide="catalogue.fit-line" className="block text-[13px] font-medium leading-5">
+                  {p.fit.map((line, i) => (
+                    <Fragment key={line.text}>
+                      {i ? <span className="text-muted-foreground">, </span> : null}
+                      <span className={line.good ? "text-sage" : "text-clay"}>{line.text}</span>
+                    </Fragment>
+                  ))}
+                </span>
+              ) : null}
               <span className="mt-auto block pt-2">
                 {p.price ? (
                   <span className="block">

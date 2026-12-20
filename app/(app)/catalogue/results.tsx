@@ -8,6 +8,7 @@ import { productTypeName } from "@/lib/catalogue/product-types";
 import { describeSize, formatDimensions, hasSize, shapeLabel, type SizeLimits } from "@/lib/catalogue/search-query";
 import type { SmartSearchResult } from "@/lib/catalogue/search";
 import { productImageSrc } from "@/lib/catalogue/upsert";
+import { budgetFit, clientPrice, fitHint, fitLines, sizeFit, type RoomRanking } from "@/lib/catalogue/room-fit";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 import type { SupplierMark } from "@/lib/suppliers/logo-parse";
@@ -34,7 +35,16 @@ export type ResultsView = {
   forSlot: SlotTarget | null;
   /** Each supplier's logo by supplier id, or null before logos are set up (no tile is shown). */
   logos: Record<string, SupplierMark> | null;
+  /** The room being searched for, for the fit line on each card. */
+  room: RoomRanking | null;
 };
+
+/** "Fits the room" and "Within budget" for a card, when searching for a room. */
+function roomLines(p: ProductCard, room: RoomRanking | null) {
+  if (!room) return [];
+  const sell = clientPrice(p, room.rules.filter((r) => r.supplierId === p.supplierId), room.policy);
+  return fitLines({ size: sizeFit(p, room.size, fitHint(p)), budget: budgetFit(sell, room.budget) }, formatMoney);
+}
 
 type Result = { rows: ProductCard[]; total: number; page: number; pages: number; parsed?: SmartSearchResult["parsed"] | null };
 
@@ -122,6 +132,7 @@ export function CatalogueResults({ result, view, sizeNote, refining = false }: {
                 isNew: dates.isNew,
                 favourite: Boolean(p.favourite),
                 productType: p.productType ?? null,
+                fit: roomLines(p, view.room),
               };
             })}
           />

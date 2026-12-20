@@ -2,7 +2,7 @@
 
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { catalogueSuggestions } from "@/app/(app)/catalogue/search-actions";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,16 @@ import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import type { Suggestion } from "@/lib/search/suggest";
 import { cn } from "@/lib/utils";
 import { rememberView, useCatalogueBrowser } from "./browser";
+import { useContextAdd, type RoomTarget } from "./context-add";
+import type { PieceTarget, SlotTarget } from "./product-grid";
+import { renderCatalogueSuggestion } from "./suggestion-row";
+
+/** The room the catalogue is searching for, as the suggestions need it: sizes, budget left and pricing. */
+export type SuggestRoom = {
+  size: { lengthMm: number | null; widthMm: number | null; heightMm: number | null };
+  budget: { remainingCents: number; includesGst: boolean; quantity: number } | null;
+  policy: { policy: "retail" | "markup" | "discount"; adjustBps: number };
+};
 
 const control = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 const small = "text-xs font-medium text-muted-foreground";
@@ -35,7 +45,6 @@ const WORDS: TypedKey[] = ["q", "colour", "material"];
 const number = (value: string) => value.replace(/[^\d.]/g, "");
 const clean = (t: Typed): Typed => Object.fromEntries(TYPED.map((k) => [k, WORDS.includes(k) ? t[k].trim() : number(t[k])])) as Typed;
 
-const loadAll = (query: string) => catalogueSuggestions(query);
 const loadColours = (query: string) => catalogueSuggestions(query, "colour");
 const loadMaterials = (query: string) => catalogueSuggestions(query, "material");
 
@@ -49,12 +58,21 @@ export function CatalogueFilters({
   types,
   sort: sortInUse,
   canSeeCosts,
+  room = null,
+  forSlot = null,
+  forPiece = null,
+  forRoom = null,
 }: {
   suppliers: { id: string; name: string }[];
   types: { key: string; name: string }[];
   /** The order the results are in now, which is the remembered one when the address does not name one. */
   sort: SortKey;
   canSeeCosts: boolean;
+  /** Searching for a room: each suggested product says whether it fits, and A adds the highlighted one to the room. */
+  room?: SuggestRoom | null;
+  forSlot?: SlotTarget | null;
+  forPiece?: PieceTarget | null;
+  forRoom?: RoomTarget | null;
 }) {
   const router = useRouter();
   const { apply, applySoon, cancel, value } = useCatalogueBrowser();
@@ -62,6 +80,10 @@ export function CatalogueFilters({
   const id = (key: string) => `${baseId}-${key}`;
   const [typed, setTyped] = useState<Typed>(() => Object.fromEntries(TYPED.map((k) => [k, value(k)])) as Typed);
   const [showMore, setShowMore] = useState<boolean | null>(null);
+  const roomKey = room ? JSON.stringify(room) : "";
+  // The room is compared by its contents, so a new render does not fetch the suggestions again.
+  const loadAll = useCallback((query: string) => catalogueSuggestions(query, undefined, roomKey ? (JSON.parse(roomKey) as SuggestRoom) : null), [roomKey]);
+  const contextAdd = useContextAdd(forSlot, forPiece, forRoom);
 
   // Typing updates the address and the results a moment after the last key. Unchanged values are not sent again.
   const type = (field: TypedKey, text: string) => {
@@ -84,6 +106,7 @@ export function CatalogueFilters({
       cancel();
       return router.push(`/catalogue/${chosen.value}`);
     }
+    if (chosen.kind === "all") return now(forSearch(clean(typed)));
     if (chosen.kind === "brand") {
       setTyped((t) => ({ ...t, q: chosen.value }));
       return now(forSearch({ q: chosen.value }));
@@ -173,6 +196,19 @@ export function CatalogueFilters({
             onPick={pick}
             load={loadAll}
             listLabel="Suggestions"
+            groupLabels="title"
+            renderOption={(s, state) =>
+              renderCatalogueSuggestion(s, state, (productId) => {
+                cancel();
+                router.push(`/catalogue/${productId}`);
+              })
+            }
+            onOptionKey={(key, s) => {
+              // A adds the highlighted product to the room the catalogue is searching for.
+              if (key.toLowerCase() !== "a" || !contextAdd || !s.product) return false;
+              void contextAdd.add({ id: s.id.slice("product:".length), name: s.label, productType: s.product.productType });
+              return true;
+            }}
             placeholder="Name, code, or describe it: round oak table 120cm under 2k"
             maxLength={100}
             className="bg-background pl-10 pr-12 [&::-webkit-search-cancel-button]:hidden"

@@ -22,6 +22,8 @@ import { productClips } from "@/lib/db/schema";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { listRules } from "@/lib/catalogue/queries";
 import { moreLikeThis } from "@/lib/catalogue/search";
+import { findAlternatives } from "@/lib/catalogue/alternatives-query";
+import { SimilarRows } from "@/components/catalogue/similar-rows";
 import { listProjectsForPicker } from "@/lib/finishes/queries";
 import { collectionsOf, isFavourite, listCollections } from "@/lib/sourcing/queries";
 import { productImageSrc } from "@/lib/catalogue/upsert";
@@ -47,9 +49,11 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   const found = z.uuid().safeParse(productId).success ? await findProduct(ctx.studio.id, productId) : null;
   if (!found) notFound();
   const { product, supplier, variants, history } = found;
-  const [rules, similar, projects, starred, collections, memberOf, [clip], logos] = await Promise.all([
+  const [rules, similar, alternatives, projects, starred, collections, memberOf, [clip], logos] = await Promise.all([
     listRules(ctx.studio.id, supplier.id),
     moreLikeThis(ctx.studio.id, product.id, 8),
+    // The two rows are extras, so the page still opens if they cannot be found.
+    findAlternatives(ctx.studio.id, product.id).catch(() => ({ cheaper: [], faster: [] })),
     listProjectsForPicker(ctx.studio.id),
     isFavourite(ctx.studio.id, product.id),
     listCollections(ctx.studio.id),
@@ -202,6 +206,11 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       <ProductSource studioId={ctx.studio.id} productId={product.id} productName={product.name} url={product.url} />
 
       <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8">
+        {alternatives.cheaper.length || alternatives.faster.length ? (
+          <div className="rise rounded-2xl bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-8">
+            <SimilarRows alternatives={alternatives} canAddToRoom={canAdd} />
+          </div>
+        ) : null}
         {similar.length ? (
           <Panel
             className="rise"
