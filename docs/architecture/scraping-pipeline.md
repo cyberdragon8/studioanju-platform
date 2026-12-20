@@ -127,6 +127,19 @@ Each product page is read in this order:
 
 There is a 400 millisecond pause between pages inside a batch.
 
+### New and Changed Only
+
+`lib/scraping/differential.ts`. A run is either New and Changed (the default) or a Full Refresh (`scrape_runs.full_refresh`).
+
+| Source | New and Changed | Full Refresh |
+|---|---|---|
+| Product feed | Every feed page is read. A product whose `source_version` (Shopify `updated_at` plus a fingerprint of option prices, stock, codes and names) matches what was saved is skipped: no upsert, no picture. It is only stamped `last_seen_at` | Every product is saved |
+| Sitemap | The sitemap is read. `supplier_pages` keeps each listed URL with its `lastmod` and `last_read_at`. A page is read when it is new, never read, its `lastmod` is after `last_read_at`, or its product is discontinued. Known pages with no `lastmod` are read in a rolling slice: the quarter read longest ago, never within 6 days. Skipped pages have their products stamped `last_seen_at` | Every page is read |
+
+Products still listed are stamped as seen, so `markDiscontinued` only marks products whose URL or handle left the listing (shown as possibly discontinued). Scheduled runs are a Full Refresh on the first Sunday night of the month, or when the supplier's last full read is over 35 days old (`wantsFullRead` in `lib/scraping/schedule.ts`). Update All offers both. Retry keeps the round's choice. Runs count `products_new`, `products_changed` and `products_unchanged`.
+
+Pictures are stored under a name made from their source address (`pictureBlobPath`), and a picture address any product of the studio already holds is shared rather than downloaded again (`planPictureCopies` in `lib/catalogue/pictures.ts`).
+
 ### 3. AI Page Reading
 
 `lib/ai/extract-products.ts`. For the `html_ai` method, and as the fallback for a trade portal with no feed. The page is cut down to its text, links and images (at most 60,000 characters) and sent to the `extraction` model from `lib/ai/models.ts` with a fixed schema: name, link, image, price, code, brand, category.
