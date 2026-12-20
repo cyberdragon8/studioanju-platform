@@ -6,5 +6,5 @@ export const BOT_NAME = "CatalogueReader";
 export const BOT_USER_AGENT = `Mozilla/5.0 (compatible; ${BOT_NAME}/1.0)`;
 
 // Robots rules written for the name the reader used before keep applying, so a site that turned the old name away
-// still is.
-export const EARLIER_BOT_NAMES = ["StudioAnjuBot"] as const;
+// still is. StudioAnju-FeedReader was the trend feed collector's name.
+export const EARLIER_BOT_NAMES = ["StudioAnjuBot", "StudioAnju-FeedReader"] as const;

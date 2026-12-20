@@ -58,7 +58,7 @@ export async function loadBoardSources(studioId: string, projectId: string, room
       name: option.variantName === "Standard" ? option.productName : `${option.productName}, ${option.variantName}`,
       item: slot.name,
       roomName: room.name,
-      image: productImageSrc({ id: option.productId, imageUrl: option.imageUrl, imageBlobPathname: option.imageBlobPathname }),
+      image: productImageSrc({ id: option.productId, imageBlobPathname: option.imageBlobPathname }),
       materials: more?.materials ?? null,
       colour: more?.colour ?? null,
     });

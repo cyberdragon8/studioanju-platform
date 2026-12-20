@@ -32,6 +32,7 @@ import { catalogueFacets } from "@/lib/catalogue/facet-queries";
 import { formatList, parseList, priceFromParams } from "@/lib/catalogue/facets";
 import { catalogueMarginTargetBps } from "@/lib/pricing/guardrail";
 import { BlendedResults, CatalogueResults, type ResultsView } from "./results";
+import { queuePictureCopies } from "@/lib/catalogue/picture-queue";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -166,6 +167,8 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     // Open price and stock alerts, counted on their tab.
     countOpenAlertsForStudio(ctx.studio.id).catch(() => 0),
   ]);
+  // Cards whose picture has not been copied yet show a placeholder. Ask the pipeline to copy those pictures.
+  queuePictureCopies(ctx.studio.id, found.first.rows);
   // How many products a size field leaves out for having no size on file. Only without words, where it is exact.
   // It follows the results in, so the products never wait for the count.
   // How many products each Colour and Material choice would show with the other filters. Sent on to the filter bar

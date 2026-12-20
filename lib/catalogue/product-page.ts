@@ -32,7 +32,7 @@ export async function loadGallery(studioId: string, product: Main): Promise<Gall
   const thumb = productPicture(product, "tile");
   const main = productPicture(product, "detail");
   if (thumb && main) {
-    const original = product.imageBlobPathname ? `/api/products/${product.id}/image` : (product.imageUrl ?? main.src);
+    const original = `/api/products/${product.id}/image`;
     items.push({ thumb, main, zoom: pictureLink(product.imageLargePathname) ?? original, original });
   }
   const extra = await db

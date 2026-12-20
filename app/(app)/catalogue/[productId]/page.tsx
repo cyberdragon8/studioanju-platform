@@ -41,6 +41,7 @@ import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money
 import { basisLabels, marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 import { cn } from "@/lib/utils";
 import { formatSupplierPrice, isPriceOnApplication } from "@/lib/pricing/poa";
+import { queuePictureCopies } from "@/lib/catalogue/picture-queue";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -84,6 +85,9 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
     alsoFromSupplier(ctx.studio.id, supplier.id, product.id),
     canAdd ? usedInProjects(ctx.studio.id, product.id) : Promise.resolve([]),
   ]);
+
+  // Pictures are only shown from our stored copy. Any not copied yet are queued for copying.
+  queuePictureCopies(ctx.studio.id, [product, ...similar]);
 
   // The record's dates. A change to an option's price, stock or name counts as an update to the product.
   const lastUpdated = new Date(Math.max(product.updatedAt.getTime(), ...variants.map((v) => v.updatedAt.getTime())));

@@ -196,7 +196,7 @@ export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestion
                         <>
                           {s.image !== undefined ? (
                             s.image ? (
-                              // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                              // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
                               <img src={s.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-10 shrink-0 rounded-lg bg-white object-contain p-0.5 ring-1 ring-foreground/[0.06]" />
                             ) : (
                               <span aria-hidden className="size-10 shrink-0 rounded-lg bg-muted" />

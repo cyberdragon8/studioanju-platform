@@ -89,7 +89,7 @@ export function ProductTiles({ scheme, settled, className }: { scheme: SchemeVie
             <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-card ring-1 ring-foreground/[0.08]">
               <div className={cn(imageCardHost, "aspect-square bg-white")}>
                 {piece.product.imageSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- the supplier's own product photo
+                  // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product photo
                   <img src={piece.product.imageSrc} alt={`${piece.name}: ${piece.product.name}`} className="h-full w-full object-contain p-1.5" loading="lazy" />
                 ) : (
                   <span className="flex h-full items-center justify-center p-2 text-center text-[11px] text-neutral-600">No Photo</span>

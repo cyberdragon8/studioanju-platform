@@ -24,6 +24,7 @@ import {
 } from "@/lib/db/schema";
 import { checkFit, openingsFor, type FitResult, type Opening, type Size } from "./fit";
 import type { SampleLocation } from "./sample-library";
+import { productImageSrc } from "@/lib/catalogue/picture-address";
 
 // Reads for Fit Check, favourites, room templates and the sample library. Every query takes the studio id and filters on it.
 
@@ -152,7 +153,7 @@ async function templateItems(studioId: string, templateIds: string[]): Promise<M
       variantId: variant?.id ?? null,
       productName: product?.name ?? item.productName,
       productId: product?.id ?? null,
-      image: product ? (product.imageBlobPathname ? `/api/products/${product.id}/image` : product.imageUrl) : null,
+      image: product ? productImageSrc(product) : null,
       supplierName,
       retailCents: variant?.retailCents ?? null,
       discontinued: Boolean(product?.discontinuedAt),

@@ -43,7 +43,7 @@ export const smallButton =
 /** A product picture, or a neutral tile with a drawing of the kind of item when there is none. */
 export function Thumb({ src, item, className }: { src: string | null; item?: IconSource; className?: string }) {
   if (src)
-    // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+    // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
     return <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" className={cn("size-10 shrink-0 rounded-lg bg-muted object-cover ring-1 ring-foreground/[0.06]", className)} />;
   return (
     <span aria-hidden className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.04] text-foreground/55 ring-1 ring-foreground/[0.06] ring-inset", className)}>

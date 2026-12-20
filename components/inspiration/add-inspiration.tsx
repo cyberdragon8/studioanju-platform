@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { checkImageUpload } from "@/lib/inspiration/image-type";
 import { cn } from "@/lib/utils";
 import { boardSchema, conceptSchema, linkSchema, type BoardInput, type ConceptInput, type LinkInput } from "@/lib/validation/inspiration";
+import { previewImageSrc } from "@/lib/catalogue/picture-address";
 
 type Room = { id: string; name: string };
 type Props = { projectId: string; rooms: Room[]; roomId: string };
@@ -110,8 +111,8 @@ function LinkTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () => v
                       aria-label={`Save image ${i + 1}`}
                       onChange={() => setChosen((c) => (on ? c.filter((x) => x !== src) : c.length < 8 ? [...c, src] : c))}
                     />
-                    {/* eslint-disable-next-line @next/next/no-img-element -- preview of an image on another site */}
-                    <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full bg-muted object-cover" />
+                    {/* eslint-disable-next-line @next/next/no-img-element -- an image on another site, fetched by the platform for the preview */}
+                    <img src={previewImageSrc(src) ?? ""} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full bg-muted object-cover" />
                   </label>
                 </li>
               );

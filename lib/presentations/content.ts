@@ -9,6 +9,8 @@ import { photoTourReady } from "@/lib/tour/ready";
 import type { TourView } from "@/lib/tour/view";
 import { loadWalkLevels, sceneFinishes, type LevelData } from "@/lib/plans/scene-data";
 import type { SceneFinish } from "@/lib/plans/scene";
+import { presentationProductImageSrc } from "@/lib/catalogue/picture-address";
+import { queuePictureCopies } from "@/lib/catalogue/picture-queue";
 import { changeSinceApproval, type Change, type Shown } from "./summary";
 import { WALKTHROUGH_KIND } from "./walkthrough";
 
@@ -104,7 +106,9 @@ export async function loadSections(studioId: string, projectId: string, presenta
 
   // Where each picture on an arranged board loads from. Only images the image route will agree to serve get an address.
   const boardProductIds = [...new Set(layouts.flatMap((l) => l.items.filter((i) => i.kind === "product" && i.refId).map((i) => i.refId!)))];
-  const boardProducts = boardProductIds.length ? await db.select({ id: products.id, imageUrl: products.imageUrl, imageBlobPathname: products.imageBlobPathname }).from(products).where(and(eq(products.studioId, studioId), inArray(products.id, boardProductIds))) : [];
+  const boardProducts = boardProductIds.length ? await db.select({ id: products.id, imageBlobPathname: products.imageBlobPathname }).from(products).where(and(eq(products.studioId, studioId), inArray(products.id, boardProductIds))) : [];
+  // Pictures not copied yet show a plain placeholder and are queued for copying.
+  queuePictureCopies(studioId, [...boardProducts, ...(schedule?.rooms ?? []).flatMap((r) => r.slots.flatMap((slot) => slot.options.filter((o) => o.selected).map((o) => ({ id: o.productId, imageBlobPathname: o.imageBlobPathname }))))]);
   const boardImages = (items: BoardDoc["items"], roomId: string | null) => {
     const out: Record<string, string | null> = {};
     for (const item of items) {
@@ -114,7 +118,7 @@ export async function loadSections(studioId: string, projectId: string, presenta
         out[item.refId] = image && (!roomId || image.roomId === roomId) ? `/api/present/${presentationId}/image?image=${item.refId}` : null;
       } else if (item.kind === "product") {
         const product = boardProducts.find((p) => p.id === item.refId);
-        out[item.refId] = product ? (product.imageBlobPathname ? `/api/present/${presentationId}/image?product=${product.id}` : product.imageUrl) : null;
+        out[item.refId] = product ? presentationProductImageSrc(presentationId, product) : null;
       }
     }
     return out;
@@ -154,8 +158,8 @@ export async function loadSections(studioId: string, projectId: string, presenta
             variantId: chosen.variantId,
             name: slot.name,
             product,
-            // Our stored copy where there is one, so a supplier moving or blocking the picture cannot break the presentation.
-            imageUrl: chosen.imageBlobPathname ? `/api/present/${presentationId}/image?product=${chosen.productId}` : chosen.imageUrl,
+            // Only our stored copy, never the supplier's address, so the supplier's site never sees the client.
+            imageUrl: presentationProductImageSrc(presentationId, { id: chosen.productId, imageBlobPathname: chosen.imageBlobPathname }),
             quantity: slot.quantity,
             priceCents: price,
             totalCents: price == null ? null : price * slot.quantity,

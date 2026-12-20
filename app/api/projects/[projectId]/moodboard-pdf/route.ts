@@ -9,6 +9,7 @@ import { formatTimestamp } from "@/lib/format";
 import { boardFor, loadBoardSources } from "@/lib/moodboards/queries";
 import { renderMoodboardPdf } from "@/lib/moodboards/pdf";
 import { getProject, getRoom } from "@/lib/projects/queries";
+import { queuePictureCopies } from "@/lib/catalogue/picture-queue";
 
 // The arranged moodboard as a branded PDF: a cover, the board at its chosen size, then the palette and materials.
 // Studio only. Clients see boards through presentations.
@@ -30,10 +31,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ proj
   const productIds = [...new Set(doc.items.filter((i) => i.kind === "product" && i.refId).map((i) => i.refId!))];
   const [imageRows, productRows, branding] = await Promise.all([
     inspirationIds.length ? db.select({ id: inspirationItems.id, pathname: inspirationItems.blobPathname, type: inspirationItems.contentType }).from(inspirationItems).where(and(eq(inspirationItems.studioId, ctx.studio.id), eq(inspirationItems.projectId, projectId), inArray(inspirationItems.id, inspirationIds))) : [],
-    productIds.length ? db.select({ id: products.id, name: products.name, materials: products.materials, colour: products.colour, imageBlobPathname: products.imageBlobPathname, imageContentType: products.imageContentType, imageMediumPathname: products.imageMediumPathname, imageUrl: products.imageUrl }).from(products).where(and(eq(products.studioId, ctx.studio.id), inArray(products.id, productIds))) : [],
+    productIds.length ? db.select({ id: products.id, name: products.name, materials: products.materials, colour: products.colour, imageBlobPathname: products.imageBlobPathname, imageContentType: products.imageContentType, imageMediumPathname: products.imageMediumPathname }).from(products).where(and(eq(products.studioId, ctx.studio.id), inArray(products.id, productIds))) : [],
     loadBranding(ctx.studio.id, request.url),
   ]);
 
+  // Only stored pictures go in the PDF. Products whose picture has not been copied yet are queued for copying.
+  queuePictureCopies(ctx.studio.id, productRows);
   const images: Record<string, PdfImage | null> = {};
   await mapLimit([...imageRows.map((r) => ({ id: r.id, load: () => storedPdfImage(r.pathname, r.type) })), ...productRows.map((r) => ({ id: r.id, load: () => productPdfImage(r) }))], 6, async (job) => {
     images[job.id] = await job.load();

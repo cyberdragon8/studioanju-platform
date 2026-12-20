@@ -514,7 +514,7 @@ function LinesCards({ lines }: { lines: Line[] }) {
             >
               <span className="relative block overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/[0.06]">
                 {option?.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                  // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
                   <img src={option.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
                 ) : (
                   <Thumb src={null} item={iconSource(line.item)} className="aspect-square size-auto w-full rounded-none bg-foreground/[0.03] ring-0 [&_svg]:size-10" />

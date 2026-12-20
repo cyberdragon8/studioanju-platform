@@ -114,7 +114,7 @@ export async function findSchemeCandidates(
     if (!v) return [];
     const figures = optionFigures({ retailCents: v.retailCents, tradeCents: v.tradeCents, brand: r.brand, category: r.category, supplierDiscountBps: r.supplierDiscountBps, rules: input.pricing.rules.filter((x) => x.supplierId === r.supplierId), policy: input.pricing.policy });
     if (figures.sellCents == null) return [];
-    const candidate: SchemeCandidate = { productId: r.productId, variantId: v.id, name: r.name, variantName: v.name, supplierId: r.supplierId, supplierName: r.supplierName, productType: r.productType!, lookDescription: r.lookDescription, colour: r.colour, materials: r.materials, styleTags: r.styleTags ?? [], widthMm: r.widthMm, depthMm: r.depthMm, heightMm: r.heightMm, imageSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), thumbSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), url: r.url, available: true, discontinued: false, figures };
+    const candidate: SchemeCandidate = { productId: r.productId, variantId: v.id, name: r.name, variantName: v.name, supplierId: r.supplierId, supplierName: r.supplierName, productType: r.productType!, lookDescription: r.lookDescription, colour: r.colour, materials: r.materials, styleTags: r.styleTags ?? [], widthMm: r.widthMm, depthMm: r.depthMm, heightMm: r.heightMm, imageSrc: productImageSrc({ id: r.productId, imageBlobPathname: r.imageBlobPathname }), thumbSrc: productImageSrc({ id: r.productId, imageBlobPathname: r.imageBlobPathname }), url: r.url, available: true, discontinued: false, figures };
     if (input.trend) candidate.trend = trendOf.get(r.productId) ?? null;
     return [candidate];
   });

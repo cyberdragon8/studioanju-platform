@@ -6,6 +6,8 @@ import { buildUp } from "@/lib/pricing/components";
 import { tradeCost } from "@/lib/pricing/trade";
 import { addToTotals, emptyTotals, optionFigures, type OptionFigures, type SellPolicy, type Totals } from "./figures";
 import { fitPlacements, quantitiesByRoom, type Placement } from "./locations";
+import { productImageSrc } from "@/lib/catalogue/picture-address";
+import { queuePictureCopies } from "@/lib/catalogue/picture-queue";
 
 export type ScheduleOption = {
   id: string;
@@ -136,7 +138,7 @@ export async function loadSchedule(studioId: string, projectId: string, policyOv
               category: product.category,
               variantName: variant.name,
               sku: variant.sku,
-              imageUrl: product.imageBlobPathname ? `/api/products/${product.id}/image` : product.imageUrl,
+              imageUrl: productImageSrc(product),
               imageBlobPathname: product.imageBlobPathname,
               imageContentType: product.imageContentType,
               imageMediumPathname: product.imageMediumPathname,
@@ -180,6 +182,8 @@ export async function loadSchedule(studioId: string, projectId: string, policyOv
     return { id: room.id, name: room.name, budgetCents: room.budgetCents, lengthMm: room.lengthMm, widthMm: room.widthMm, slots, totals };
   });
 
+  // Pictures not copied yet show a plain placeholder. Ask the pipeline to copy them.
+  queuePictureCopies(studioId, scheduleRooms.flatMap((r) => r.slots.flatMap((slot) => slot.options.map((o) => ({ id: o.productId, imageBlobPathname: o.imageBlobPathname })))));
   return { policy, rooms: scheduleRooms, totals: project, bySupplier: [...bySupplier.values()].sort((a, b) => b.totals.marginExGstCents - a.totals.marginExGstCents) };
 }
 

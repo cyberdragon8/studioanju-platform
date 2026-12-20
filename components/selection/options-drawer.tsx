@@ -31,7 +31,7 @@ function OptionCard({ item, option, guard }: { item: ItemView; option: OptionVie
   return (
     <li className={cn("flex flex-col overflow-hidden rounded-xl bg-card", o.selected ? "ring-2 ring-foreground" : "ring-1 ring-foreground/[0.08]")}>
       {o.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+        // eslint-disable-next-line @next/next/no-img-element -- our stored copy of the product picture
         <img src={o.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
       ) : (
         <span className="flex aspect-[4/3] w-full items-center justify-center bg-muted text-xs text-muted-foreground">No image</span>

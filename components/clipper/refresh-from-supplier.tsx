@@ -7,6 +7,7 @@ import { acceptRefresh, checkSupplierPage } from "@/app/(app)/catalogue/add-from
 import { FormError } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { formatSupplierPrice } from "@/lib/pricing/poa";
+import { previewImageSrc } from "@/lib/catalogue/picture-address";
 
 type Result = Extract<Awaited<ReturnType<typeof checkSupplierPage>>, { ok: true }>;
 type Row = { key: string; label: string; before: React.ReactNode; after: React.ReactNode };
@@ -44,10 +45,10 @@ export function RefreshFromSupplier({ productId }: { productId: string }) {
               {
                 key: "image",
                 label: "Picture",
-                // eslint-disable-next-line @next/next/no-img-element -- the supplier's own picture
-                before: diff.image.before ? <img src={diff.image.before} alt="Picture now" referrerPolicy="no-referrer" className={thumb} /> : "No picture",
-                // eslint-disable-next-line @next/next/no-img-element -- the supplier's own picture
-                after: <img src={diff.image.after ?? ""} alt="Picture on the supplier's page" referrerPolicy="no-referrer" className={thumb} />,
+                // eslint-disable-next-line @next/next/no-img-element -- the supplier's picture, fetched for review by the platform
+                before: diff.image.before ? <img src={previewImageSrc(diff.image.before) ?? ""} alt="Picture now" referrerPolicy="no-referrer" className={thumb} /> : "No picture",
+                // eslint-disable-next-line @next/next/no-img-element -- the supplier's picture, fetched for review by the platform
+                after: <img src={previewImageSrc(diff.image.after) ?? ""} alt="Picture on the supplier's page" referrerPolicy="no-referrer" className={thumb} />,
               },
             ]
           : []),

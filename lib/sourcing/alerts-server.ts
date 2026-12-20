@@ -6,6 +6,7 @@ import { loadSchedule } from "@/lib/selection/queries";
 import { againstBudget, type SellPolicy } from "@/lib/selection/figures";
 import { alertEffect, alertsForChange, type AlertEffect, type AlertKind, type AlertStatus } from "./alerts";
 import { findSubstitutes, type SimilarResult } from "./find-similar";
+import { productImageSrc } from "@/lib/catalogue/picture-address";
 
 // Price and stock alerts. An import calls raiseAlerts once it has saved its changes. Every query is limited to the studio.
 
@@ -207,7 +208,7 @@ export async function listAlerts(studioId: string, options: { projectId?: string
       productName: product.name,
       variantName: variant.name,
       supplierName: supplier.name,
-      image: product.imageBlobPathname ? `/api/products/${product.id}/image` : product.imageUrl,
+      image: productImageSrc(product),
       oldRetailCents: alert.oldRetailCents,
       newRetailCents: alert.newRetailCents,
       stillSelected,

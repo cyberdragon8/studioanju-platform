@@ -10,7 +10,6 @@ import { floorPlans, photoTourRooms, projectPhotos, type RenderReference } from 
 import { formatDimensions } from "@/lib/format";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { removeStoredFile } from "@/lib/inspiration/store";
-import { safeFetch } from "@/lib/net/safe-fetch";
 import type { PlanGeometry } from "@/lib/plans/geometry";
 import { layoutForPlan } from "@/lib/plans/placements";
 import { getRoom } from "@/lib/projects/queries";
@@ -50,12 +49,12 @@ export async function generatePanorama(studioId: string, tourRoomId: string, las
     const inputs = await roomInputs(studioId, tour.projectId, projectRoom?.id ?? null);
     const roomName = projectRoom?.name ?? space?.name ?? "Room";
 
-    // Product pictures: our stored copy when there is one, otherwise fetched from the supplier. Any that cannot be
-    // fetched are described in words.
+    // Product pictures: only our stored copy, never fetched from the supplier's site. Products without one are
+    // described in words.
     const limit = fromPhotos ? MAX_PHOTO_TOUR_REFERENCES : MAX_TOUR_REFERENCES;
     const fetched: (RenderImage | null)[] = [];
     for (const [i, { option }] of inputs.items.entries()) {
-      fetched.push(i < limit ? await productPicture(option.imageBlobPathname, option.imageUrl) : null);
+      fetched.push(i < limit ? await productPicture(option.imageBlobPathname) : null);
     }
     const items: RenderItem[] = inputs.items.map(({ slot, option }, i) => ({
       slot: slot.name,
@@ -139,9 +138,9 @@ export async function generatePanorama(studioId: string, tourRoomId: string, las
   }
 }
 
-async function productPicture(blobPathname: string | null, url: string | null): Promise<RenderImage | null> {
+async function productPicture(blobPathname: string | null): Promise<RenderImage | null> {
   try {
-    const bytes = blobPathname ? await readPrivateFile(blobPathname) : url ? (await safeFetch(url, { maxBytes: 6 * 1024 * 1024, accept: "image/*", timeoutMs: 12000 })).body : null;
+    const bytes = blobPathname ? await readPrivateFile(blobPathname) : null;
     const type = bytes ? sniffImage(bytes) : null;
     return bytes && type && type.contentType !== "image/gif" ? { data: bytes, contentType: type.contentType } : null;
   } catch {
@@ -159,7 +158,7 @@ async function sitePhotosFor(studioId: string, projectId: string, roomId: string
     .limit(MAX_SITE_PHOTOS);
   const out: RenderImage[] = [];
   for (const r of rows) {
-    const picture = await productPicture(r.pathname, null);
+    const picture = await productPicture(r.pathname);
     if (picture) out.push(picture);
   }
   return out;
