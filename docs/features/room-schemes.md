@@ -8,7 +8,9 @@ A room scheme is a complete furnishing proposal for one room: a named design dir
 - Drafts three distinct design directions, each with a name, description, palette and materials.
 - For every piece in every direction, finds the closest looking real products of the right type and has the AI pick the best and up to three alternatives.
 - Keeps each scheme within the room budget using the same solver as the Selections screen.
-- Renders each scheme from its products' supplier photos.
+- Leads every scheme screen with the real products: each supplier photo with its name, supplier, client price and quantity. The render comes second, as a small Room Impression marked "Indicative. The products listed are what you buy."
+- Renders each scheme from its products' supplier photos, then checks the render against those photos. Pieces that do not match and anything extra can be redrawn.
+- Shows pieces no supplier sells as dashed tiles with Find a Product and Remove From Scheme, and says how many pieces are priced.
 - Lets the designer swap a piece for an alternative, lock a piece, and re-pick the unlocked pieces with a short request such as "warmer timber".
 - Copies the chosen scheme into the room's schedule as selected products.
 
@@ -45,7 +47,7 @@ flowchart TD
 
 | File | Role |
 |---|---|
-| `app/(app)/projects/scheme-actions.ts` | `proposeRoomSchemes`, `swapPiece`, `setPieceLock`, `repickScheme`, `chooseRoomScheme`, `renderSchemeAgain`, `schemeProgress` |
+| `app/(app)/projects/scheme-actions.ts` | `proposeRoomSchemes`, `swapPiece`, `setPieceLock`, `repickScheme`, `chooseRoomScheme`, `renderSchemeAgain`, `schemeProgress`, `removeSchemePiece`, `chooseProductForPiece` |
 | `workflows/jobs.ts` | `proposeSchemesWorkflow`, `repickSchemeWorkflow` |
 | `lib/jobs/start.ts` | `jobs.proposeSchemes`, `jobs.repickScheme`, `jobs.render` |
 | `lib/schemes/propose.ts` | `planBatch` (needs and directions), `buildScheme` (products for one scheme), `needsOfScheme` |
@@ -57,7 +59,7 @@ flowchart TD
 | `lib/schemes/compare.ts` | Pure helpers for the compare view, price differences, stale render check and polling delay |
 | `lib/schemes/queries.ts` | `listRoomSchemes`, `getScheme`, `proposingInRoom` |
 | `lib/ai/schemes.ts` | The four AI steps: `planRoomNeeds`, `draftDirections`, `pickPieces`, `reviewScheme` |
-| `components/schemes/` | Client components, including the progress polling in `scheme-forms.tsx` |
+| `components/schemes/` | Client components, including the progress polling in `scheme-forms.tsx`, and `scheme-products.tsx` for the product tiles, gap tiles and priced total |
 | `lib/validation/schemes.ts` | `steerSchema`, the designer's optional request, up to 300 characters |
 
 ## Data Touched
@@ -164,9 +166,17 @@ A candidate must pass every one of these checks:
 
 Prices follow the project's sell policy and the supplier's discount rules. The room budget is compared on the same GST basis as the project budget. See [Pricing Engine](../architecture/pricing-engine.md).
 
-#### Step 4: Render
+#### Step 4: Render and Check
 
-`renderScheme` inserts a `renders` row with the scheme's id and calls `generateRender` directly inside the job. The picture is made from the pieces' supplier photos with no starting image. A failed scheme, or one with no products, is not rendered. See [Renders](renders.md).
+`renderScheme` inserts a `renders` row with the scheme's id and calls `generateRender` directly inside the job. The picture is made from the pieces' supplier photos with no starting image, with the exact count of each piece. Pieces with no product are never in the prompt, so they are not drawn. A failed scheme, or one with no products, is not rendered. The job then checks the render against the products in its own step. See [Renders](renders.md#product-check).
+
+#### Real Products First
+
+Every scheme screen leads with the products. The cards show a tile per piece: the stored supplier photo, product name, supplier, client price for the quantity, and the quantity. The compare view shows the same in each cell, with a small impression under each scheme's name. The scheme page lists the pieces first, with the total, the impression and its check beside them. Trade cost and margin show only with `projects.view_costs`. The project's Schemes page shows up to four product photos per scheme instead of the render.
+
+#### Pieces With No Product
+
+A piece with no product shows as a dashed tile, "No Supplier for This Yet", and the totals say "10 of 11 pieces priced". **Find a Product** opens `/catalogue?type=<product type>&piece=&scheme=&project=`. The catalogue names the piece, and Quick View offers **Use for This Piece**, which calls `chooseProductForPiece`: the product joins the piece's shortlist and becomes its product. **Remove From Scheme** calls `removeSchemePiece`.
 
 #### Live Progress
 
@@ -214,7 +224,7 @@ Running it twice changes nothing. The project stage then moves forward to `selec
 ## Edge Cases and Limits
 
 - **One batch at a time per room.** A second proposal is refused while one is in progress.
-- **Nothing in the catalogue suits a piece.** The piece is saved empty with the reason "Nothing in the catalogue suits this yet."
+- **Nothing in the catalogue suits a piece.** The piece is saved empty with the reason "Nothing in the catalogue suits this yet." It shows as a dashed tile and is left out of the render.
 - **Nothing shortlisted fits the budget.** The piece is saved empty with the reason "Nothing shortlisted fits within the room budget."
 - **No room budget.** The AI's best picks are used as they are.
 - **Products not yet described by AI** are never candidates. A new import must finish its look step first. See [Catalogue](catalogue.md).

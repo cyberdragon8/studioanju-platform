@@ -778,6 +778,7 @@ erDiagram
   projects ||--o{ renders : "project_id"
   rooms ||--o{ renders : "room_id"
   room_schemes |o--o{ renders : "scheme_id"
+  renders ||--o| render_checks : "render_id"
 ```
 
 | Enum | Values |
@@ -862,10 +863,29 @@ An AI picture of a room. Records the starting image, the prompt, the model and w
 | `error` | text |  | Optional. |
 | `edit_of_pathname` | text |  | Optional. For a change to one item: the finished render being changed, and which item. |
 | `edit_of_content_type` | text |  | Optional. |
-| `edit_slot_id` | uuid |  | Optional. |
+| `edit_slot_id` | uuid |  | Optional. The room item or scheme piece being redrawn. Null with `edit_of_pathname` set means the extras the product check found are being taken out, as listed in `notes`. |
 | `parent_id` | uuid |  | Optional. The render this one is a new version of, if any. |
 | `created_by` | text | FK to `users.id` | Optional. On delete: set null. |
 | `created_at` | timestamptz |  |  |
+
+`references` holds one entry per piece the picture should show: label, product name, supplier, product option, whether its picture was sent, and from 20 December 2026 the quantity.
+
+### render_checks
+
+The product check made after each render: a vision model compares the picture with every product's own photo and lists anything extra. One row per render. Added by migration `0036_render_checks`. Until it is run, the app reads nothing from it and skips writing to it.
+
+| Column | Type | Key | Notes |
+|---|---|---|---|
+| `id` | uuid | PK |  |
+| `studio_id` | uuid | FK to `studios.id` | On delete: cascade. |
+| `render_id` | uuid | FK to `renders.id` | Unique. On delete: cascade. |
+| `status` | text |  | `checking`, `ready` or `failed`. |
+| `result` | jsonb |  | Optional. Per piece: label, product name, option, matches (true, false or null when not checked) and a short reason. Extras: what and how many. |
+| `model` | text |  | Optional. |
+| `cost_usd` | numeric(10,4) |  | Optional. What the check cost, as the AI Gateway reported it. |
+| `error` | text |  | Optional. |
+| `created_at` | timestamptz |  |  |
+| `updated_at` | timestamptz |  |  |
 
 ## Presentations and Approvals
 

@@ -48,11 +48,15 @@ flowchart TD
 
 | File | Role |
 |---|---|
-| `app/(app)/projects/render-actions.ts` | `createRender`, `makeNewVersion`, `changeOneItem`, `deleteRender` |
-| `workflows/jobs.ts` | `renderWorkflow` |
+| `app/(app)/projects/render-actions.ts` | `createRender`, `makeNewVersion`, `changeOneItem`, `deleteRender`, `redrawPiece`, `redrawWithoutExtras` |
+| `workflows/jobs.ts` | `renderWorkflow`, `checkRenderStep` |
 | `lib/jobs/start.ts` | `jobs.render` |
 | `lib/renders/generate.ts` | `generateRender`, `listRenders`, `getRender`, `NOTHING_TO_SHOW` |
-| `lib/renders/prompt.ts` | Pure prompt builders: `buildRenderPrompt`, `buildEditPrompt`, `RENDER_CAPTION`, `MAX_REFERENCE_IMAGES` |
+| `lib/renders/prompt.ts` | Pure prompt builders: `buildRenderPrompt`, `buildEditPrompt`, `buildRemovePrompt`, `RENDER_CAPTION`, `IMPRESSION_CAPTION`, `MAX_REFERENCE_IMAGES` |
+| `lib/renders/check-rules.ts` | Pure: counts from quantities (`countList`), parsing and summing up the product check, redraw wording |
+| `lib/renders/checks.ts` | `checkFinishedRender`, `loadChecks`, `startCheck`, `checkPending` |
+| `lib/ai/check-render.ts` | `checkRender`, the call to the `verify` model |
+| `components/renders/render-check.tsx` | `CheckStatus` and `CheckDetails`, with the Redraw buttons from `check-forms.tsx` |
 | `lib/ai/render-room.ts` | `renderRoom`, the call to the image model |
 | `lib/schemes/render.ts` | `renderScheme`, used inside the scheme jobs |
 | `lib/finishes/queries.ts` | `finishesForRender` |
@@ -64,6 +68,7 @@ flowchart TD
 
 | Table | How It Is Used |
 |---|---|
+| `render_checks` | One row per render: the product check's status, result, model and cost. See [Product Check](#product-check) |
 | `renders` | One row per render: room, optional scheme, starting image (`base_kind`, `base_pathname`), notes, the full `prompt`, the `model`, `references` (which products and whether each picture was sent), result path, status, error, and links for versions (`parent_id`) and single item changes (`edit_of_pathname`, `edit_slot_id`) |
 | `room_slots`, `slot_options`, `product_variants`, `products`, `suppliers` | Read for the room's selected products, their sizes, materials, colours and pictures |
 | `scheme_pieces` | Read instead of selections when the render belongs to a scheme |
@@ -147,9 +152,9 @@ It then inserts the row and starts `renderWorkflow` through `lib/jobs/start.ts`.
 | Opening | Depends on the base. For a photo: keep the walls, windows, doors, ceiling, fixed joinery and camera position, and remove the existing loose furniture. For a 3D view: keep walls, doorways, windows and camera, and replace the simple furniture shapes with the real pieces. For none: a furnished room from the list alone |
 | Room size | The room's dimensions, with an instruction to keep furniture in true proportion |
 | Design direction | The style profile's summary, palette and things to avoid |
-| Products | One line per item with quantity, product name, materials, colour and size, followed by its picture when one was fetched. The model is told to reproduce each product faithfully and show nothing else |
+| Products | First the exact count of every piece in words, from the quantities, such as "exactly one sofa, two armchairs and one coffee table. No more and no fewer of each". Then one line per item, such as "Armchair, exactly two: Bondi Armchair", with materials, colour and size, followed straight after by its picture when one was fetched. The model is told to reproduce each product faithfully and show nothing else |
 | Finishes | The finishes and where each goes |
-| Restriction | Do not add any furniture, lighting, rugs, art, plants or objects that are not listed. A sparse room is correct |
+| Restriction | Do not add furniture, lamps, art or decor that is not listed, and do not repeat a listed piece to fill space. A sparse room is correct |
 | Notes | The designer's notes |
 | Style of image | Editorial interiors photography at eye level in natural daylight. No people, text, logos or watermarks |
 
@@ -176,6 +181,27 @@ stateDiagram-v2
 
 `changeOneItem` works on a finished render. The designer names an item that has a selected product. The new render row uses the finished picture as its starting image and records `edit_of_pathname` and `edit_slot_id`. `generateRender` then sends only two pictures: the finished render and that one product's photo. `buildEditPrompt` tells the model to change that one thing and keep the room, camera, lighting and every other piece exactly as they are. The picture being changed is kept as the new version's "before".
 
+### Product Check
+
+Every render is checked against its products straight after it is made, as its own workflow step (`checkRenderStep`, tried up to three times). The same happens after each scheme render.
+
+1. Just before a render is marked `ready`, `startCheck` writes a `render_checks` row with status `checking`, so the scheme pages keep polling until the result is in.
+2. `checkFinishedRender` reads the finished picture and each reference's product photo (stored copy first, then the supplier's site), and calls `checkRender` with the `verify` model. The render is image 1, and each product's photo follows straight after its line, with the expected count.
+3. The model answers per piece (matches or not, with a short reason) and lists extras. `parseCheck` keeps one verdict per listed piece, marks any it did not answer as not checked, drops numbers that were not shown, and tidies and merges the extras.
+4. The result, the model and the cost reported by the AI Gateway are saved. On the last failed attempt the row is marked `failed`.
+
+| Screen | What Shows |
+|---|---|
+| Scheme cards and compare | "All 10 pieces match" in sage, or "2 pieces don't match" in clay with the extras |
+| Scheme page | The same, plus each piece that does not match on its own card and under the impression, with **Redraw**, and **Redraw Without Extras** |
+| Render page | A Product Check panel with the same buttons |
+
+**Redraw** (`redrawPiece`) makes a new render through the Change One Item path: `edit_slot_id` is the scheme piece or room item with that product, and the notes say what was wrong and how many to show. **Redraw Without Extras** (`redrawWithoutExtras`) makes a new render with `edit_of_pathname` set and no `edit_slot_id`. `buildRemovePrompt` asks the model to take out what the notes list and keep every listed piece. Both new renders are checked again.
+
+Until migration `0036_render_checks` has been run, `loadChecks` returns nothing and every write is skipped, so renders work exactly as before and no check status shows. The product check is studio only. It never appears in a presentation.
+
+A trial on a demo studio scheme render with six pieces cost US$0.016 and took five seconds.
+
 ### Scheme Renders
 
 When schemes are proposed or re-picked, `renderScheme` inserts a render with `scheme_id` set and `base_kind` of `none`, and calls `generateRender` directly inside the scheme job. These renders are shown with their schemes. `listRenders` leaves them out of the project's Renders list, and they do not count toward the project's next step. See [Room Schemes](room-schemes.md).
@@ -196,6 +222,7 @@ When schemes are proposed or re-picked, `renderScheme` inserts a render with `sc
 - **A product with no usable picture** is described by its name, materials, colour and size.
 - **Out of stock or discontinued selections** are left out of a new render.
 - **Deleting a render** removes its result file unless another render still uses it as a starting image. A captured 3D view is removed with its last render. A room photo belongs to Inspiration and is left alone.
+- **Edits list every piece.** A Change One Item, Redraw or Redraw Without Extras render records all the pieces the picture should show, not just the one changed, so the check and the scheme's out of date test keep working.
 - **The model may still deviate.** The prompt forbids added objects and restyled products, but the result is a generated image and must be checked by the designer before it is shown to a client.
 - **What is sent to AI.** The starting image, product photos, product names, materials, colours and sizes, the room name and size, the style profile, finishes and the designer's notes. No prices, trade costs, client names or addresses are in the prompt.
 - **Mock mode.** With `AI_MOCK=1` outside production `renderRoom` returns a one pixel placeholder image.

@@ -33,6 +33,7 @@ From the `models` constant in `lib/ai/models.ts`. To change a model, change it t
 | `embedding` | `openai/text-embedding-3-small` | Turning text into vectors for matching by style |
 | `transcription` | `openai/gpt-4o-transcribe` | Speech to text for site visit voice notes |
 | `render` | `google/gemini-3-pro-image` | Room renders from a starting image plus product reference images |
+| `verify` | `anthropic/claude-sonnet-5.5` | Checking each finished render against its products' own photos. About US$0.02 a check for six pieces |
 
 The embedding model's output size must equal `EMBEDDING_DIMENSIONS` in `lib/db/schema/inspiration.ts`, which is 1,536. If the embedding model changes to one with a different size, every stored vector must be remade and the column type changed.
 
@@ -51,6 +52,7 @@ The embedding model's output size must equal `EMBEDDING_DIMENSIONS` in `lib/db/s
 | Describe a catalogue product | `describeProduct` | `lib/ai/describe-product.ts` | `productLook` | Workflow |
 | Read a floor plan | `extractPlan` | `lib/ai/extract-plan.ts` | `vision` | Workflow |
 | Make or change a room render | `renderRoom` | `lib/ai/render-room.ts` | `render` | Workflow |
+| Check a render against its products | `checkRender` | `lib/ai/check-render.ts` | `verify` | Workflow |
 | Read products from a web page | `extractProductsFromPage` | `lib/ai/extract-products.ts` | `extraction` | Workflow |
 | Adapt a supplier email | `draftSupplierEmail` | `lib/ai/draft-supplier-email.ts` | `writing` | Server action |
 | Transcribe a voice note | `transcribeVoiceNote` | `lib/ai/site-visit.ts` | `transcription` | Workflow |
