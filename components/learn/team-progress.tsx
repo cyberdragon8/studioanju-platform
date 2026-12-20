@@ -10,7 +10,7 @@ type Person = { id: string; name: string; role: StudioRole; records: ProgressRec
 /** How far each person in the studio team has come in Learn, for studio admins on the Team page. */
 export function TeamLearnProgress({ people }: { people: Person[] }) {
   return (
-    <Panel flush className="rise overflow-hidden" title="Training Progress" description="How far each person has come in Learn. Updated means a lesson they finished has changed since." data-guide="team.learning">
+    <Panel flush id="training" className="rise scroll-mt-24 overflow-hidden" title="Training Progress" description="How far each person has come in Learn. Updated means a lesson they finished has changed since." data-guide="team.learning">
       <ul aria-label="Training progress" className="divide-y divide-border/70">
         {people.map((p) => {
           const mods = modulesFor(p.role).filter((m) => !m.pendingCapture);

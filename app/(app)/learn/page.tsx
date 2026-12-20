@@ -17,6 +17,25 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Learn" };
 
+/** About how long every lesson takes together, rounded to the nearest half hour once it is over an hour. */
+function totalTime(minutes: number) {
+  if (minutes < 60) return `About ${minutes} minutes in total`;
+  const hours = Math.round(minutes / 30) / 2;
+  return `About ${hours} ${hours === 1 ? "hour" : "hours"} in total`;
+}
+
+/** A ring that fills as steps are done. */
+function ProgressRing({ fraction }: { fraction: number }) {
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg aria-hidden viewBox="0 0 64 64" className="size-16 shrink-0 -rotate-90">
+      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-foreground/10" />
+      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} className="stroke-clay motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700" style={{ opacity: fraction > 0 ? 1 : 0 }} />
+    </svg>
+  );
+}
+
 export default async function LearnPage() {
   const ctx = await requireContext();
   if (ctx.role === "client") notFound();
@@ -43,28 +62,61 @@ export default async function LearnPage() {
   });
 
   const started = overall.steps > 0;
+  const ready = mods.filter((m) => !m.pendingCapture);
+  const next = ready.find((m) => progress.get(m.id)!.state !== "done");
+  const lesson = next ?? ready[0];
+  const lessonProgress = lesson ? progress.get(lesson.id)! : undefined;
+  const allDone = ready.length > 0 && !next;
+  const partWay = !allDone && Boolean(lessonProgress && lessonProgress.state !== "new");
+  const action = allDone ? "Review" : partWay || started ? "Continue" : "Start Lesson";
+  const href = !lesson || !lessonProgress ? "/learn" : allDone || lessonProgress.state === "new" ? `/learn/${lesson.id}` : lessonProgress.state === "updated" ? `/learn/${lesson.id}/${lessonProgress.updated[0].slug}?refresher=1` : `/learn/${lesson.id}/${lessonProgress.next.slug}`;
 
   return (
     <>
-      <PageHeader title="Learn" eyebrow="Training" route="/learn" intro="Short picture lessons for every part of the studio. Follow the path from first enquiry to final invoice, or pick any lesson below." />
+      <PageHeader title="Learn" eyebrow="Training" route="/learn" intro="Short picture lessons. Follow the path or pick any lesson." />
 
-      <section aria-label="Your progress" className="rise -mt-4 mb-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
-        <p>
-          <span className="font-heading text-3xl">{overall.steps}</span>
-          <span className="text-muted-foreground"> of {overall.totalSteps} steps done</span>
-        </p>
-        <div aria-hidden className="h-1.5 w-56 overflow-hidden rounded-full bg-foreground/10">
-          <div className="h-full rounded-full bg-clay motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${Math.round(overall.fraction * 100)}%` }} />
+      <section aria-labelledby="training-title" data-guide="learn.progress" className="rise -mt-4 mb-10 rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="training-title" className="text-2xl">
+            Your Training
+          </h2>
+          {ctx.role === "studio_admin" ? (
+            <Link href="/settings/team#training" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Team Progress
+            </Link>
+          ) : null}
         </div>
-        {(() => {
-          const next = mods.find((m) => !m.pendingCapture && progress.get(m.id)!.state !== "done");
-          return next ? (
-            <Link href={`/learn/${next.id}`} className="inline-flex items-center gap-1.5 font-medium underline decoration-clay underline-offset-4">
-              {started ? `Carry On With ${next.title}` : `Start With ${next.title}`}
+        <div className="mt-5 grid items-center gap-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-8">
+          <div className="flex items-center gap-4">
+            <ProgressRing fraction={overall.fraction} />
+            <div>
+              <p className="text-base font-medium">
+                {overall.steps} of {overall.totalSteps} Steps
+              </p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{totalTime(ready.reduce((n, m) => n + m.minutes, 0))}</p>
+            </div>
+          </div>
+          {lesson ? (
+            <Link href={href} className="group flex min-w-0 items-center gap-4 rounded-xl p-1.5 transition-colors hover:bg-muted/60 md:border-l md:border-border/70 md:pl-8">
+              <div className="w-28 shrink-0 sm:w-36">
+                <Shot shot={captured(lesson.steps[0].id)} alt="" icon={lesson.icon} markers={false} zoom priority className="rounded-lg shadow-none" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm text-muted-foreground">{allDone ? "All Done" : started ? "Next Up" : "First Lesson"}</p>
+                <p className="font-heading text-xl leading-snug">{lesson.title}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {lesson.steps.length} Steps, {lesson.minutes} Minutes
+                </p>
+              </div>
+            </Link>
+          ) : null}
+          {lesson ? (
+            <Link href={href} className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-primary px-6 text-[15px] font-medium text-primary-foreground transition-colors hover:bg-primary/85">
+              {action}
               <ArrowRight aria-hidden className="size-4" />
             </Link>
-          ) : null;
-        })()}
+          ) : null}
+        </div>
       </section>
 
       <section aria-labelledby="journey-title" className="rise rounded-2xl bg-card px-4 pb-8 pt-7 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-8">
