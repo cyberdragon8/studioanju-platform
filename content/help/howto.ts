@@ -438,8 +438,8 @@ export const howTos: HowTo[] = [
     slug: "timeline",
     purpose: "See a project's phases and tasks against the calendar.",
     steps: [
-      { text: "Open the project's Tasks page, then choose Timeline.", picture: "pic.project-tasks" },
-      { text: "Drag a bar to change its dates.", picture: "pic.project-tasks" },
+      { text: "Open the project, choose Project, then Timeline.", picture: "project-setup.timeline" },
+      { text: "Drag a bar to change its dates.", picture: "project-setup.timeline" },
     ],
     problems: [
       { q: "Later tasks did not move.", a: "Only tasks set to come after it move with it." },

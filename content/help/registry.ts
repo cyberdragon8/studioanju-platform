@@ -772,6 +772,7 @@ export const routeHelp: Record<string, string> = {
   "/projects/[projectId]/meetings/[meetingId]": "meeting-notes",
   "/projects/[projectId]/tasks": "tasks",
   "/projects/[projectId]/tasks/[taskId]": "tasks",
+  "/projects/[projectId]/timeline": "timeline",
   "/tasks": "tasks",
   "/settings/project-templates": "project-templates",
   "/settings/project-templates/[templateId]": "project-templates",

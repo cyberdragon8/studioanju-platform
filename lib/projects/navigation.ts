@@ -27,6 +27,8 @@ export type ProjectNavigationCounts = {
   rooms?: { total: number; rendered: number };
   /** False until the site photo and listing tables exist. Shown when not given. */
   sitePhotos?: boolean;
+  /** The project's plan, as on the overview's status line: On Track, or At Risk with how many items. Nothing is shown when not given. */
+  plan?: { state: "on_track" | "at_risk" | "no_date"; risks: number };
 };
 
 /** An area's pages in their small sets, in order. Pages with no set are one set with no name. */
@@ -57,6 +59,13 @@ function roomProgress(rooms: ProjectNavigationCounts["rooms"]) {
   const { total, rendered } = rooms;
   // Rooms are not items, so these words stay beside Progress and are not added into the Design area's total.
   return { ...needs(total - rendered, `${rendered} of ${total} rendered`, `${rendered} of ${plural(total, "room", "rooms")} rendered`, "All rooms rendered"), ownLine: true };
+}
+
+/** The plan's status beside Timeline: At Risk in clay, kept out of the area's total, or On Track in sage. */
+function planStatus(plan: ProjectNavigationCounts["plan"]) {
+  if (plan?.state === "at_risk") return { count: Math.max(1, plan.risks), countShort: "At Risk", countText: `At risk, ${plural(Math.max(1, plan.risks), "item", "items")} may arrive after installation`, ownLine: true };
+  if (plan?.state === "on_track") return { clearText: "On Track" };
+  return {};
 }
 
 /** What a count means, as the short words shown beside a page, and the longer words read out by screen readers. */
@@ -212,6 +221,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           match: ["tasks"],
           ...needs(c.overdueTasks, `${c.overdueTasks} overdue`, plural(c.overdueTasks, "overdue task", "overdue tasks"), "None overdue"),
         },
+        { key: "timeline", label: "Timeline", icon: "timeline", description: "Phases and tasks across the calendar.", href: `${base}/timeline`, match: ["timeline"], ...planStatus(c.plan) },
         { key: "documents", label: "Documents", icon: "documents", description: "Contracts and files.", href: `${base}/documents`, match: ["documents"] },
         { key: "team", label: "Team", icon: "team", description: "Who works on the project.", href: `${base}/team`, match: ["team"] },
         { key: "settings", label: "Settings", icon: "settings", description: "Stage and pricing.", href: `${base}/settings`, match: ["settings"] },

@@ -76,7 +76,7 @@ describe("project navigation", () => {
     expect(names("client")).toEqual(["Presentations", "Approvals", "Portal", "Messages", "Meeting Notes"]);
     expect(names("delivery")).toEqual(["Orders", "Supplier Mail", "Price Alerts", "Deliveries", "Site Visits"]);
     expect(names("budget")).toEqual(["Budget", "Invoices", "Variations", "Time"]);
-    expect(names("project")).toEqual(["Details", "Tasks", "Documents", "Team", "Settings", "Activity"]);
+    expect(names("project")).toEqual(["Details", "Tasks", "Timeline", "Documents", "Team", "Settings", "Activity"]);
   });
 
   it("gives every page a unique key, name, address, icon and a line about it", () => {
@@ -102,6 +102,7 @@ describe("project navigation", () => {
     expect(statSync(join(root, "mail", "log")).isDirectory()).toBe(true);
     expect(owner("mail")).toBe("Supplier Mail");
     expect(owner("tasks")).toBe("Tasks");
+    expect(owner("timeline")).toBe("Timeline");
     expect(owner("schemes")).toBe("Schemes");
     expect(owner("visit")).toBe("Site Visits");
     expect(owner("edit")).toBe("Details");
@@ -129,6 +130,18 @@ describe("project navigation", () => {
     expect(page("Rooms").count).toBeUndefined();
     expect(page("Documents").count).toBeUndefined();
     expect(projectNavigation("/projects/p1", { ...counts, overdueTasks: 1 }).flatMap((g) => g.pages).find((p) => p.key === "tasks")?.countText).toBe("1 overdue task");
+  });
+
+  it("puts the one project Timeline right after Tasks, with the plan's status beside it", () => {
+    expect(page("Timeline")).toMatchObject({ href: "/projects/p1/timeline", icon: "timeline" });
+    expect(existsSync(routeFile("/projects/p1/timeline"))).toBe(true);
+    expect(page("Timeline").count).toBeUndefined();
+    expect(page("Timeline").clearText).toBeUndefined();
+    const timeline = (plan: { state: "on_track" | "at_risk" | "no_date"; risks: number }) => projectNavigation("/projects/p1", { ...counts, plan }).flatMap((g) => g.pages).find((p) => p.key === "timeline")!;
+    expect(timeline({ state: "on_track", risks: 0 })).toMatchObject({ clearText: "On Track" });
+    expect(timeline({ state: "at_risk", risks: 2 })).toMatchObject({ count: 2, countShort: "At Risk", countText: "At risk, 2 items may arrive after installation", ownLine: true });
+    expect(timeline({ state: "no_date", risks: 0 }).clearText).toBeUndefined();
+    expect(timeline({ state: "no_date", risks: 0 }).count).toBeUndefined();
   });
 
   it("keeps Orders and Invoices for people who see costs", () => {

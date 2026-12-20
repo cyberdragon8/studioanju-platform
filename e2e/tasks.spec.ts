@@ -166,34 +166,45 @@ test("tasks: a template, the list, a task, the board by keyboard, the timeline, 
   await page.keyboard.press("Escape");
   await expect(region(page, /^Waiting, 1 task$/)).toContainText(chase);
 
-  // The Timeline: a bar for the phase, and the same plan as a table where dates and "comes after" are typed.
-  await link(page, "Timeline").click();
-  await page.waitForURL(/view=timeline/);
+  // The Timeline is its own page, and old links to the Timeline view land on it. A bar for the phase and each dated task.
+  await page.goto(`${projectUrl}/tasks?view=timeline`);
+  await page.waitForURL(/\/timeline$/);
   await settled(page);
   await expect(page.getByRole("button", { name: /^Brief phase, 3 Mar 2031 to 17 Mar 2031, the current stage/ }).filter(shown)).toBeVisible();
   await expect(page.getByRole("button", { name: new RegExp(`^${chase}, Waiting, 10 Mar 2031 to 12 Mar 2031`) }).filter(shown)).toBeVisible();
-  await button(page, "Table").click();
-  const plan = page.getByRole("table", { name: "Phases and tasks with their dates" }).filter(shown);
-  await expect(plan).toContainText("Hold the Briefing Meeting");
+  await expect(button(page, "Table")).toHaveCount(0);
 
-  // A task set to come after another moves when that one moves.
-  await plan.getByLabel(`${chase} comes after`).selectOption({ label: "Hold the Briefing Meeting" });
+  // A task set to come after another moves when that one moves. Comes After is set on the task itself.
+  await link(page, chase).first().click();
   await settled(page);
-  await plan.getByLabel("Due date for Hold the Briefing Meeting").fill("2031-03-08");
-  await expect(plan.getByLabel(`Due date for ${chase}`)).toHaveValue("2031-03-14");
-  await expect(plan.getByLabel(`Start date for ${chase}`)).toHaveValue("2031-03-12");
+  const chaseForm = form(page, "Task details");
+  await chaseForm.getByLabel("Comes After").selectOption({ label: "Hold the Briefing Meeting" });
+  await chaseForm.getByRole("button", { name: "Save Task" }).click();
+  await expect(text(page, "Task saved")).toBeVisible();
+  await page.goto(`${projectUrl}/tasks`);
+  await settled(page);
+  await page.getByLabel("Due date for Hold the Briefing Meeting").filter(shown).fill("2031-03-08");
+  await settled(page);
+  await page.reload();
+  await settled(page);
+  await expect(page.getByLabel(`Due date for ${chase}`).filter(shown)).toHaveValue("2031-03-14");
   // Two tasks cannot wait on each other.
+  await link(page, "Hold the Briefing Meeting").first().click();
   await settled(page);
-  await plan.getByLabel("Hold the Briefing Meeting comes after").selectOption({ label: chase });
+  await form(page, "Task details").getByLabel("Comes After").selectOption({ label: chase });
+  await form(page, "Task details").getByRole("button", { name: "Save Task" }).click();
   await expect(text(page, "These tasks would be waiting on each other. Choose a different task to follow.")).toBeVisible();
 
-  // Moving a phase offers to move the tasks inside it.
-  await plan.getByLabel("Planned start of Brief").fill("2031-03-10");
+  // Moving a phase, under Phases on the Timeline, offers to move the tasks inside it.
+  await page.goto(`${projectUrl}/timeline`);
+  await settled(page);
+  const briefPhase = form(page, "Brief phase");
+  await briefPhase.getByLabel(/^Planned Start/).fill("2031-03-10");
+  await briefPhase.getByRole("button", { name: /^Save Dates/ }).click();
   const offer = page.getByRole("group", { name: "Move the tasks in this phase" }).filter(shown);
   await expect(offer).toContainText("The Brief phase now starts 7 days later.");
   await offer.getByRole("button", { name: "Move the Tasks" }).click();
   await expect(text(page, /\d+ tasks moved/)).toBeVisible();
-  await expect(plan.getByLabel("Due date for Hold the Briefing Meeting")).toHaveValue("2031-03-15");
 
   // Phases: a phase of the studio's own.
   const addPhase = form(page, "Add a phase");
@@ -203,6 +214,10 @@ test("tasks: a template, the list, a task, the board by keyboard, the timeline, 
   await addPhase.getByRole("button", { name: "Add Phase" }).click();
   await expect(text(page, "Phase added")).toBeVisible();
   await expect(form(page, "Styling Day phase")).toBeVisible();
+
+  await page.goto(`${projectUrl}/tasks`);
+  await settled(page);
+  await expect(page.getByLabel("Due date for Hold the Briefing Meeting").filter(shown)).toHaveValue("2031-03-15");
 
   // Saving the plan as a template puts it in the studio's Project Templates.
   const save = form(page, "Save as a template");

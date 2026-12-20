@@ -45,7 +45,7 @@ export async function PlanningStatus({ studioId, projectId, className }: { studi
         </div>
       ) : null}
       <p className="flex flex-wrap gap-x-5 text-sm">
-        <Link href={`${base}/tasks?view=timeline`} className="inline-flex min-h-11 items-center underline underline-offset-4 pointer-fine:min-h-0">
+        <Link href={`${base}/timeline`} className="inline-flex min-h-11 items-center underline underline-offset-4 pointer-fine:min-h-0">
           Open the Timeline
         </Link>
         {plan.orderBys.length ? (
