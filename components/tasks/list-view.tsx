@@ -18,7 +18,7 @@ import { useTaskEdits } from "./use-task-edits";
 type Person = { id: string; name: string };
 const bulkLabels: Record<(typeof bulkActions)[number], string> = { assign: "Assign To", due: "Set Due Date", phase: "Move to Phase", done: "Mark Done" };
 const cell = "px-3 py-2.5 align-middle first:pl-6 last:pr-6 sm:first:pl-8 sm:last:pr-8";
-const head = "px-3 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground first:pl-6 last:pr-6 sm:first:pl-8 sm:last:pr-8";
+const head = "px-3 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted-foreground first:pl-6 last:pr-6 sm:first:pl-8 sm:last:pr-8";
 
 /** A task's title as a link, with a pencil to rename it in place. */
 function TitleCell({ task, onRename }: { task: TaskView; onRename: (title: string) => Promise<boolean> }) {

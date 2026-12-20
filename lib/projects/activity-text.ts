@@ -434,7 +434,7 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
     case "planning.schedule_created": {
       const parts = [num(meta.phases) ? plural(num(meta.phases)!, "phase", "phases") + " dated" : null, Array.isArray(meta.milestones) && meta.milestones.length ? "the Installation and Target Completion milestones added" : null].filter(Boolean).join(" and ");
       text = `The schedule was planned from the project's dates${parts ? `: ${parts}` : ""}${str(meta.installation) ? `. Installation ${formatDate(str(meta.installation))}` : ""}`;
-      to(`${base}/tasks?view=timeline`, "View Timeline");
+      to(`${base}/timeline`, "View Timeline");
       break;
     }
     case "planning.deliveries_estimated": {

@@ -1,4 +1,6 @@
-The Timeline shows a project's phases and tasks against the calendar, so you can see what happens when, what overlaps, and what moves if something slips. Open a project, choose the **Tasks** tab, then **Timeline**.
+The Timeline shows a project's phases and tasks against the calendar, so you can see what happens when, what overlaps, and what moves if something slips. Open a project, choose the **Project** area, then **Timeline**. It sits right after **Tasks**.
+
+Beside **Timeline** in the menu, **On Track** or **At Risk** says how the plan is going, the same as the status line on the project's overview.
 
 <ScreenMap label="What the Timeline shows" items={[
   { name: "Phases", text: "A bar across each phase's planned start and end. The current stage is marked.", icon: "folder-kanban" },
@@ -11,7 +13,7 @@ The Timeline shows a project's phases and tasks against the calendar, so you can
 
 Every project has a phase for each stage: Brief, Concept, Selection, Presentation, Approved, Ordering and Complete. The phase for the stage the project is at is marked **Current Stage** in every view, so the stage and the plan always agree.
 
-Under **Phases** on the Tasks tab you can:
+Under **Phases**, below the chart, you can:
 
 - Give a phase a **Planned Start** and **Planned End**. Both are optional.
 - Add a phase of your own with **Add Phase**, such as Defects or Styling Day.
@@ -33,11 +35,11 @@ Tab to a bar. The left and right arrow keys move it by a day, and by a week with
 </Step>
 </Steps>
 
-Use **Weeks** or **Months** to zoom, and **Go to Today** to bring today back into view.
+Use **Weeks** or **Months** to zoom, and **Go to Today** to bring today back into view. Both sit in one row above the chart.
 
 ## Tasks That Come After Another
 
-A task can follow one other task. Set it under **Comes After** on the task, or in the Timeline's table. An arrow joins the two on the chart.
+A task can follow one other task. Open the task and set it under **Comes After**. An arrow joins the two on the chart.
 
 When a task's due date moves, every task that comes after it moves by the same number of days, and so do the tasks after those. Finished tasks keep their dates.
 
@@ -47,7 +49,7 @@ A task follows at most one other task, and two tasks cannot wait on each other. 
 
 ## When a Phase Moves
 
-Move a phase on the chart, or change its planned dates, and you are asked whether to move the tasks inside it too.
+Move a phase on the chart, or change its planned dates under **Phases**, and you are asked whether to move the tasks inside it too.
 
 <Compare
   left={{ title: "Move the Tasks", points: ["Every open task with dates in the phase moves by the same number of days.", "Finished tasks and tasks with no dates stay as they are."] }}
@@ -58,8 +60,16 @@ Move a phase on the chart, or change its planned dates, and you are asked whethe
 
 The top row shows dates that already exist on the project: the target completion date, each presentation you have published, and deliveries and install days from the [Calendar](/help/delivery-calendar). They are there for reference and cannot be moved on the Timeline. Change them where they come from.
 
-## The Table
+## Typing Dates
 
-Choose **Table** to see the same plan as rows: each phase and task with its start, its end or due date, and the task it comes after. Every date can be typed there, which is the quickest way to give dates to tasks that have none. Tasks with no dates are listed in the table but not drawn on the chart.
+The Timeline is for dragging. To type dates:
 
-The table works well with a screen reader and on a small phone, where dragging bars is fiddly.
+- A task's due date: in the List on the **Tasks** page.
+- A task's start date and the task it comes after: open the task.
+- A phase's planned start and end: under **Phases**, below the chart.
+
+Tasks with no dates are not drawn on the chart. A line under the chart says how many there are.
+
+<Callout type="note" title="Older Links">
+Links to the old Timeline view on the Tasks page still work. They open this page.
+</Callout>

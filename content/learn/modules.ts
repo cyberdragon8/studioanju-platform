@@ -91,6 +91,17 @@ export const modules: LessonModule[] = [
       { slug: "rooms", title: "Pick the Rooms", route: "/projects/new", target: "wizard.rooms.tiles", caption: "Tap each room you will design. Add sizes now or later.", help: "projects", capture: still("Wizard, rooms step", { query: "setup=[setupRooms]" }) },
       { slug: "brief", title: "Write the Brief", route: "/projects/new", target: "wizard.brief.text", markers: ["wizard.brief.pinterest"], caption: "Write what the client wants, in their words.", line: "You can paste a Pinterest board too.", help: "projects", capture: still("Wizard, brief step", { query: "setup=[setupBrief]" }) },
       { slug: "create", title: "Create the Project", route: "/projects/new", target: "wizard.review.create", caption: "Check the summary, then click Create Project.", help: "projects", capture: still("Wizard, review step", { query: "setup=[setupReview]" }) },
+      {
+        slug: "timeline",
+        title: "The Project Timeline",
+        route: "/projects/[projectId]/timeline",
+        target: "project.timeline",
+        caption: "The Timeline shows each phase and task as a bar across the weeks.",
+        line: "Drag a bar to move it. Linked tasks move with it.",
+        help: "timeline",
+        capture: still("Hero project timeline"),
+        changed: "2026-12-20",
+      },
     ],
   }),
   mod({
