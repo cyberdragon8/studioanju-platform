@@ -234,7 +234,7 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderSettingsInp
           <TextAreaField<ReminderSettingsInput> name="bankDetails" label="Bank Details for Transfers" rows={4} maxLength={600} hint="Account name, BSB and account number. Shown on every reminder." />
         </div>
 
-        <FormActions submitLabel="Save Reminder Settings" error={formError} sticky={false} />
+        <FormActions submitLabel="Save Reminder Settings" error={formError} align="start" sticky={false} />
       </form>
     </FormProvider>
   );
@@ -258,9 +258,9 @@ export function MarginSettingsForm({ initial }: { initial: MarginSettingsInput }
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate aria-label="Margin guardrails" className="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
         <TextField<MarginSettingsInput> name="warnBelow" label="Warn Below (%)" inputMode="decimal" autoComplete="off" placeholder="Target" hint="Empty uses each project's target." />
-        <TextField<MarginSettingsInput> name="blockBelow" label="Block Below (%)" inputMode="decimal" autoComplete="off" placeholder="None" hint="Below this, admins only. Empty never blocks." />
+        <TextField<MarginSettingsInput> name="blockBelow" label="Block Below (%)" inputMode="decimal" autoComplete="off" placeholder="None" hint="Only admins can go below. Empty is off." />
         <div className="col-span-full">
-          <FormActions submitLabel="Save Margin Guardrails" error={formError} sticky={false} />
+          <FormActions submitLabel="Save Margin Guardrails" error={formError} align="start" sticky={false} />
         </div>
       </form>
     </FormProvider>

@@ -204,8 +204,11 @@ export function FormActions({
   requireChanges,
   cancelLabel = "Cancel",
   back,
+  align = "end",
   children,
 }: {
+  /** start puts the save button on the left, for settings cards that stack down a page. */
+  align?: "start" | "end";
   /** Named for the thing being saved, such as Save Project. */
   submitLabel: string;
   busyLabel?: string;
@@ -242,6 +245,30 @@ export function FormActions({
     </Link>
   ) : null;
 
+  const submit = idle ? (
+    <NothingToSave saved={saved} />
+  ) : (
+    <Button type="submit" className="pointer-coarse:h-11" disabled={isSubmitting} aria-busy={isSubmitting || undefined}>
+      {isSubmitting ? busyLabel : submitLabel}
+    </Button>
+  );
+
+  if (align === "start") {
+    return (
+      <div data-slot="save-bar" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-4">
+        {submit}
+        {children}
+        {leave}
+        <FormError message={error} />
+        {isDirty && !isSubmitting ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Unsaved Changes
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div
       data-slot="save-bar"
@@ -264,13 +291,7 @@ export function FormActions({
       </div>
       {children}
       {left ? null : leave}
-      {idle ? (
-        <NothingToSave saved={saved} />
-      ) : (
-        <Button type="submit" className="pointer-coarse:h-11" disabled={isSubmitting} aria-busy={isSubmitting || undefined}>
-          {isSubmitting ? busyLabel : submitLabel}
-        </Button>
-      )}
+      {submit}
     </div>
   );
 }

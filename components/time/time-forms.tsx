@@ -307,7 +307,7 @@ export function FeeSettingsForm({ projectId, initial }: { projectId: string; ini
         <TextField<FeeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
         <TextField<FeeSettingsInput> name="revisionRounds" label="Revision Rounds Included" inputMode="numeric" autoComplete="off" />
         <div className="col-span-full">
-          <FormActions submitLabel="Save Fee Settings" error={formError} sticky={false} />
+          <FormActions submitLabel="Save Fee Settings" error={formError} align="start" sticky={false} />
         </div>
     </FormPage>
   );
@@ -331,7 +331,7 @@ export function StudioTimeSettingsForm({ initial }: { initial: StudioTimeSetting
         <TextField<StudioTimeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
         <TextField<StudioTimeSettingsInput> name="revisionRounds" label="Revision Rounds Included" inputMode="numeric" autoComplete="off" />
         <div className="col-span-full">
-          <FormActions submitLabel="Save Hourly Rate Settings" error={formError} sticky={false} />
+          <FormActions submitLabel="Save Hourly Rate Settings" error={formError} align="start" sticky={false} />
         </div>
     </FormPage>
   );
