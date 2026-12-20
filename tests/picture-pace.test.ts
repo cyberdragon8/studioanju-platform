@@ -5,7 +5,7 @@ describe("picture copy pace", () => {
   it("lets big shared image networks take a few requests at once", () => {
     expect(isSharedImageHost("cdn.shopify.com")).toBe(true);
     expect(isSharedImageHost("static1.squarespace.com")).toBe(true);
-    expect(SHARED_HOST_CONCURRENCY).toBe(4);
+    expect(SHARED_HOST_CONCURRENCY).toBe(8);
   });
 
   it("treats a supplier's own site gently", () => {
