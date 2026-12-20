@@ -6,18 +6,21 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { classifyListingPhoto } from "@/lib/ai/listing-photo";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { inspirationItems, projectPhotos, propertyListings, renders, type ListingImportSummary, type StagedListingItem } from "@/lib/db/schema";
-import { NotAnImageError, removeStoredFile, storeImage } from "@/lib/inspiration/store";
+import { projectPhotos, propertyListings, renders, type StagedListingItem } from "@/lib/db/schema";
+import { removeStoredFile } from "@/lib/inspiration/store";
 import { jobs } from "@/lib/jobs/start";
+import { copyToInspiration, importEverything, importStagedListing } from "@/lib/listings/import";
+import { createImportTicket, importTicketsReady, importTicketStatus } from "@/lib/listings/import-tickets";
+import { oneClickPropertyPage } from "@/lib/listings/one-click";
 import { listingsReady } from "@/lib/listings/ready";
 import { roomKindNames, roomKindOf } from "@/lib/listings/rooms";
 import { parseAuAddress } from "@/lib/listings/address";
 import { DomainApiError, downloadListingFile, domainApiEnabled, fetchDomainListing, searchDomainByAddress } from "@/lib/listings/domain-api";
 import { domainSearchable } from "@/lib/listings/domain-search";
 import { createListing, getListing, getSitePhoto, listingFileType, listingPrefix, NotAListingFileError, stagedItem, storeListingFile } from "@/lib/listings/store";
-import { applySuggestion, domainListingId, listingFacts, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES, planImport } from "@/lib/listings/tags";
-import { startPlanFromFile } from "@/lib/plans/start";
+import { applySuggestion, domainListingId, listingFacts, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES } from "@/lib/listings/tags";
 import { getProject, listRooms } from "@/lib/projects/queries";
+import { allowRequest } from "@/lib/security/rate-limit";
 import { readPrivateFile } from "@/lib/storage";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -154,6 +157,45 @@ export async function stageDomainMatch(projectId: string, input: unknown) {
   return stageDomainById(s, parsed.data.id, `https://www.domain.com.au/${parsed.data.id}`);
 }
 
+// One click import through Domain: the match Find on Domain found is brought in and imported straight away, every
+// photo sorted by room where possible and the floor plan sent to Plans to be read. Only Domain's official API is used.
+export async function importDomainNow(projectId: string, input: unknown) {
+  const parsed = matchSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "That Domain listing could not be found.");
+  const s = await scope(projectId);
+  if (!s) return (await listingsReady()) ? missing : notReady;
+  if (!domainApiEnabled()) return fail("Domain search is not set up for this studio.");
+  const staged = await stageDomainById(s, parsed.data.id, `https://www.domain.com.au/${parsed.data.id}`);
+  if (!staged.ok) return staged;
+  const listing = await getListing(s.ctx.studio.id, staged.listing.id);
+  const summary = listing ? await importEverything({ studioId: s.ctx.studio.id, userId: s.ctx.user.id }, listing) : null;
+  if (!summary) return fail("This listing has already been imported.");
+  const photos = await db.select({ id: projectPhotos.id }).from(projectPhotos).where(and(eq(projectPhotos.studioId, s.ctx.studio.id), eq(projectPhotos.listingId, staged.listing.id))).orderBy(projectPhotos.sortOrder).limit(8);
+  return { ok: true as const, photos: summary.photos, floorPlans: summary.floorPlans, photoIds: photos.map((p) => p.id) };
+}
+
+// One click import through the Web Clipper. Makes a one time ticket for this project and person, good for 15
+// minutes, and says which realestate.com.au page to open. The page opens in the designer's own browser and the Web
+// Clipper there sends the photos back with the ticket. Studio Anju never visits the page itself.
+export async function startClipperImport(projectId: string) {
+  const s = await scope(projectId);
+  if (!s) return (await listingsReady()) ? missing : notReady;
+  if (!(await importTicketsReady())) return fail("One click import is not switched on yet. Upload the photos instead.");
+  const url = oneClickPropertyPage(s.project.siteAddress);
+  if (!url) return fail("Add the full site address first, with the street number, suburb, state and postcode.");
+  if (!(await allowRequest(`import-ticket:${s.ctx.user.id}`, 20, 3600))) return fail("You have started a lot of imports in the last hour. Wait a while and try again.");
+  const made = await createImportTicket({ studioId: s.ctx.studio.id, projectId, userId: s.ctx.user.id });
+  await audit({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, action: "listing.ticket_created", targetType: "project", targetId: projectId, meta: { ticketId: made.id } });
+  return { ok: true as const, ticketId: made.id, ticket: made.ticket, url };
+}
+
+// How a one click import is going, asked every few seconds by The Property card while it waits.
+export async function clipperImportStatus(projectId: string, ticketId: string) {
+  const s = await scope(projectId);
+  if (!s || !uuid.safeParse(ticketId).success) return { state: "missing" as const };
+  return importTicketStatus(s.ctx.studio.id, s.ctx.user.id, projectId, ticketId);
+}
+
 // Looks at one staged photo and suggests its tag and room. Each photo is looked at once. The designer confirms.
 export async function suggestListingItem(projectId: string, listingId: string, key: string) {
   const s = await listingScope(projectId, listingId);
@@ -197,37 +239,8 @@ export async function importListing(projectId: string, listingId: string, input:
   const s = await listingScope(projectId, listingId);
   if (!s) return missing;
   if (s.listing.status !== "staged") return fail("This listing has already been imported.");
-  // Claimed first, so a second click cannot import the same files twice.
-  const [claimed] = await db
-    .update(propertyListings)
-    .set({ status: "imported", importedAt: new Date() })
-    .where(and(eq(propertyListings.id, listingId), eq(propertyListings.studioId, s.ctx.studio.id), eq(propertyListings.status, "staged")))
-    .returning({ id: propertyListings.id });
-  if (!claimed) return fail("This listing has already been imported.");
-
-  const rooms = await roomsOf(s.ctx, projectId);
-  const plan = planImport(s.listing.items, parsed.data.choices, new Set(rooms.map((r) => r.id)));
-  const summary: ListingImportSummary = { photos: 0, floorPlans: 0, inspiration: 0, planIds: [] };
-  const roomName = (id: string | null) => rooms.find((r) => r.id === id)?.name ?? null;
-
-  const [{ start }] = await db.select({ start: sql<number>`coalesce(max(${projectPhotos.sortOrder}), 0)::int` }).from(projectPhotos).where(and(eq(projectPhotos.studioId, s.ctx.studio.id), eq(projectPhotos.projectId, projectId)));
-  for (const [i, photo] of plan.photos.entries()) {
-    const [row] = await db
-      .insert(projectPhotos)
-      .values({ studioId: s.ctx.studio.id, projectId, listingId, source: s.listing.source === "upload" && !s.listing.url ? "upload" : "listing", tag: photo.tag, roomId: photo.roomId, caption: photo.item.caption, blobPathname: photo.item.pathname, contentType: photo.item.contentType, sizeBytes: photo.item.sizeBytes, sortOrder: start + i + 1, createdBy: s.ctx.user.id })
-      .returning({ id: projectPhotos.id });
-    summary.photos++;
-    if (photo.inspiration && (await copyToInspiration(s.ctx, projectId, row.id, photo.item.pathname, photo.roomId, roomName(photo.roomId), s.listing.url))) summary.inspiration++;
-  }
-  for (const floor of plan.floorPlans) {
-    summary.planIds.push(await startPlanFromFile({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, projectId, name: floor.name, pathname: floor.item.pathname, contentType: floor.item.contentType, sizeBytes: floor.item.sizeBytes, via: "listing" }));
-    summary.floorPlans++;
-  }
-  for (const item of plan.discard) await removeStoredFile(item.pathname);
-  if (summary.inspiration) await jobs.analyseImages(s.ctx.studio.id, projectId);
-
-  await db.update(propertyListings).set({ items: [], summary }).where(eq(propertyListings.id, listingId));
-  await log(s.ctx, "listing.imported", projectId, listingId, { photos: summary.photos, floorPlans: summary.floorPlans, inspiration: summary.inspiration });
+  const summary = await importStagedListing({ studioId: s.ctx.studio.id, userId: s.ctx.user.id }, s.listing, parsed.data.choices);
+  if (!summary) return fail("This listing has already been imported.");
   return { ok: true as const, summary };
 }
 
@@ -239,22 +252,6 @@ export async function discardListing(projectId: string, listingId: string) {
   const [gone] = await db.delete(propertyListings).where(and(eq(propertyListings.id, listingId), eq(propertyListings.studioId, s.ctx.studio.id), eq(propertyListings.status, "staged"))).returning({ id: propertyListings.id });
   if (gone) for (const item of s.listing.items) await removeStoredFile(item.pathname);
   return { ok: true as const };
-}
-
-// A copy, so removing it from Inspiration never removes the site photo.
-async function copyToInspiration(ctx: StudioContext, projectId: string, photoId: string, pathname: string, roomId: string | null, roomName: string | null, url: string | null) {
-  try {
-    const stored = await storeImage(ctx.studio.id, projectId, await readPrivateFile(pathname));
-    const [row] = await db
-      .insert(inspirationItems)
-      .values({ studioId: ctx.studio.id, projectId, roomId, source: url ? "link" : "upload", sourceUrl: url, title: roomName ? `${roomName}, Listing Photo` : "Listing Photo", createdBy: ctx.user.id, ...stored })
-      .returning({ id: inspirationItems.id });
-    await db.update(projectPhotos).set({ inspirationItemId: row.id }).where(and(eq(projectPhotos.studioId, ctx.studio.id), eq(projectPhotos.id, photoId)));
-    return true;
-  } catch (error) {
-    if (!(error instanceof NotAnImageError)) console.error("Could not copy site photo to Inspiration", error);
-    return false;
-  }
 }
 
 async function photoScope(projectId: string, photoId: string) {
@@ -282,7 +279,7 @@ export async function sitePhotoToInspiration(projectId: string, photoId: string)
   if (s.photo.inspirationItemId) return { ok: true as const, already: true };
   const listing = s.photo.listingId ? await getListing(s.ctx.studio.id, s.photo.listingId) : null;
   const rooms = await roomsOf(s.ctx, projectId);
-  const done = await copyToInspiration(s.ctx, projectId, photoId, s.photo.blobPathname, s.photo.roomId, rooms.find((r) => r.id === s.photo.roomId)?.name ?? null, listing?.url ?? null);
+  const done = await copyToInspiration({ studioId: s.ctx.studio.id, userId: s.ctx.user.id }, projectId, photoId, s.photo.blobPathname, s.photo.roomId, rooms.find((r) => r.id === s.photo.roomId)?.name ?? null, listing?.url ?? null);
   if (!done) return fail("That photo could not be added to Inspiration. Try again.");
   await audit({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, action: "inspiration.photo_uploaded", meta: { projectId, via: "site_photo" } });
   await jobs.analyseImages(s.ctx.studio.id, projectId);

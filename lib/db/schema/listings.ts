@@ -90,3 +90,30 @@ export const projectPhotos = pgTable(
   },
   (t) => [index("project_photos_project_idx").on(t.projectId, t.sortOrder)],
 );
+
+// A one time ticket for Import Photos and Floor Plan on The Property. The app makes one when the designer clicks
+// the button, and hands it to the Web Clipper in their own browser. The clipper sends it back with the listing
+// it read from the page the designer opened. Only the ticket's hash is kept. A ticket can be used once, within
+// 15 minutes, by the person who made it, for the project it was made for.
+export const listingImportTickets = pgTable(
+  "listing_import_tickets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ticketHash: text("ticket_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    // The listing the ticket started. Its status and summary say how the import went.
+    listingId: uuid("listing_id").references(() => propertyListings.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("listing_import_tickets_project_idx").on(t.projectId, t.createdAt)],
+);

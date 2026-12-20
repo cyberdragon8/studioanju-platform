@@ -4,6 +4,8 @@ import { authenticateClipper, json, preflight } from "@/lib/clipper/auth";
 import { db } from "@/lib/db";
 import { propertyListings } from "@/lib/db/schema";
 import { removeStoredFile } from "@/lib/inspiration/store";
+import { fromListingPictureServer } from "@/lib/listings/import-ticket";
+import { ticketForListing } from "@/lib/listings/import-tickets";
 import { listingsReady } from "@/lib/listings/ready";
 import { getListing, NotAListingFileError, stagedItem, storeListingFile } from "@/lib/listings/store";
 import { MAX_LISTING_FILES } from "@/lib/listings/tags";
@@ -34,13 +36,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ lis
   if (!listing || listing.source !== "clipper" || listing.status !== "staged" || Date.now() - listing.createdAt.getTime() > OPEN_FOR_MS) return json(request, 404, { error: "That listing is closed. Clip it again." });
   if (listing.items.length >= MAX_LISTING_FILES) return json(request, 409, { error: `A listing can have up to ${MAX_LISTING_FILES} photos and floor plans.` });
 
+  // A one click import only takes pictures the browser downloaded from realestate.com.au's own picture server.
+  const search = new URL(request.url).searchParams;
+  if ((await ticketForListing(ctx.studio.id, ctx.user.id, listingId)) && !fromListingPictureServer(search.get("from"))) return json(request, 422, { error: "Only photos from the listing's own picture server can be sent." });
+
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BYTES) return json(request, 413, { error: "That picture is too large to send." });
   const bytes = Buffer.from(await request.arrayBuffer().catch(() => new ArrayBuffer(0)));
   if (!bytes.byteLength) return json(request, 400, { error: "Nothing was sent." });
   if (bytes.byteLength > MAX_BYTES) return json(request, 413, { error: "That picture is too large to send." });
 
-  const search = new URL(request.url).searchParams;
   const query = listingFileQuery.parse({ kind: search.get("kind") ?? undefined, caption: search.get("caption") ?? undefined });
   let stored;
   try {

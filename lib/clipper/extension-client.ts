@@ -1,4 +1,4 @@
-import { MESSAGE, isPingReply, type ConnectReply, type PingReply } from "./connect";
+import { MESSAGE, isPingReply, type ConnectReply, type ImportReply, type PingReply } from "./connect";
 
 // Talks to the Web Clipper from a page on the app's own address. Only Chrome and Edge offer this, and only
 // when the extension lists this address under externally_connectable. Every call resolves, never throws:
@@ -42,3 +42,10 @@ export async function handKeyToExtension(extensionId: string, key: string): Prom
 }
 
 export const askExtensionToCloseTab = (extensionId: string) => void sendToExtension(extensionId, { type: MESSAGE.closeTab }, 1000);
+
+/** Hands a one time import ticket and the home's page to the Web Clipper, which opens the page in a new tab. */
+export async function handImportToExtension(extensionId: string, ticket: string, url: string): Promise<ImportReply> {
+  const reply = (await sendToExtension(extensionId, { type: MESSAGE.import, ticket, url }, 8000)) as ImportReply | null;
+  if (reply && typeof reply === "object" && "ok" in reply) return reply;
+  return { ok: false, reason: "busy", error: "The Web Clipper did not answer. Open it once, then try again." };
+}
