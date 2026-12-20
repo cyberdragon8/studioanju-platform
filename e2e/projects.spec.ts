@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { otherStudioProjectName, people, projectTab, signIn } from "./fixtures";
+import { currentProjectPage, otherStudioProjectName, people, projectTab, signIn } from "./fixtures";
 
 const state = () => JSON.parse(readFileSync("/tmp/studioanju-e2e-state.json", "utf8")) as { otherProjectId: string; otherClientId: string };
 const errors = (page: Page) => page.locator("p[role=alert]:visible");
@@ -128,7 +128,7 @@ test.describe("projects", () => {
     await expect(next.getByRole("link", { name: "Show Me How" })).toHaveAttribute("href", "/learn/project-setup");
     await next.getByRole("link", { name: "Add Rooms" }).click();
     await page.waitForURL(/\/rooms$/);
-    await expect(projectTab(page, "Rooms")).toHaveAttribute("aria-current", "page");
+    await expect(currentProjectPage(page)).toContainText("Rooms");
 
     await page.getByRole("button", { name: "Add a Room" }).filter({ visible: true }).click();
     const add = page.getByRole("form", { name: "Add room" }).filter({ visible: true });

@@ -38,6 +38,14 @@ export function pageSections(pages: ProjectTab[]): { name?: string; pages: Proje
   return out;
 }
 
+/**
+ * Whether the menu's second row shows an area's small sets as dropdown buttons, such as Set Up and Ideas. An area
+ * with one set, or with four pages or fewer, shows its pages as buttons instead.
+ */
+export function showsSetMenus(pages: ProjectTab[]): boolean {
+  return pages.length > 4 && pageSections(pages).length > 1;
+}
+
 /** Names the small set some pages belong to, such as "Ideas". The menu puts a divider between sets. */
 const section = (name: string, pages: ProjectTab[]): ProjectTab[] => pages.map((p) => ({ ...p, section: name }));
 
@@ -138,6 +146,19 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
       ],
     },
     {
+      key: "budget",
+      href: `${base}/finances`,
+      match: ["finances"],
+      label: "Budget",
+      icon: "budget",
+      pages: [
+        { key: "budget", label: "Budget", icon: "budget", description: "The budget by room.", href: `${base}/budget`, match: ["budget"] },
+        ...(c.showCosts ? [{ key: "invoices", label: "Invoices", icon: "invoices", description: "Invoices, bills and payments.", href: `${base}/money`, match: ["money"] }] : []),
+        { key: "variations", label: "Variations", icon: "variations", description: "Changes to scope.", href: `${base}/variations`, match: ["variations"] },
+        { key: "time", label: "Time", icon: "time", description: "Hours logged.", href: `${base}/time`, match: ["time"] },
+      ],
+    },
+    {
       key: "delivery",
       href: `${base}/delivery`,
       match: ["delivery"],
@@ -169,19 +190,6 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           { key: "deliveries", label: "Deliveries", icon: "deliveries", description: "Arrivals and the calendar.", href: `${base}/receiving`, match: ["receiving", "calendar"] },
           { key: "visits", label: "Site Visits", icon: "visits", description: "Measures and site photos.", href: `${base}/visits`, match: ["visits", "visit"] },
         ]),
-      ],
-    },
-    {
-      key: "budget",
-      href: `${base}/finances`,
-      match: ["finances"],
-      label: "Budget",
-      icon: "budget",
-      pages: [
-        { key: "budget", label: "Budget", icon: "budget", description: "The budget by room.", href: `${base}/budget`, match: ["budget"] },
-        ...(c.showCosts ? [{ key: "invoices", label: "Invoices", icon: "invoices", description: "Invoices, bills and payments.", href: `${base}/money`, match: ["money"] }] : []),
-        { key: "variations", label: "Variations", icon: "variations", description: "Changes to scope.", href: `${base}/variations`, match: ["variations"] },
-        { key: "time", label: "Time", icon: "time", description: "Hours logged.", href: `${base}/time`, match: ["time"] },
       ],
     },
     {
