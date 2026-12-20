@@ -11,6 +11,7 @@ import { removeStoredFile } from "@/lib/inspiration/store";
 import { emptyPlan, planGeometrySchema, tidyPlan } from "@/lib/plans/geometry";
 import { jobs } from "@/lib/jobs/start";
 import { getPlan } from "@/lib/plans/queries";
+import { startPlanFromFile } from "@/lib/plans/start";
 import { getProject, listRooms } from "@/lib/projects/queries";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 
@@ -51,13 +52,8 @@ export async function registerPlanUpload(input: unknown) {
     return fail("That file is not a PDF, JPG, PNG or WebP.");
   }
 
-  const [plan] = await db
-    .insert(floorPlans)
-    .values({ studioId: s.ctx.studio.id, projectId: d.projectId, name: d.name, sourcePathname: d.pathname, sourceContentType: isPdf ? "application/pdf" : image!.contentType, sourceSizeBytes: bytes.byteLength, status: "extracting", geometry: emptyPlan(), createdBy: s.ctx.user.id })
-    .returning({ id: floorPlans.id });
-  await log(s.ctx, "plan.uploaded", d.projectId, plan.id);
-  await jobs.readPlan(s.ctx.studio.id, plan.id);
-  return { ok: true as const, planId: plan.id };
+  const planId = await startPlanFromFile({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, projectId: d.projectId, name: d.name, pathname: d.pathname, contentType: isPdf ? "application/pdf" : image!.contentType, sizeBytes: bytes.byteLength });
+  return { ok: true as const, planId };
 }
 
 // Starts an empty plan with one rectangle per project room, laid out in a row, for drawing by hand.

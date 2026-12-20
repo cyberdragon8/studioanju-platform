@@ -101,7 +101,8 @@ export const modules: LessonModule[] = [
       { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.menu", markers: ["project.page-menu"], caption: "Pick an area, then a set of pages. Hover an area to see every page.", help: "projects", version: 3, changed: "2026-12-20", capture: still("Hero project overview", { scroll: "top", phone: true }) },
       { slug: "brief", title: "The Brief", route: "/projects/[projectId]", target: "project.brief", caption: "The brief holds what the client wants, in their own words.", help: "projects", capture: still("Hero project overview, brief in view") },
       { slug: "documents", title: "Read a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Upload a client document and AI drafts the brief for you.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents") },
-      { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, then place furniture at its true size.", help: "floor-plans", capture: still("Hero project plans") },
+      { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, from a file or a property listing, then place furniture.", help: "floor-plans", capture: still("Hero project plans"), version: 2, changed: "2026-12-20" },
+      { slug: "site-photos", title: "Site Photos", route: "/projects/[projectId]/photos", target: "photos.import", markers: ["photos.grid"], caption: "Bring in the home's listing photos. Each one is sorted into its room.", line: "Floor plans go to Plans on their own.", help: "site-photos", capture: still("Hero project site photos"), changed: "2026-12-20" },
     ],
   }),
   mod({
@@ -113,7 +114,7 @@ export const modules: LessonModule[] = [
     minutes: 3,
     steps: [
       { slug: "grid", title: "Your Ideas", route: "/projects/[projectId]/inspiration", target: "inspiration.grid", caption: "Keep the pictures and ideas for a project in one place.", help: "inspiration", capture: still("Hero project inspiration grid") },
-      { slug: "add", title: "Add a Picture", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Click Add to save a picture or a web link.", help: "inspiration", capture: still("Inspiration, add control in view", { scroll: "top" }) },
+      { slug: "add", title: "Add a Picture", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Pick a tile to save a picture, a web link or listing photos.", help: "inspiration", capture: still("Inspiration, add control in view", { scroll: "top" }), version: 2, changed: "2026-12-20" },
       { slug: "pinterest", title: "Bring In Pinterest", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Paste a Pinterest board link to bring in all its pins.", help: "pinterest-boards", capture: still("Inspiration, Pinterest control in view") },
       { slug: "moodboard", title: "Make a Moodboard", route: "/projects/[projectId]/moodboard", target: "moodboard.canvas", caption: "Drag pictures and finishes onto a moodboard to show the look.", help: "style-profiles-and-moodboards", capture: still("Hero project moodboard") },
     ],

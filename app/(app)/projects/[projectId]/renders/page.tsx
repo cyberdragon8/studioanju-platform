@@ -5,6 +5,8 @@ import { SectionHeader } from "@/components/shell/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listInspiration } from "@/lib/inspiration/queries";
+import { listingsReady } from "@/lib/listings/ready";
+import { listSitePhotos } from "@/lib/listings/store";
 import { loadProject } from "@/lib/projects/load";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { listRenders } from "@/lib/renders/generate";
@@ -18,17 +20,27 @@ export const metadata: Metadata = { title: "Renders" };
 
 const baseText = { photo: "From a room photo", view: "From the 3D plan", none: "From a description" };
 
-export default async function RendersPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ room?: string }> }) {
+export default async function RendersPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ room?: string; photo?: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const [renders, schedule, inspiration, journeys] = await Promise.all([listRenders(ctx.studio.id, project.id), loadSchedule(ctx.studio.id, project.id), listInspiration(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id)]);
-  const requested = (await searchParams).room;
+  const [renders, schedule, inspiration, journeys, sitePhotos] = await Promise.all([
+    listRenders(ctx.studio.id, project.id),
+    loadSchedule(ctx.studio.id, project.id),
+    listInspiration(ctx.studio.id, project.id),
+    loadRoomJourneys(ctx.studio.id, project.id),
+    listingsReady().then((ready) => (ready ? listSitePhotos(ctx.studio.id, project.id) : [])),
+  ]);
+  const { room: requested, photo: requestedPhoto } = await searchParams;
   const rooms = schedule.rooms.map((room) => ({
     id: room.id,
     name: room.name,
     selected: room.slots.filter((s) => s.options.some((o) => o.selected && o.available && !o.discontinued)).length,
-    photos: inspiration.filter((i) => i.source === "photo" && i.roomId === room.id).map((i, n) => ({ id: i.id, label: i.title ?? `Photo ${n + 1}` })),
+    photos: [
+      ...inspiration.filter((i) => i.source === "photo" && i.roomId === room.id).map((i, n) => ({ id: i.id, label: `Room Photo: ${i.title ?? `Photo ${n + 1}`}` })),
+      ...sitePhotos.filter((p) => p.tag === "interior" && p.roomId === room.id).map((p, n) => ({ id: `site:${p.id}`, label: `Site Photo: ${p.caption ?? `${room.name} ${n + 1}`}` })),
+    ],
     journey: journeys.get(room.id) ?? null,
   }));
+  const defaultRoom = rooms.find((r) => r.id === requested)?.id ?? (rooms.length === 1 ? rooms[0].id : "");
   const generating = renders.some((r) => r.status === "generating");
 
   return (
@@ -43,7 +55,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
       ) : (
         <>
           <Panel title="Make a Render" className="rise" data-guide="renders.new">
-            <NewRender projectId={project.id} rooms={rooms} defaultRoomId={rooms.find((r) => r.id === requested)?.id ?? (rooms.length === 1 ? rooms[0].id : "")} />
+            <NewRender projectId={project.id} rooms={rooms} defaultRoomId={defaultRoom} defaultBase={rooms.find((r) => r.id === defaultRoom)?.photos.some((p) => p.id === `site:${requestedPhoto}`) ? `site:${requestedPhoto}` : ""} />
           </Panel>
 
           {rooms.map((room) => {

@@ -35,7 +35,7 @@ export const helpTopics: HelpTopic[] = [
     intro: "Set up a project, plan the work and keep it on track.",
     picture: "brief-plans.brief",
     icon: "folder-plus",
-    articles: ["project-setup", "projects", "tasks", "timeline", "planning-and-deadlines", "site-visits", "meeting-notes", "email", "importing-a-document"],
+    articles: ["project-setup", "projects", "tasks", "timeline", "planning-and-deadlines", "site-visits", "site-photos", "meeting-notes", "email", "importing-a-document"],
   },
   {
     slug: "inspiration-and-design",

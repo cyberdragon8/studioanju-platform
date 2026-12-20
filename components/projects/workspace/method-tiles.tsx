@@ -30,7 +30,7 @@ export function MethodTiles<T extends string>({ label, tiles, value, onChange, c
       aria-label={label}
       data-guide="project.method-tiles"
       onKeyDown={onKey}
-      className={cn("grid gap-2.5", tiles.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : tiles.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2", className)}
+      className={cn("grid gap-2.5", tiles.length >= 5 ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : tiles.length === 4 ? "grid-cols-2 lg:grid-cols-4" : tiles.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2", className)}
     >
       {tiles.map((t) => {
         const on = t.id === value;

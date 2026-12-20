@@ -6,7 +6,9 @@ import { textAction } from "@/components/projects/workspace/ui";
 import { Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listPlans } from "@/lib/plans/queries";
+import { listingsReady } from "@/lib/listings/ready";
 import { loadProject } from "@/lib/projects/load";
+import { listRooms } from "@/lib/projects/queries";
 import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -19,7 +21,7 @@ const statusText = { extracting: "Being read", draft: "Needs checking", ready: "
 
 export default async function PlansPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const plans = await listPlans(ctx.studio.id, project.id);
+  const [plans, rooms, ready] = await Promise.all([listPlans(ctx.studio.id, project.id), listRooms(ctx.studio.id, project.id), listingsReady()]);
   return (
     <>
       <SectionHeader title="Floor Plans" intro="Upload a plan to have it redrawn, check it, then see it in 3D." route="/projects/[projectId]/plans" />
@@ -70,7 +72,7 @@ export default async function PlansPage({ params }: { params: Promise<{ projectI
         </Panel>
       ) : null}
       <Panel data-guide="plans.new" title="Add a Floor Plan" className={plans.length ? undefined : "rise"}>
-        <NewPlan projectId={project.id} />
+        <NewPlan projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} listings={ready} />
       </Panel>
     </>
   );

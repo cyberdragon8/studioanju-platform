@@ -1,7 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { PencilRuler, Upload } from "lucide-react";
+import { House, PencilRuler, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,8 @@ import { getUploadPrefix } from "@/app/(app)/projects/actions";
 import { createBlankPlan, deletePlan, registerPlanUpload, restorePlanVersion, retryPlanExtraction } from "@/app/(app)/projects/plan-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
-import { MethodTiles } from "@/components/projects/workspace/method-tiles";
+import { ListingImport } from "@/components/listings/listing-import";
+import { MethodTiles, type MethodTile } from "@/components/projects/workspace/method-tiles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,7 +25,14 @@ export function checkPlanFile(file: { type: string; size: number }): string | nu
   return null;
 }
 
-export function NewPlan({ projectId }: { projectId: string }) {
+type PlanMethod = "upload" | "draw" | "listing";
+const planTiles: MethodTile<PlanMethod>[] = [
+  { id: "upload", title: "Upload a Plan", line: "A PDF or photo of the plan, redrawn for you to check.", icon: Upload },
+  { id: "draw", title: "Draw It Yourself", line: "Start from a blank plan and draw the walls.", icon: PencilRuler },
+  { id: "listing", title: "From a Listing", line: "The floor plan and photos from a property listing.", icon: House },
+];
+
+export function NewPlan({ projectId, rooms = [], listings = false }: { projectId: string; rooms?: { id: string; name: string }[]; listings?: boolean }) {
   const router = useRouter();
   const nameId = useId();
   const fileId = useId();
@@ -34,7 +42,7 @@ export function NewPlan({ projectId }: { projectId: string }) {
   const [fileError, setFileError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
-  const [mode, setMode] = useState<"upload" | "draw">("upload");
+  const [mode, setMode] = useState<PlanMethod>("upload");
 
   const checkName = () => {
     const problem = name.trim().length < 2 ? "Give the plan a name, like Ground Floor" : null;
@@ -84,16 +92,16 @@ export function NewPlan({ projectId }: { projectId: string }) {
     <div className="grid max-w-3xl gap-4">
     <MethodTiles
       label="How to add the plan"
-      tiles={[
-        { id: "upload", title: "Upload a Plan", line: "A PDF or photo of the plan, redrawn for you to check.", icon: Upload },
-        { id: "draw", title: "Draw It Yourself", line: "Start from a blank plan and draw the walls.", icon: PencilRuler },
-      ]}
+      tiles={listings ? planTiles : planTiles.filter((t) => t.id !== "listing")}
       value={mode}
       onChange={(m) => {
         setMode(m);
         setFormError(null);
       }}
     />
+    {mode === "listing" ? (
+      <ListingImport projectId={projectId} rooms={rooms} start={<p className="text-sm text-muted-foreground">Floor plans are read and redrawn here. The photos go to Site Photos, sorted by room.</p>} />
+    ) : (
     <form
       onSubmit={(e) => {
         if (mode === "draw") {
@@ -151,6 +159,7 @@ export function NewPlan({ projectId }: { projectId: string }) {
         </Button>
       </div>
     </form>
+    )}
     </div>
   );
 }

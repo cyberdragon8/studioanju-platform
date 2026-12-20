@@ -25,6 +25,8 @@ export type ProjectNavigationCounts = {
   photoTour?: boolean;
   /** Rooms in the project and how many have a render. Nothing is shown beside Progress when not given or when there are no rooms. */
   rooms?: { total: number; rendered: number };
+  /** False until the site photo and listing tables exist. Shown when not given. */
+  sitePhotos?: boolean;
 };
 
 /** An area's pages in their small sets, in order. Pages with no set are one set with no name. */
@@ -85,6 +87,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           { key: "rooms", label: "Rooms", icon: "rooms", description: "Each room, its size and budget.", href: `${base}/rooms`, match: ["rooms"] },
           { key: "progress", label: "Progress", icon: "progress", description: "Where each room is up to.", href: `${base}/progress`, match: ["progress"], ...roomProgress(c.rooms) },
           { key: "plans", label: "Plans", icon: "plans", description: "Floor plans and layouts.", href: `${base}/plans`, match: ["plans"] },
+          ...(c.sitePhotos === false ? [] : [{ key: "photos", label: "Site Photos", icon: "photos", description: "The home as it is now.", href: `${base}/photos`, match: ["photos"] }]),
         ]),
         ...section("Ideas", [
           { key: "inspiration", label: "Inspiration", icon: "inspiration", description: "Pictures and ideas for the look.", href: `${base}/inspiration`, match: ["inspiration"] },
