@@ -49,7 +49,7 @@ export async function PlanningStatus({ studioId, projectId, className }: { studi
           Open the Timeline
         </Link>
         {plan.orderBys.length ? (
-          <Link href={`${base}/tasks#order-by`} className="inline-flex min-h-11 items-center underline underline-offset-4 pointer-fine:min-h-0">
+          <Link href={`${base}/orders#order-by`} className="inline-flex min-h-11 items-center underline underline-offset-4 pointer-fine:min-h-0">
             Order By Dates
           </Link>
         ) : null}

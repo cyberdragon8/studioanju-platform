@@ -143,7 +143,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   // Retail: $5,500 sold, $3,300 cost, margin before GST $2,000.
   await expect(text(page, "Client prices on this project are the retail price")).toBeVisible();
   await expect(figure(page, "Selected So Far")).toHaveText("$5,500");
-  await expect(figure(page, "Margin So Far")).toHaveText("$2,000");
+  await expect(figure(page, "Invoiced Margin")).toHaveText("$2,000");
 
   // Cost plus 30%: $4,290 sold, margin before GST $900.
   const setPolicy = async (policy: string, percent: string) => {
@@ -165,7 +165,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await expect(text(page, "Client prices on this project are trade cost plus 30%")).toBeVisible();
   await expect(figure(page, "Selected So Far")).toHaveText("$4,290");
   await expect(figure(page, "Trade Cost")).toHaveText("$3,300");
-  await expect(figure(page, "Margin So Far")).toHaveText("$900");
+  await expect(figure(page, "Invoiced Margin")).toHaveText("$900");
 
   // Retail less 10%: $4,950 sold, margin before GST $1,500. A discount over 90% is refused.
   await page.goto(`${projectUrl}/edit`);
@@ -177,7 +177,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   await page.goto(`${projectUrl}/schedule`);
   await expect(figure(page, "Selected So Far")).toHaveText("$4,950");
-  await expect(figure(page, "Margin So Far")).toHaveText("$1,500");
+  await expect(figure(page, "Invoiced Margin")).toHaveText("$1,500");
 
   // An exact price on the item wins: $4,400 sold, margin before GST $1,000.
   await button(page, "1 Option").click();
@@ -188,7 +188,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await form(page, "Edit item").getByLabel("Client Price Each (AUD)").fill("4400");
   await form(page, "Edit item").getByRole("button", { name: "Save Item" }).click();
   await expect(figure(page, "Selected So Far")).toHaveText("$4,400");
-  await expect(figure(page, "Margin So Far")).toHaveText("$1,000");
+  await expect(figure(page, "Invoiced Margin")).toHaveText("$1,000");
 });
 
 test("client pricing: a designer cannot change the policy", async ({ page }) => {

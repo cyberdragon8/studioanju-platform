@@ -452,7 +452,7 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
     case "planning.approval_late": {
       const days = num(meta.days) ?? 0;
       text = `The client approved ${str(meta.item) ?? "an item"} ${plural(days, "day", "days")} late, so its order by date moved to ${formatDate(str(meta.orderBy))}${num(meta.lines) ? " and its expected delivery moved too" : ""}${meta.atRisk ? ". Installation is now at risk" : ""}`;
-      to(`${base}/tasks#order-by`, "View Order By Dates");
+      to(`${base}/orders#order-by`, "View Order By Dates");
       break;
     }
     default:

@@ -10,7 +10,7 @@ const weeks = (days: number) => (days % 7 === 0 ? `${days / 7} ${days === 7 ? "w
 
 /**
  * Every chosen item not yet ordered, with the day it must be ordered by to arrive for installation: the installation
- * day less the supplier's lead time (or the studio's default). Soonest first. On the project's Tasks tab.
+ * day less the supplier's lead time (or the studio's default). Soonest first. On the project's Orders page, under Delivery.
  */
 export async function OrderByPanel({ studioId, projectId, today, className }: { studioId: string; projectId: string; today: string; className?: string }) {
   const data = await scheduleOrderBys(studioId, projectId, today).catch(() => null);
@@ -20,6 +20,7 @@ export async function OrderByPanel({ studioId, projectId, today, className }: { 
   return (
     <Panel
       id="order-by"
+      data-guide="orders.order-by"
       className={cn("scroll-mt-32", className)}
       title="Order By Dates"
       description={

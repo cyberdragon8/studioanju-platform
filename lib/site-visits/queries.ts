@@ -50,3 +50,14 @@ export async function getVisitItem(studioId: string, itemId: string) {
     .limit(1);
   return rows[0] ?? null;
 }
+
+// Every photo taken on this project's site visits, newest visit first, with the visit it came from.
+export function listVisitPhotos(studioId: string, projectId: string) {
+  return db
+    .select({ id: siteVisitItems.id, roomId: siteVisitItems.roomId, roomName: siteVisitItems.roomName, text: siteVisitItems.text, visitId: siteVisits.id, visitTitle: siteVisits.title, visitStartedAt: siteVisits.startedAt })
+    .from(siteVisitItems)
+    .innerJoin(siteVisits, eq(siteVisits.id, siteVisitItems.visitId))
+    .where(and(eq(siteVisitItems.studioId, studioId), eq(siteVisits.studioId, studioId), eq(siteVisits.projectId, projectId), eq(siteVisitItems.kind, "photo")))
+    .orderBy(desc(siteVisits.startedAt), asc(siteVisitItems.createdAt))
+    .limit(500);
+}

@@ -98,7 +98,7 @@ test("selections: suggest items, find products, select, change a quantity, lock 
   await expect(figure(page, "Selected So Far")).toHaveText("$8,580");
   await expect(figure(page, "Budget Left")).toHaveText("$220");
   await expect(figure(page, "Trade Cost")).toHaveText("$5,148");
-  await expect(figure(page, "Margin So Far")).toHaveText("$3,120");
+  await expect(figure(page, "Invoiced Margin")).toHaveText("$3,120");
   await expect(text(page, "40% of sales, before GST")).toBeVisible();
   // The project's figures stay at the top while scrolling, and each room shows its own spend.
   const projectBudget = page.getByRole("region", { name: "Project budget" }).filter(shown);

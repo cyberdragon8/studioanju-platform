@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ListingImport, ListingPhotoNote } from "@/components/listings/listing-import";
 import { SitePhotoCard } from "@/components/listings/site-photo-card";
 import { SectionHeader } from "@/components/shell/page-header";
@@ -10,21 +11,66 @@ import { listListings, listSitePhotos } from "@/lib/listings/store";
 import { listingFacts } from "@/lib/listings/tags";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
+import { listVisitPhotos } from "@/lib/site-visits/queries";
+import { formatTimestamp } from "@/lib/format";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Site Photos" };
 
+type VisitPhoto = Awaited<ReturnType<typeof listVisitPhotos>>[number];
+
+/** Photos taken on the project's site visits, grouped by visit, each group linking to its visit. They are kept on the visit. */
+function FromSiteVisits({ projectId, photos }: { projectId: string; photos: VisitPhoto[] }) {
+  if (!photos.length) return null;
+  const visits = [...new Map(photos.map((p) => [p.visitId, { id: p.visitId, title: p.visitTitle, startedAt: p.visitStartedAt }])).values()];
+  return (
+    <section aria-label="From site visits" data-guide="photos.visits" className="rise mt-8">
+      <h2 className="mb-1 text-xl leading-tight">From Site Visits</h2>
+      <p className="mb-4 text-sm text-muted-foreground">Photos taken on a site visit stay with the visit. Open the visit to tag a room or send one to Inspiration.</p>
+      {visits.map((v) => {
+        const list = photos.filter((p) => p.visitId === v.id);
+        return (
+          <div key={v.id} className="mb-8">
+            <h3 className="mb-3 flex flex-wrap items-baseline gap-x-3 text-[1.05rem] font-semibold">
+              <Link href={`/projects/${projectId}/visit/${v.id}`} className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+                {v.title}
+              </Link>
+              <span className="text-sm font-normal text-muted-foreground">
+                {formatTimestamp(v.startedAt)}, {list.length === 1 ? "1 photo" : `${list.length} photos`}
+              </span>
+            </h3>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+              {list.map((p) => (
+                <li key={p.id} className="min-w-0">
+                  <Link href={`/projects/${projectId}/visit/${v.id}`} className="block">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
+                    <img src={`/api/site-visits/${p.id}/file`} alt={p.text ?? `Site visit photo${p.roomName ? `, ${p.roomName}` : ""}`} loading="lazy" className="aspect-square w-full rounded-lg bg-muted object-cover ring-1 ring-foreground/10" />
+                  </Link>
+                  {p.roomName ? <p className="mt-1 truncate text-[13px] text-muted-foreground">{p.roomName}</p> : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 export default async function SitePhotosPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ listing?: string }> }) {
   const { ctx, project } = await loadProject(params);
   const header = <SectionHeader title="Site Photos" intro="Photos of the client's home as it is now, sorted by room, from a property listing or your own files." route="/projects/[projectId]/photos" />;
+
+  const visitPhotos = await listVisitPhotos(ctx.studio.id, project.id).catch(() => []);
 
   if (!(await listingsReady())) {
     return (
       <>
         {header}
         <EmptyState title="Site Photos Is Not Switched On Yet">Site Photos is being set up for your studio. It will appear here once it is ready.</EmptyState>
+        <FromSiteVisits projectId={project.id} photos={visitPhotos} />
       </>
     );
   }
@@ -66,10 +112,12 @@ export default async function SitePhotosPage({ params, searchParams }: { params:
             </div>
           ))
         ) : (
-          <p className={emptyLine}>No site photos yet. Import a listing or upload the photos the client sent.</p>
+          <p className={emptyLine}>{visitPhotos.length ? "No listing or uploaded photos yet. Photos from site visits are below." : "No site photos yet. Import a listing or upload the photos the client sent."}</p>
         )}
         {photos.length ? <ListingPhotoNote className="mt-2" /> : null}
       </section>
+
+      <FromSiteVisits projectId={project.id} photos={visitPhotos} />
 
       {imported.length ? (
         <Panel title="Listings" className="rise mt-8">

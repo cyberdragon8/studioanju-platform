@@ -82,7 +82,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
         i.status === "draft" ? { label: "Draft", tone: "neutral" } : i.status === "paid" || owing === 0 ? { label: "Paid", tone: "good" } : overdue ? { label: "Overdue", tone: "warn" } : i.status === "part_paid" ? { label: "Part Paid", tone: "brand" } : { label: "Awaiting Payment", tone: "brand" };
       return { id: i.id, name: `${kindLabels[i.kind] ?? i.kind}${i.xeroNumber ? ` ${i.xeroNumber}` : ""}`, due: i.dueDate, total: i.totalCents, owing, state };
     });
-  const pnlFigures: { label: string; value: string; sub?: string; tone?: "warn" | "good" }[] = [
+  const pnlFigures: { label: string; value: string; sub?: string; tone?: "warn" | "good"; tip?: "margin.invoiced" }[] = [
     { label: "Budget", value: budget.hasBudget ? formatMoney(budget.incGst) : "Not Set", sub: budget.hasBudget ? `${formatMoney(budget.exGst)} before GST` : "Set on Edit Details" },
     { label: "Planned Sell", value: formatMoney(schedule.sellCents), sub: `${formatMoney(schedule.sellExGstCents)} before GST` },
     { label: "Invoiced", value: formatMoney(pnl.invoiced.incGst), sub: `${formatMoney(pnl.invoiced.exGst)} before GST` },
@@ -90,20 +90,20 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
     { label: "Supplier Bills", value: formatMoney(pnl.billed.incGst), sub: `${formatMoney(pnl.billed.exGst)} before GST` },
     { label: "Paid to Suppliers", value: formatMoney(pnl.paidCents), sub: pnl.owedToSuppliersCents ? `${formatMoney(pnl.owedToSuppliersCents)} still to pay` : "Nothing to pay" },
     { label: "Gross Profit", value: formatMoney(pnl.grossProfitCents), sub: `Planned ${formatMoney(pnl.plannedMarginExGstCents)}, before GST`, tone: pnl.grossProfitCents < 0 ? "warn" : undefined },
-    { label: "Margin", value: formatMarginBps(pnl.marginBps), sub: `Planned ${formatMarginBps(pnl.plannedMarginBps)}, target ${formatMarginBps(project.targetMarginBps)}`, tone: pnl.belowTarget ? "warn" : undefined },
+    { label: "Invoiced Margin %", value: formatMarginBps(pnl.marginBps), sub: `Selected ${formatMarginBps(pnl.plannedMarginBps)}, target ${formatMarginBps(project.targetMarginBps)}`, tone: pnl.belowTarget ? "warn" : undefined, tip: "margin.invoiced" },
     { label: "GST Collected", value: formatMoney(pnl.invoiced.gst), sub: finance.gstRegistered ? "On client invoices" : "Not registered for GST" },
     { label: "GST Paid", value: formatMoney(pnl.billed.gst), sub: finance.gstRegistered ? "On supplier bills" : "Not registered for GST" },
   ];
 
-  const moneyFigures: { label: string; value: number; tip?: "money.margin" }[] = [
+  const moneyFigures: { label: string; value: number; tip?: "margin.selected" | "margin.invoiced" }[] = [
     { label: "Invoiced to Client", value: totals.invoicedCents },
     { label: "Received From Client", value: totals.receivedCents },
     { label: "Still to Invoice", value: totals.stillToInvoiceCents },
     { label: "Billed by Suppliers", value: totals.billedCents },
     { label: "Paid to Suppliers", value: totals.paidCents },
     { label: "Owed to Suppliers", value: totals.owedToSuppliersCents },
-    { label: "Planned Margin", value: totals.plannedMarginCents, tip: "money.margin" },
-    { label: "Margin So Far", value: totals.actualMarginCents },
+    { label: "Selected Margin", value: totals.plannedMarginCents, tip: "margin.selected" },
+    { label: "Invoiced Margin", value: totals.actualMarginCents, tip: "margin.invoiced" },
   ];
 
   return (
@@ -136,7 +136,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
           >
             <dl className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-5">
               {pnlFigures.map((f) => (
-                <FigureTile key={f.label} compact label={f.label} value={f.value} sub={f.sub} tone={f.tone} />
+                <FigureTile key={f.label} compact label={f.label} value={f.value} sub={f.sub} tone={f.tone} help={f.tip ? <HelpTip tip={f.tip} /> : null} />
               ))}
             </dl>
             <div className="border-t border-border/70 px-6 py-5 sm:px-8">
@@ -268,15 +268,16 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
           <Panel
             as="div"
             title="Reminders"
-            description={reminders.settings.enabled ? "Payment reminders for invoices still owing: what goes next, and what has gone." : "Payment reminders are switched off, so nothing is sent for you. You can still send one by hand."}
+            description={reminders.settings.enabled ? "Payment reminders for this project's invoices: what goes next, and what has gone. Send, pause or change them on Finance, Reminders." : "Payment reminders are switched off, so nothing is sent for you. Send one by hand on Finance, Reminders."}
             action={
               <Link href="/finance/reminders" className="underline underline-offset-4">
-                All Reminders and Settings
+                Manage in Finance
               </Link>
             }
             flush
           >
-            <ReminderRows rows={reminders.rows} enabled={reminders.settings.enabled} today={reminders.today} showProject={false} canManage />
+            {/* Read only: Finance, Reminders is the one place reminders are sent, paused and set up. */}
+            <ReminderRows rows={reminders.rows} enabled={reminders.settings.enabled} today={reminders.today} showProject={false} canManage={false} />
           </Panel>
         </section>
       ) : null}

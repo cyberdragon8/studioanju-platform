@@ -52,6 +52,14 @@ export const tips = {
     text: "The share of the budget, before GST, your studio aims to keep after paying suppliers. Clients never see this.",
     article: "budgets-and-margin",
   },
+  "margin.selected": {
+    text: "Selected Margin comes from the selections: what the client will pay less your trade cost, before GST. It changes as you choose products.",
+    article: "budgets-and-margin",
+  },
+  "margin.invoiced": {
+    text: "Invoiced Margin comes from Invoices and Bills: client invoices less supplier bills, before GST. It only counts what has been invoiced and billed.",
+    article: "invoices-and-bills",
+  },
   "project.tradeSpend": {
     text: "The most you can spend with suppliers, before GST, and still reach your target margin.",
     article: "budgets-and-margin",
@@ -350,10 +358,6 @@ export const tips = {
   },
   "money.invoice_kind": {
     text: "A deposit or progress payment is one line for an amount. A final invoice lists every selected item, less what has already been invoiced.",
-    article: "invoices-and-bills",
-  },
-  "money.margin": {
-    text: "Planned margin is the client price of everything selected less what it costs you. Margin so far is what has been invoiced less what suppliers have billed.",
     article: "invoices-and-bills",
   },
   "money.batch": {

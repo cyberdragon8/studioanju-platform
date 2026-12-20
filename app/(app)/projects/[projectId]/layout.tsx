@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HelpTip } from "@/components/help-tip";
 import { NextStepProvider, OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
 import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
 import { HelpIconLink } from "@/components/shell/page-header";
@@ -59,7 +60,8 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   const facts = [
     { label: "Budget", value: project.budgetCents == null ? "Not set" : formatMoney(project.budgetCents) },
     { label: "Selected", value: formatMoney(summary.selectedCents) },
-    ...(showCosts ? [{ label: "Margin", value: formatMoney(summary.marginCents) }] : []),
+    // Margin from the selections, labelled so it is never mistaken for the Invoiced Margin on Invoices and Bills.
+    ...(showCosts ? [{ label: "Selected Margin", value: formatMoney(summary.marginCents), tip: "margin.selected" as const }] : []),
     { label: "Target Date", value: project.targetDate ? formatDate(project.targetDate) : "Not set" },
   ];
 
@@ -101,7 +103,10 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
           </li>
           {facts.map((fact) => (
             <li key={fact.label} className="flex flex-col justify-between gap-0.5 min-[480px]:border-l min-[480px]:border-border/70 min-[480px]:pl-7">
-              <span className="text-xs text-muted-foreground">{fact.label}</span>
+              <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
+                {fact.label}
+                {"tip" in fact && fact.tip ? <HelpTip tip={fact.tip} /> : null}
+              </span>
               <span className="flex h-6 items-center font-medium tabular-nums text-foreground min-[480px]:pointer-coarse:h-11">{fact.value}</span>
             </li>
           ))}

@@ -3,6 +3,7 @@ import { Footprints } from "lucide-react";
 import Link from "next/link";
 import { SectionHeader } from "@/components/shell/page-header";
 import { StartVisitButton } from "@/components/site-visits/visit-review";
+import { secondAction } from "@/components/projects/workspace/ui";
 import { EmptyState, Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
@@ -25,6 +26,9 @@ export default async function SiteVisitsPage({ params }: { params: Promise<{ pro
   return (
     <>
       <SectionHeader title="Site Visits" intro="Capture measures, notes and checklists on site. They are drafted into the brief and rooms for you to check." route="/projects/[projectId]/visits">
+        <Link href={`${base}/photos`} className={secondAction}>
+          See All Site Photos
+        </Link>
         <StartVisitButton projectId={project.id} />
       </SectionHeader>
 
