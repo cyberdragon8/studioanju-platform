@@ -37,7 +37,7 @@ export function MarginWatch({ rows, canChangeGuardrails, limit, footer }: { rows
       }
       action={
         canChangeGuardrails ? (
-          <Link href="/settings/accounting#margin-guardrails" className="underline underline-offset-4">
+          <Link href="/settings/accounting?step=gst#margin-guardrails" className="underline underline-offset-4">
             Margin Guardrails
           </Link>
         ) : null

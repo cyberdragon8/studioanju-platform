@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { checkXeroNow, disconnectXero, saveCardAccount, saveFinanceSettings, saveMapping } from "@/app/(app)/settings/accounting/actions";
-import { applyServerErrors, CheckboxField, FormError, genericFailure, rowsGrid, SelectField, TextField } from "@/components/form/field";
+import { applyServerErrors, CheckboxField, FormError, genericFailure, rowsGrid, SelectField, SwitchField, TextField } from "@/components/form/field";
 import { FormPage } from "@/components/form/form-page";
 import { cardForm, SaveBar } from "@/components/settings/kit";
 
@@ -22,11 +22,11 @@ export function AccountingForms({ connected, live }: { connected: boolean; live:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="mt-4 grid gap-3 border-t border-border/70 pt-4">
+    <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         {/* A plain link, because connecting leaves the app for Xero and comes back. */}
         {live ? null : (
-          <a href="/api/xero/connect" className="inline-flex h-10 items-center rounded-md bg-foreground px-5 text-sm font-medium text-background shadow-sm transition-colors hover:bg-foreground/85 pointer-coarse:h-11">
+          <a href="/api/xero/connect" className="inline-flex h-12 items-center rounded-md bg-foreground px-7 text-[15px] font-medium text-background shadow-sm transition-colors hover:bg-foreground/85">
             {connected ? "Reconnect Xero" : "Connect Xero"}
           </a>
         )}
@@ -171,7 +171,7 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
   return (
     <FormPage form={form} onSubmit={submit} label="Finance settings" embedded layout="rows" className={cardForm} bodyClassName={rowsGrid}>
         <div>
-          <CheckboxField<FinanceSettingsInput> name="gstRegistered" label="Registered for GST" />
+          <SwitchField<FinanceSettingsInput> name="gstRegistered" label="Registered for GST" description="Turn off if the studio is not registered. No GST is then worked out." />
         </div>
         <SelectField<FinanceSettingsInput>
           name="basPeriod"

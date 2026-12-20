@@ -6,9 +6,9 @@ Studio Anju sends client invoices and supplier bills to your Xero organisation, 
   { title: "Send and Get Paid", text: "Invoices and bills go to Xero. Payments come back.", icon: "refresh-cw" },
 ]} />
 
-## Accounting Setup
+## Four Steps
 
-A slim strip at the top of the Accounting page shows four steps, and how many are ready. Each step shows its state in colour with an icon:
+The Accounting page is a guided setup. A bar at the top shows four steps. Each step shows its state in colour with an icon:
 
 | Step | What You Might See |
 | --- | --- |
@@ -17,11 +17,13 @@ A slim strip at the top of the Accounting page shows four steps, and how many ar
 | Card Payments | Not Set Up, Test Mode, or Ready |
 | GST and Invoice Defaults | Using Defaults, or Ready |
 
-Green with a tick means ready. Clay means it needs setting up. Grey means it is waiting on something else. Choose a step to go to its card.
+Green with a tick means ready. Clay means it needs setting up. Grey means it is waiting on something else.
+
+Under the bar, one panel shows the step you chose. The page opens on the first step that is not ready. Choose any step in the bar to open it, or **Next Step** at the bottom of a panel to move on.
 
 ## If Xero Is Not Set Up Yet
 
-Xero only lets a platform connect through an app made in Xero. Until Studio Anju has one, open **How to Connect Xero** in the Xero Connection card:
+Xero only lets a platform connect through an app made in Xero. Until Studio Anju has one, the Xero step shows **How to Connect Xero**:
 
 <Steps>
 <Step title="Create a Xero App">
@@ -35,27 +37,29 @@ Make a client secret. Send the Client ID and secret to the Studio Anju team thro
 </Step>
 </Steps>
 
-Card payments work the same way. Open **How to Turn On Card Payments** in the Card Payments card for the Stripe account, the webhook address to copy, and the events it must send.
+Card payments work the same way. In the Card Payments step, **Turn On Card Payments** opens the steps for the Stripe account, the webhook address to copy, and the events it must send.
 
 ## Connecting
 
 <Steps>
 <Step title="Open Accounting">
-Open **Settings**, choose **Accounting**, then **Connect Xero** in the Xero Connection card.
+Open **Settings**, choose **Accounting**, then the **Xero** step. Choose **Connect Xero**.
 </Step>
 <Step title="Sign In to Xero">
 Sign in and pick the organisation to connect.
 </Step>
 <Step title="Approve Access">
-Approve the access Xero asks for. You are brought back to Studio Anju.
+Approve the access Xero asks for. You are brought back to Studio Anju, on the Accounts and Tax step.
 </Step>
 </Steps>
+
+Once connected, the Xero step shows the organisation's name, when it was connected and the last sync. **Check Xero for Payments Now** and **Disconnect Xero** sit under it.
 
 One Xero organisation can be connected to a studio at a time.
 
 ## Choosing Your Accounts
 
-Before anything can be sent, choose these four in the **Accounts and Tax Rates** card, then **Save Accounting Settings**. The card stays closed until Xero is connected. Your bookkeeper will know the right ones.
+Before anything can be sent, choose these four in the **Accounts and Tax** step, then **Save Accounting Settings**. Until Xero is connected, the step shows **Connect Xero First**, which takes you to the Xero step. Your bookkeeper will know the right ones.
 
 | Setting | What to Choose |
 | --- | --- |
@@ -80,11 +84,11 @@ These are optional:
 
 ## GST and Invoice Defaults
 
-In the **GST and Invoice Defaults** card, set how your studio runs its books, then **Save Finance Settings**. Until you save, the defaults are used.
+In the **GST and Invoice Defaults** step, set how your studio runs its books in **GST and Payment Terms**, then **Save Finance Settings**. Until you save, the defaults are used.
 
 | Setting | What It Does | Default |
 | --- | --- | --- |
-| Registered for GST | Turn it off if the studio is not registered. The Finance page then works out no GST | On |
+| Registered for GST | A switch. Turn it off if the studio is not registered. The Finance page then works out no GST | On |
 | BAS Lodged | Groups GST on the Finance page by quarter or by month | Quarterly |
 | Financial Year Starts | Sets This Financial Year on the Finance page | July |
 | Payment Terms | How many days until a new client invoice is due | 14 days |
@@ -94,7 +98,7 @@ These do not change anything in Xero. Tax rates on invoices and bills still come
 
 ## Deposit Defaults
 
-Deposit Defaults sit in the same card. They are used on a new purchase order until you enter its own terms. Choose **Save Deposit Defaults** after a change.
+Deposit Defaults sit in the same step. They are used on a new purchase order until you enter its own terms. Choose **Save Deposit Defaults** after a change.
 
 | Setting | What It Does | Default |
 | --- | --- | --- |
@@ -103,6 +107,8 @@ Deposit Defaults sit in the same card. They are used on a new purchase order unt
 | Client Pays Before Ordering | How much a client pays before their items are ordered | 50% |
 
 What falls due shows under **Supplier Payments** on the Money Out tab of [Finance](/help/finance).
+
+The same step also holds [Margin Guardrails](/help/margin-guardrails) and **Hourly Rate and Revisions**, the starting values for new projects.
 
 ## Clients and Suppliers
 
@@ -118,6 +124,6 @@ Xero ends a connection that has not been used for 60 days, or when access is rem
 
 **Disconnect Xero**, then **Confirm Disconnect**, removes the link. Invoices and bills already sent stay in Xero and stay listed here, but their payment status stops updating.
 
-## Recent Activity
+## Xero Activity
 
-**Recent Activity**, at the bottom of the Accounting page, shows what was sent to Xero, what came back, and anything Xero refused, with the reason.
+**Xero Activity**, under the Xero step, shows what was sent to Xero, what came back, and anything Xero refused, with the reason.
