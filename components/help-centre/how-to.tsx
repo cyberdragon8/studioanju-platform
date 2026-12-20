@@ -2,22 +2,16 @@ import { ArrowRight, ChevronDown, GraduationCap, PlayCircle } from "lucide-react
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { HowTo } from "@/content/help/howto";
-import { getHowTo } from "@/content/help/howto";
-import { getArticle } from "@/content/help/registry";
+import { getArticle, shortTitleOf } from "@/content/help/registry";
 import { captured } from "@/content/learn/manifest";
-import { allSteps, getModule, getStep } from "@/content/learn/modules";
+import { getModule, getStep } from "@/content/learn/modules";
 import { Shot } from "@/components/learn/shot";
+import { articlePicture, showMeTour } from "@/lib/help/show-me";
 import { cn } from "@/lib/utils";
 
 // Button looks, written out here because the shared button helper is for the browser only.
 const bigButton = "inline-flex h-12 items-center gap-2 rounded-md px-6 text-[15px] font-medium transition-colors";
-const label = "text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground";
-
-/** The picture for an article's tile: its how-to's first picture, or any Learn step that links to it. */
-function tilePicture(slug: string) {
-  const id = getHowTo(slug)?.steps[0]?.picture ?? allSteps.find((s) => s.help === slug)?.id;
-  return id ? captured(id) : undefined;
-}
+const label = "text-sm font-medium text-muted-foreground";
 
 /**
  * A help article as a visual how-to: what it is for, then numbered steps of one short sentence and a marked
@@ -25,7 +19,7 @@ function tilePicture(slug: string) {
  * folded away under More Detail.
  */
 export function HowToArticle({ howTo, title, category, canShowMe, children }: { howTo: HowTo; title: string; category: string; canShowMe: boolean; children: ReactNode }) {
-  const tour = (howTo.showMe ?? [...new Set(howTo.steps.map((s) => s.picture))]).filter((id) => getStep(id));
+  const tour = showMeTour(howTo);
   const first = getStep(tour[0] ?? "");
   const lesson = first ? getModule(first.module) : undefined;
 
@@ -100,9 +94,9 @@ export function HowToArticle({ howTo, title, category, canShowMe, children }: { 
               return (
                 <li key={slug}>
                   <Link href={`/help/${slug}`} className="card-link group flex h-full flex-col rounded-2xl bg-card p-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-                    <Shot shot={tilePicture(slug)} alt="" icon="compass" markers={false} zoom className="rounded-lg shadow-none" />
+                    <Shot shot={articlePicture(slug)} alt="" icon="compass" markers={false} zoom className="rounded-lg shadow-none" />
                     <span className="mt-3 flex items-start justify-between gap-3 px-1 pb-1">
-                      <span className="font-heading text-lg leading-snug">{a.title}</span>
+                      <span className="font-heading text-lg leading-snug">{shortTitleOf(a)}</span>
                       <ArrowRight aria-hidden className="mt-1.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </Link>

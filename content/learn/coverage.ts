@@ -10,6 +10,7 @@ export const exemptRoutes: Record<string, string> = {
   "/learn/go/[step]": "Learn itself, opens a lesson's page",
   "/help": "The help centre",
   "/help/[slug]": "The help centre",
+  "/help/topic/[slug]": "The help centre, one topic's guides",
   "/help/support": "Contact Support, linked from the help panel",
 
   // What clients see. Learn is for the studio.
@@ -44,6 +45,8 @@ export const exemptRoutes: Record<string, string> = {
   "/inbox/activity": "The Inbox Activity tab, covered by the Inbox help article",
   "/supplier-payments": "Covered by its help article",
   "/reports": "Covered by its help article",
+  "/projects/[projectId]/tour": "Photo tour, covered by its help article",
+  "/projects/[projectId]/tour/preview": "Photo tour preview, covered by its help article",
   "/reports/[slug]": "Report page, covered by its help article",
   "/settings": "Settings hub, each setting has its own page and help article",
   "/leads/[leadId]/proposal": "Proposal workspace for a lead, covered by the Proposals steps and its help article",

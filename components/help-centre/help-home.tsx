@@ -3,7 +3,7 @@
 import { ArrowRight, BookOpen, Clock, GraduationCap, LifeBuoy, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import type { HelpArticle } from "@/content/help/registry";
+import { shortTitleOf, type HelpArticle } from "@/content/help/registry";
 import type { HelpTask } from "@/content/help/tasks";
 import type { CapturedStep, LearnRole } from "@/content/learn/types";
 import { Shot } from "@/components/learn/shot";
@@ -13,8 +13,41 @@ import { cn } from "@/lib/utils";
 type Picture = CapturedStep | null;
 export type TaskTile = HelpTask & { shot: Picture };
 export type FlowStop = { label: string; article: string; shot: Picture };
+export type TopicTile = { slug: string; name: string; icon: string; shot: Picture; count: number; top: { slug: string; title: string }[] };
 
-const heading = "text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground";
+const heading = "text-sm font-medium text-muted-foreground";
+
+/**
+ * One topic: a picture, its name, how many guides it has and its three most useful guides. The whole tile opens
+ * the topic page, and each guide link opens its article.
+ */
+function TopicCard({ topic, priority }: { topic: TopicTile; priority?: boolean }) {
+  return (
+    <div className="card-link group relative flex h-full flex-col rounded-2xl bg-card p-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+      <Shot shot={topic.shot ?? undefined} alt="" icon={topic.icon} markers={false} zoom priority={priority} className="rounded-lg shadow-none" />
+      <div className="mt-3 flex items-start justify-between gap-3 px-1">
+        <h3 className="font-heading text-xl leading-snug">
+          <Link href={`/help/topic/${topic.slug}`} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring">
+            {topic.name}
+          </Link>
+        </h3>
+        <ArrowRight aria-hidden className="mt-1.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+      </div>
+      <p className="px-1 text-sm text-muted-foreground">
+        {topic.count} {topic.count === 1 ? "Guide" : "Guides"}
+      </p>
+      <ul className="relative z-10 mt-2 grid gap-0.5 pb-1" aria-label={`Top guides in ${topic.name}`}>
+        {topic.top.map((g) => (
+          <li key={g.slug}>
+            <Link href={`/help/${g.slug}`} className="block rounded-md px-1 py-1 text-[15px] underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2">
+              {g.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 /** A picture of the screen a task happens on, with its name and how long it takes. */
 function TaskCard({ task, compact }: { task: TaskTile; compact?: boolean }) {
@@ -35,15 +68,15 @@ function TaskCard({ task, compact }: { task: TaskTile; compact?: boolean }) {
 
 /**
  * The Help Centre home for the studio: one question front and centre with instant answers, the most common
- * jobs as pictures, the path a project takes, and a way into Learn. Clients get the search and their articles.
+ * jobs as pictures, topic tiles to browse, the path a project takes, and a way into Learn. Clients get the search
+ * and the topics that hold their guides.
  */
-export function HelpHome({ tasks, flow, articles, role }: { tasks: TaskTile[]; flow: FlowStop[]; articles: HelpArticle[]; role: LearnRole | null }) {
+export function HelpHome({ tasks, flow, topics, articles, role }: { tasks: TaskTile[]; flow: FlowStop[]; topics: TopicTile[]; articles: HelpArticle[]; role: LearnRole | null }) {
   const id = useId();
   const [query, setQuery] = useState("");
   const results = useMemo(() => findHelp(query, { tasks, articles, role }), [query, tasks, articles, role]);
   const searching = query.trim().length > 0;
   const found = results.tasks.length + results.articles.length + results.lessons.length;
-  const categories = [...new Set(articles.map((a) => a.category))];
 
   return (
     <div className="pb-6">
@@ -112,7 +145,7 @@ export function HelpHome({ tasks, flow, articles, role }: { tasks: TaskTile[]; f
                       <Link href={`/help/${a.slug}`} className="flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-muted">
                         <BookOpen aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" strokeWidth={1.6} />
                         <span className="min-w-0">
-                          <span className="block font-medium">{a.title}</span>
+                          <span className="block font-medium">{shortTitleOf(a)}</span>
                           <span className="block text-sm text-muted-foreground">{a.summary}</span>
                         </span>
                       </Link>
@@ -152,6 +185,21 @@ export function HelpHome({ tasks, flow, articles, role }: { tasks: TaskTile[]; f
                 {tasks.map((t) => (
                   <li key={t.title}>
                     <TaskCard task={t} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {topics.length ? (
+            <section aria-labelledby={`${id}-topics`} className="rise mt-14">
+              <h2 id={`${id}-topics`} className="text-2xl">
+                Browse by Topic
+              </h2>
+              <ul data-guide="help.topics" className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+                {topics.map((t, i) => (
+                  <li key={t.slug}>
+                    <TopicCard topic={t} priority={!tasks.length && i < 3} />
                   </li>
                 ))}
               </ul>
@@ -199,29 +247,6 @@ export function HelpHome({ tasks, flow, articles, role }: { tasks: TaskTile[]; f
             </section>
           ) : null}
 
-          <section aria-labelledby={`${id}-all`} className="rise mt-14">
-            <h2 id={`${id}-all`} className="text-2xl">
-              All Guides
-            </h2>
-            <div className="mt-5 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-              {categories.map((c) => (
-                <div key={c}>
-                  <h3 className={heading}>{c}</h3>
-                  <ul className="mt-2 grid gap-0.5">
-                    {articles
-                      .filter((a) => a.category === c)
-                      .map((a) => (
-                        <li key={a.slug}>
-                          <Link href={`/help/${a.slug}`} className="-mx-2 block rounded-md px-2 py-1.5 text-[15px] hover:bg-card hover:text-foreground">
-                            {a.title}
-                          </Link>
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
         </>
       )}
 
