@@ -10,6 +10,7 @@ import { productTypeName } from "@/lib/catalogue/product-types";
 import { catalogueSuggestionData, getProduct, listRules } from "@/lib/catalogue/queries";
 import { buildCatalogueSuggestions } from "@/lib/catalogue/suggestions";
 import { cachedRules } from "@/lib/catalogue/cached";
+import { cachedSupplierLogos } from "@/lib/suppliers/logo";
 import { leadTimeOf } from "@/lib/catalogue/alternatives";
 import { budgetFit, clientPrice, fitHint, fitLines, sizeFit, type RoomRanking } from "@/lib/catalogue/room-fit";
 import { formatDimensions } from "@/lib/catalogue/search-query";
@@ -96,7 +97,12 @@ export async function catalogueSuggestions(input: unknown, only?: unknown, room?
   const kind = only === "colour" || only === "material" ? only : undefined;
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const forRoom = suggestionRoomSchema.safeParse(room);
-  const [data, rules] = await Promise.all([catalogueSuggestionData(ctx.studio.id, query, kind), kind ? Promise.resolve([]) : cachedRules(ctx.studio.id)]);
+  // The rules and logos are kept between searches (cached per studio), so the suggestions still make one trip to the database.
+  const [data, rules, logos] = await Promise.all([
+    catalogueSuggestionData(ctx.studio.id, query, kind),
+    kind ? Promise.resolve([]) : cachedRules(ctx.studio.id),
+    kind ? Promise.resolve(null) : cachedSupplierLogos(ctx.studio.id).catch(() => null),
+  ]);
   const ranking: RoomRanking | null = forRoom.success && forRoom.data ? { ...forRoom.data, rules, closeness: new Map(), fitsOnly: false } : null;
   const policy = ranking?.policy ?? retailPolicy;
   const all = buildCatalogueSuggestions(
@@ -117,6 +123,7 @@ export async function catalogueSuggestions(input: unknown, only?: unknown, room?
           imageUrl: p.imageUrl,
           supplierName: p.supplierName,
           productType: p.productType,
+          supplierLogo: logos?.[p.supplierId] ?? null,
           price: sell,
           widthMm: p.widthMm,
           depthMm: p.depthMm,

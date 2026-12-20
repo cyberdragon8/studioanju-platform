@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
+import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { highlightParts, type Suggestion } from "@/lib/search/suggest";
 
 /** The words typed, in bold where they appear in the name. */
@@ -45,11 +46,7 @@ export function renderCatalogueSuggestion(s: Suggestion, { query }: { query: str
   if (!p) return undefined;
   const line2: ReactNode[] = [
     <span key="supplier" className="inline-flex items-center gap-1">
-      {/* The supplier's logo goes here once suppliers have one. */}
-      {p.supplierLogo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- the supplier's own logo
-        <img src={p.supplierLogo} alt="" className="size-3.5 rounded-[2px] object-contain" />
-      ) : null}
+      <SupplierLogo name={p.supplierName} mark={p.supplierLogo} size={16} />
       {p.supplierName}
     </span>,
     ...p.facts.map((f) => <span key={f}>{f}</span>),

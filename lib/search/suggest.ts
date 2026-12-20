@@ -28,8 +28,8 @@ export type ProductSuggestionDetail = {
   /** For people who see costs: "cost $393 · 20% margin". */
   cost: string | null;
   supplierName: string;
-  /** The supplier's small logo, once suppliers have one. */
-  supplierLogo: string | null;
+  /** The supplier's small logo tile. Null before logos are set up, and then no tile shows. */
+  supplierLogo: { src: string | null; background: string | null } | null;
   /** Type, size and main colour or material, in that order. */
   facts: string[];
   /** "In stock", "8 weeks" or "Discontinued", when known. */

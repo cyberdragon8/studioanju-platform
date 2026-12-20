@@ -36,6 +36,8 @@ export type SuggestedProduct = {
   cost?: string | null;
   fit?: { text: string; good: boolean }[];
   productType?: string | null;
+  /** The supplier's logo tile, when logos are set up. */
+  supplierLogo?: { src: string | null; background: string | null } | null;
 };
 
 const normalName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -140,7 +142,7 @@ export function buildCatalogueSuggestions(data: SuggestionData, query: string): 
           price: p.price != null ? formatMoney(p.price) : null,
           cost: p.cost ?? null,
           supplierName: p.supplierName,
-          supplierLogo: null,
+          supplierLogo: p.supplierLogo ?? null,
           facts: p.facts ?? [],
           availability: p.availability ?? null,
           fit: p.fit ?? [],
