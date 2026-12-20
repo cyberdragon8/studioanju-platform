@@ -1,167 +1,144 @@
 "use client";
 
-import { upload } from "@vercel/blob/client";
-import { House, PencilRuler, Upload } from "lucide-react";
+import { House, MapPin, PencilRuler, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
-import { getUploadPrefix } from "@/app/(app)/projects/actions";
-import { createBlankPlan, deletePlan, registerPlanUpload, restorePlanVersion, retryPlanExtraction } from "@/app/(app)/projects/plan-actions";
+import { createBlankPlan, deletePlan, restorePlanVersion, retryPlanExtraction } from "@/app/(app)/projects/plan-actions";
 import { FormError } from "@/components/form/field";
-import { HelpTip } from "@/components/help-tip";
 import { ListingImport } from "@/components/listings/listing-import";
 import type { ImportLead } from "@/lib/listings/one-click";
-import { MethodTiles, type MethodTile } from "@/components/projects/workspace/method-tiles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { PlanUpload } from "./plan-upload";
 
-const types = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+export { checkPlanFile } from "./plan-upload";
+
 const failure = "That did not work. Check your connection and try again.";
 
-export function checkPlanFile(file: { type: string; size: number }): string | null {
-  if (!types.includes(file.type)) return "Upload a PDF, JPG, PNG or WebP";
-  if (file.size > 25 * 1024 * 1024) return "That file is larger than 25 MB. Try a smaller export";
-  if (file.size === 0) return "That file is empty";
-  return null;
-}
+type PlanMethod = "listing" | "upload" | "draw";
+type Tile = { id: PlanMethod; title: string; line: string; icon: typeof Upload };
 
-type PlanMethod = "upload" | "draw" | "listing";
-const planTiles: MethodTile<PlanMethod>[] = [
-  { id: "upload", title: "Upload a Plan", line: "A PDF or photo of the plan, redrawn for you to check.", icon: Upload },
-  { id: "draw", title: "Draw It Yourself", line: "Start from a blank plan and draw the walls.", icon: PencilRuler },
-  { id: "listing", title: "From a Listing", line: "The floor plan and photos from a property listing.", icon: House },
-];
-
-export function NewPlan({ projectId, rooms = [], listings = false, domain = false, lead }: { projectId: string; rooms?: { id: string; name: string }[]; listings?: boolean; domain?: boolean; lead?: ImportLead }) {
-  const router = useRouter();
-  const nameId = useId();
-  const fileId = useId();
-  const [name, setName] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [progress, setProgress] = useState<string | null>(null);
-  const [mode, setMode] = useState<PlanMethod>("upload");
-
-  const checkName = () => {
-    const problem = name.trim().length < 2 ? "Give the plan a name, like Ground Floor" : null;
-    setNameError(problem);
-    return !problem;
-  };
-  const open = (planId: string) => {
-    router.push(`/projects/${projectId}/plans/${planId}`);
-    router.refresh();
-  };
-
-  async function submitUpload(e: React.FormEvent) {
+/**
+ * Add a Floor Plan: three large tiles, Import From the Listing (with the project's address), Upload a Plan and Draw It
+ * Yourself, and the chosen one's panel below. Arrow keys move between the tiles, the same as tabs.
+ */
+export function NewPlan({ projectId, rooms = [], listings = false, domain = false, lead, large = false }: { projectId: string; rooms?: { id: string; name: string }[]; listings?: boolean; domain?: boolean; lead?: ImportLead; large?: boolean }) {
+  const id = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const address = lead?.siteAddress ?? null;
+  const tiles: Tile[] = [
+    ...(listings ? [{ id: "listing" as const, title: "Import From the Listing", line: address ? address : "Add the home's address, then bring in its plan and photos.", icon: House }] : []),
+    { id: "upload", title: "Upload a Plan", line: "A PDF or photo of the plan, redrawn for you to check.", icon: Upload },
+    { id: "draw", title: "Draw It Yourself", line: "Start from your rooms and draw the walls.", icon: PencilRuler },
+  ];
+  const [mode, setMode] = useState<PlanMethod>(listings && address ? "listing" : "upload");
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>;
+    if (!(e.key in keys)) return;
     e.preventDefault();
-    setFormError(null);
-    const nameOk = checkName();
-    const fileProblem = file ? checkPlanFile(file) : "Choose a plan to upload";
-    setFileError(fileProblem);
-    if (!nameOk || fileProblem || !file) return;
-    try {
-      setProgress("Preparing");
-      const target = await getUploadPrefix(projectId);
-      if (!target.ok) return setFormError(target.formError);
-      const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
-      setProgress("Uploading");
-      const blob = await upload(`${target.uploadPrefix}plans/plan.${extension}`, file, { access: "private", handleUploadUrl: "/api/uploads", clientPayload: `${projectId}|plan`, contentType: file.type, onUploadProgress: ({ percentage }) => setProgress(`Uploading ${Math.round(percentage)}%`) });
-      setProgress("Saving");
-      const result = await registerPlanUpload({ projectId, name: name.trim(), pathname: blob.pathname });
-      if (!result.ok) return setFormError("formError" in result ? result.formError : "Check the plan name and try again.");
-      open(result.planId);
-    } catch {
-      setFormError(failure);
-    } finally {
-      setProgress(null);
-    }
-  }
-
-  async function drawBlank() {
-    setFormError(null);
-    if (!checkName()) return;
-    const result = await createBlankPlan(projectId, name.trim()).catch(() => null);
-    if (!result) return setFormError(failure);
-    if (!result.ok) return setFormError("formError" in result ? result.formError : "Check the plan name and try again.");
-    open(result.planId);
-  }
+    const next = (tiles.findIndex((t) => t.id === mode) + keys[e.key] + tiles.length) % tiles.length;
+    setMode(tiles[next].id);
+    list.current?.querySelectorAll<HTMLElement>("[role=tab]")[next]?.focus();
+  };
 
   return (
-    <div className="grid max-w-3xl gap-4">
-    <MethodTiles
-      label="How to add the plan"
-      tiles={listings ? planTiles : planTiles.filter((t) => t.id !== "listing")}
-      value={mode}
-      onChange={(m) => {
-        setMode(m);
-        setFormError(null);
-      }}
-    />
-    {mode === "listing" ? (
-      <ListingImport projectId={projectId} rooms={rooms} domain={domain} lead={lead} start={<p className="text-sm text-muted-foreground">Floor plans are read and redrawn here. The photos go to Site Photos, sorted by room.</p>} />
-    ) : (
-    <form
-      onSubmit={(e) => {
-        if (mode === "draw") {
-          e.preventDefault();
-          void drawBlank();
-        } else void submitUpload(e);
-      }}
-      noValidate
-      aria-label="Add a floor plan"
-      className="grid gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]"
-    >
-      <div className="grid content-start gap-1">
-        <div className="flex min-h-6 items-center">
-          <Label htmlFor={nameId}>Plan Name</Label>
-        </div>
-        <Input id={nameId} value={name} maxLength={80} placeholder="For example, Ground Floor" className="bg-card" aria-invalid={nameError ? true : undefined} aria-describedby={`${nameId}-msg`} onChange={(e) => setName(e.target.value)} onBlur={() => name && checkName()} />
-        <div className="min-h-5">
-          {nameError ? (
-            <p id={`${nameId}-msg`} role="alert" className="text-[13px] font-medium text-destructive">
-              {nameError}
-            </p>
-          ) : null}
-        </div>
+    <div className="grid gap-5">
+      <div ref={list} role="tablist" aria-label="How to add the plan" data-guide="project.method-tiles" onKeyDown={onKey} className={cn("grid gap-3", tiles.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+        {tiles.map((t) => {
+          const on = t.id === mode;
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`${id}-${t.id}-tab`}
+              aria-selected={on}
+              aria-controls={`${id}-panel`}
+              aria-labelledby={`${id}-${t.id}-title`}
+              aria-describedby={`${id}-${t.id}-line`}
+              tabIndex={on ? 0 : -1}
+              onClick={() => setMode(t.id)}
+              className={cn(
+                "group grid cursor-pointer content-start gap-3 rounded-2xl p-4 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:p-5",
+                large ? "min-h-40" : "min-h-32",
+                on ? "bg-card shadow-[var(--shadow-soft)] ring-2 ring-foreground" : "bg-card/60 ring-1 ring-foreground/12 hover:bg-card hover:ring-foreground/30",
+              )}
+            >
+              <span aria-hidden className={cn("flex size-11 items-center justify-center rounded-xl transition-colors", on ? "bg-foreground text-background" : "bg-muted text-foreground/75 group-hover:text-foreground")}>
+                <Icon className="size-5" strokeWidth={1.6} />
+              </span>
+              <span className="grid gap-1">
+                <span id={`${id}-${t.id}-title`} className="text-base font-semibold leading-tight text-foreground">
+                  {t.title}
+                </span>
+                <span id={`${id}-${t.id}-line`} className="flex items-start gap-1.5 text-[13px] leading-snug text-muted-foreground">
+                  {t.id === "listing" && address ? <MapPin aria-hidden className="mt-0.5 size-3.5 shrink-0" /> : null}
+                  <span className="line-clamp-2">{t.line}</span>
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
-      {mode === "upload" ? (
-      <div className="grid content-start gap-1">
-        <div className="flex min-h-6 items-center gap-1.5">
-          <Label htmlFor={fileId}>Plan File</Label>
-          <HelpTip tip="plan.upload" />
-        </div>
-        <input
-          id={fileId}
-          type="file"
-          accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-          aria-invalid={fileError ? true : undefined}
-          aria-describedby={`${fileId}-msg`}
-          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-1.5 text-sm text-muted-foreground transition-colors file:mr-3 file:h-9 file:rounded-md file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
-          onChange={(e) => {
-            const chosen = e.target.files?.[0] ?? null;
-            setFile(chosen);
-            setFileError(chosen ? checkPlanFile(chosen) : null);
-          }}
-        />
-        <p id={`${fileId}-msg`} role={fileError ? "alert" : undefined} className={fileError ? "text-[13px] font-medium text-destructive" : "text-[13px] text-muted-foreground"}>
-          {fileError ?? "PDF, JPG, PNG or WebP, up to 25 MB. One level per plan works best"}
-        </p>
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}-tab`} className="min-w-0">
+        {mode === "listing" ? (
+          <ListingImport projectId={projectId} rooms={rooms} domain={domain} lead={lead} start={<p className="text-sm text-muted-foreground">The floor plan is read and redrawn here. The photos go to Site Photos, sorted by room.</p>} />
+        ) : mode === "upload" ? (
+          <PlanUpload projectId={projectId} />
+        ) : (
+          <DrawPlan projectId={projectId} roomCount={rooms.length} />
+        )}
       </div>
-      ) : null}
-      <div className="sm:col-span-2">
-        <FormError message={formError} />
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 sm:col-span-2">
-        <Button type="submit" disabled={progress !== null}>
-          {mode === "draw" ? "Start Drawing" : (progress ?? "Upload and Read Plan")}
-        </Button>
-      </div>
-    </form>
-    )}
     </div>
+  );
+}
+
+function DrawPlan({ projectId, roomCount }: { projectId: string; roomCount: number }) {
+  const router = useRouter();
+  const nameId = useId();
+  const [name, setName] = useState("Ground Floor");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function start(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    const problem = name.trim().length < 2 ? "Give the plan a name, like Ground Floor" : null;
+    setNameError(problem);
+    if (problem) return;
+    setBusy(true);
+    const result = await createBlankPlan(projectId, name.trim()).catch(() => null);
+    setBusy(false);
+    if (!result) return setFormError(failure);
+    if (!result.ok) return setFormError("formError" in result ? result.formError : "Check the plan name and try again.");
+    router.push(`/projects/${projectId}/plans/${result.planId}`);
+    router.refresh();
+  }
+  return (
+    <form onSubmit={start} noValidate aria-label="Draw a floor plan" className="grid gap-3">
+      <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+        {roomCount ? `Your ${roomCount === 1 ? "room is" : `${roomCount} rooms are`} laid out as boxes at their recorded sizes. Drag them into place and draw the walls around them.` : "Start with a blank page, then draw the walls and add room labels."}
+      </p>
+      <div className="grid gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,20rem)_auto] sm:items-start">
+        <div className="grid gap-1">
+          <Label htmlFor={nameId}>Plan Name</Label>
+          <Input id={nameId} value={name} maxLength={80} className="bg-card" aria-invalid={nameError ? true : undefined} aria-describedby={`${nameId}-msg`} onChange={(e) => setName(e.target.value)} />
+          <p id={`${nameId}-msg`} role={nameError ? "alert" : undefined} className="min-h-5 text-[13px] font-medium text-destructive">
+            {nameError ?? ""}
+          </p>
+        </div>
+        <div className="sm:pt-6">
+          <Button type="submit" disabled={busy} className="h-11 px-6 text-[15px]">
+            {busy ? "Starting" : "Start Drawing"}
+          </Button>
+        </div>
+      </div>
+      <FormError message={formError} />
+    </form>
   );
 }
 

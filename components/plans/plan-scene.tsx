@@ -58,6 +58,8 @@ export type PlanSceneProps = {
   walking?: boolean;
   pickedId?: string | null;
   onPick?: (piece: SceneFurniture) => void;
+  // Told which piece the pointer is over, and where on screen, so a card with its picture can show beside it.
+  onHover?: (piece: SceneFurniture | null, at?: { x: number; y: number }) => void;
   // Fewer lights and smaller shadows, for tablets and phones.
   lowPower?: boolean;
 };
@@ -421,7 +423,7 @@ function Picture({ matrix, image }: { matrix: Matrix4; image: string }) {
   );
 }
 
-function Furniture({ furniture, pickedId, onPick }: { furniture: SceneFurniture[]; pickedId: string | null; onPick?: (piece: SceneFurniture) => void }) {
+function Furniture({ furniture, pickedId, onPick, onHover }: { furniture: SceneFurniture[]; pickedId: string | null; onPick?: (piece: SceneFurniture) => void; onHover?: PlanSceneProps["onHover"] }) {
   const { meshes, pictures } = useMemo(() => buildInstances(furniture, pickedId), [furniture, pickedId]);
   useEffect(() => () => meshes.forEach((m) => m.dispose()), [meshes]);
   const byId = useMemo(() => new Map(furniture.map((f) => [f.id, f])), [furniture]);
@@ -433,10 +435,17 @@ function Furniture({ furniture, pickedId, onPick }: { furniture: SceneFurniture[
     e.stopPropagation();
     onPick(found);
   };
+  const hover = (e: ThreeEvent<PointerEvent>) => {
+    if (!onHover || e.instanceId === undefined) return;
+    const id = (e.object.userData.ids as string[] | undefined)?.[e.instanceId];
+    const found = id ? byId.get(id) : undefined;
+    e.stopPropagation();
+    onHover(found ?? null, { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
+  };
   return (
     <>
       {meshes.map((mesh) => (
-        <primitive key={mesh.uuid} object={mesh} onClick={onPick ? click : undefined} />
+        <primitive key={mesh.uuid} object={mesh} onClick={onPick ? click : undefined} onPointerMove={onHover ? hover : undefined} onPointerOut={onHover ? () => onHover(null) : undefined} />
       ))}
       {pictures.map((p, i) => (
         <Picture key={`${p.id}-${i}`} matrix={p.matrix} image={p.image} />
@@ -575,7 +584,7 @@ export function useOwnImage(url: string | null) {
   return url ? texture : null;
 }
 
-export function PlanScene({ model, timeOfDay = "midday", showCeiling = false, showLabels = false, walking = false, pickedId = null, onPick, lowPower = false }: PlanSceneProps) {
+export function PlanScene({ model, timeOfDay = "midday", showCeiling = false, showLabels = false, walking = false, pickedId = null, onPick, onHover, lowPower = false }: PlanSceneProps) {
   const { centre, span } = model;
   // Labels grow with the plan so they stay readable from above.
   const labelHeight = Math.max(0.3, span * 0.045);
@@ -601,7 +610,7 @@ export function PlanScene({ model, timeOfDay = "midday", showCeiling = false, sh
       {showCeiling ? <ShadowStrips batch={model.ceilingShadows} strength={0.22} /> : null}
       {showCeiling ? <Roof model={model} /> : null}
       <Fixtures model={model} />
-      <Furniture furniture={model.furniture} pickedId={pickedId} onPick={onPick} />
+      <Furniture furniture={model.furniture} pickedId={pickedId} onPick={onPick} onHover={onHover} />
       <ContactShadows furniture={model.furniture} />
       {showLabels
         ? model.furniture.map((piece) => <Label key={piece.id} text={piece.name} position={[piece.position[0], piece.position[1] + piece.height + (walking ? 0.2 : labelHeight * 0.8), piece.position[2]]} height={walking ? 0.14 : labelHeight * 0.8} />)

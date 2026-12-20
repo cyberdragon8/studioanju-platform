@@ -1,7 +1,12 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Bookmark, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { Vector3 } from "three";
+import { setStandingPoint } from "@/app/(app)/projects/tour-actions";
 import type { FurnitureItem, PlanGeometry } from "@/lib/plans/geometry";
 import type { Piece } from "@/lib/plans/layout";
 import { buildSceneModel, roomAt, type SceneFinish, type SceneFurniture, type SceneModel } from "@/lib/plans/scene";
@@ -9,7 +14,7 @@ import { entryPose, walkColliders } from "@/lib/plans/walk";
 import { cn } from "@/lib/utils";
 import { CaptureHandle } from "./capture-context";
 import { PlanScene, sceneCanvasProps, timesOfDay, type TimeOfDay } from "./plan-scene";
-import { createInput, createPoseStore, walkKeys, WalkCamera, type Goal, type PoseStore, type WalkInput } from "./walk-camera";
+import { createInput, createPoseStore, walkKeys, WalkCamera, type CameraMode, type Goal, type OrbitView, type PoseStore, type WalkInput } from "./walk-camera";
 
 // A real time walkthrough of a home: an overview from above, then walking room to room at eye height with the
 // keyboard, a drag to look and a touch stick on an iPad. A home with several plans shows them as levels.
@@ -30,7 +35,39 @@ type Props = {
   onClose?: () => void;
   onPick?: (piece: SceneFurniture | null) => void;
   className?: string;
+  // Studio only: camera bookmarks kept in this browser, and pictures of products when pointing at them.
+  bookmarks?: boolean;
+  // Studio only: Use for Photo Tour, which sets where the tour's picture of the room is taken from.
+  tour?: { projectId: string; tourPlanId: string | null } | null;
 };
+
+type SavedView = { id: string; name: string; mode: "overview" | "walk"; position: [number, number, number]; target: [number, number, number]; pose: { x: number; z: number; yaw: number } | null };
+const viewsKey = (levelId: string) => `sa-plan-views:${levelId}`;
+const MAX_VIEWS = 8;
+
+function readViews(levelId: string): SavedView[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(viewsKey(levelId)) ?? "[]") as SavedView[];
+    return Array.isArray(list) ? list.slice(0, MAX_VIEWS) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Inside the canvas: lets the page read where the camera is and what it looks at, to save a view.
+type CameraRead = () => { position: [number, number, number]; target: [number, number, number] };
+function CameraTap({ onReady }: { onReady: (read: CameraRead) => void }) {
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    onReady(() => {
+      const { camera, controls } = get();
+      const target = (controls as unknown as { target?: Vector3 } | null)?.target ?? camera.getWorldDirection(new Vector3()).multiplyScalar(5).add(camera.position);
+      const r = (n: number) => Math.round(n * 1000) / 1000;
+      return { position: [r(camera.position.x), r(camera.position.y), r(camera.position.z)], target: [r(target.x), r(target.y), r(target.z)] };
+    });
+  }, [get, onReady]);
+  return null;
+}
 
 const coarse = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
@@ -172,13 +209,21 @@ export function Walkthrough(props: Props) {
   return <WalkthroughView {...props} />;
 }
 
-function WalkthroughView({ levels, initialLevelId, finishes = [], capture = false, labels: allowLabels = false, startFullScreen = false, onClose, onPick, className }: Props) {
+function WalkthroughView({ levels, initialLevelId, finishes = [], capture = false, labels: allowLabels = false, startFullScreen = false, onClose, onPick, className, bookmarks = false, tour = null }: Props) {
   const id = useId();
   const [levelId, setLevelId] = useState(initialLevelId && levels.some((l) => l.id === initialLevelId) ? initialLevelId : levels[0]?.id);
   const level = levels.find((l) => l.id === levelId) ?? levels[0];
   const model = useMemo(() => buildSceneModel(level.plan, level.pieces, finishes, { furniture: level.furniture }), [level, finishes]);
   const colliders = useMemo(() => walkColliders(model), [model]);
-  const [mode, setMode] = useState<"overview" | "walk">("overview");
+  const [mode, setMode] = useState<CameraMode>("overview");
+  const [orbitView, setOrbitView] = useState<OrbitView | null>(null);
+  const [views, setViews] = useState<SavedView[]>([]);
+  const [hovered, setHovered] = useState<{ piece: SceneFurniture; x: number; y: number; width: number } | null>(null);
+  const router = useRouter();
+  const [tourBusy, setTourBusy] = useState(false);
+  const [tourConfirm, setTourConfirm] = useState(false);
+  const cameraRead = useRef<CameraRead | null>(null);
+  const keepRead = useCallback((read: CameraRead) => (cameraRead.current = read), []);
   const [goal, setGoal] = useState<Goal | null>(null);
   const [time, setTime] = useState<TimeOfDay>("midday");
   const [labels, setLabels] = useState(false);
@@ -202,7 +247,61 @@ function WalkthroughView({ levels, initialLevelId, finishes = [], capture = fals
     },
     [model, colliders],
   );
-  const toOverview = () => setMode("overview");
+  const toOverview = () => {
+    setOrbitView(null);
+    setMode("overview");
+  };
+  const toPlan = () => setMode("plan");
+  const toWalk = () => {
+    const first = inRoom?.id ?? model.rooms.find((r) => r.roomId)?.id ?? model.rooms[0]?.id;
+    if (first) goTo(first);
+  };
+
+  // Saved views belong to this level, in this browser.
+  useEffect(() => {
+    if (!bookmarks) return;
+    queueMicrotask(() => setViews(readViews(level.id)));
+  }, [bookmarks, level.id]);
+  const storeViews = (next: SavedView[]) => {
+    setViews(next);
+    try {
+      localStorage.setItem(viewsKey(level.id), JSON.stringify(next));
+    } catch {
+      // Private browsing can refuse storage. The views still work until the page closes.
+    }
+  };
+  function saveView() {
+    const read = cameraRead.current?.();
+    if (!read) return;
+    const walking = mode === "walk" && pose;
+    const name = walking && inRoom ? `${inRoom.name}` : mode === "plan" ? "From Above" : "Overview";
+    const count = views.filter((v) => v.name.startsWith(name)).length;
+    const view: SavedView = { id: crypto.randomUUID(), name: count ? `${name} ${count + 1}` : name, mode: walking ? "walk" : "overview", ...read, pose: walking ? { x: pose.x, z: pose.z, yaw: pose.yaw } : null };
+    storeViews([...views, view].slice(-MAX_VIEWS));
+    toast.success("View saved");
+  }
+  function openView(view: SavedView) {
+    if (view.mode === "walk" && view.pose) {
+      setMode("walk");
+      setGoal((g) => ({ ...view.pose!, nonce: (g?.nonce ?? 0) + 1 }));
+    } else {
+      setMode("overview");
+      setOrbitView((v) => ({ position: view.position, target: view.target, nonce: (v?.nonce ?? 0) + 1 }));
+    }
+  }
+
+  // Use for Photo Tour: the tour's picture of this room is taken from where the viewer stands now.
+  async function useForTour() {
+    if (!tour || !pose || !inRoom) return;
+    if (tour.tourPlanId && tour.tourPlanId !== level.id && !tourConfirm) return setTourConfirm(true);
+    setTourConfirm(false);
+    setTourBusy(true);
+    const result = await setStandingPoint(tour.projectId, { planId: level.id, planRoomId: inRoom.id, point: { x: Math.round(pose.x * 1000), y: Math.round(pose.z * 1000) } }).catch(() => null);
+    setTourBusy(false);
+    if (!result) return void toast.error("That did not work. Check your connection and try again.");
+    if (!result.ok) return void toast.error(result.formError);
+    toast.success(`The Photo Tour picture of ${inRoom.name} will be taken from here`, { action: { label: "Open Photo Tour", onClick: () => router.push(`/projects/${tour.projectId}/tour`) } });
+  }
   const pick = (piece: SceneFurniture | null) => {
     setPickedId(piece?.id ?? null);
     onPick?.(piece);
@@ -255,6 +354,7 @@ function WalkthroughView({ levels, initialLevelId, finishes = [], capture = fals
     if (next === levelId) return;
     setLevelId(next);
     setMode("overview");
+    setOrbitView(null);
     setGoal(null);
     setPickedId(null);
   };
@@ -284,6 +384,26 @@ function WalkthroughView({ levels, initialLevelId, finishes = [], capture = fals
             ))}
           </select>
         </div>
+        {bookmarks ? (
+          <div className={tool}>
+            <span className="text-sm font-medium" id={`${id}-camera`}>
+              Camera
+            </span>
+            <div role="radiogroup" aria-labelledby={`${id}-camera`} className="inline-flex h-10 rounded-md bg-muted p-1 pointer-coarse:h-11" data-guide="plans.camera">
+              {(
+                [
+                  ["overview", "Orbit", toOverview],
+                  ["walk", "Walk", toWalk],
+                  ["plan", "Top Down", toPlan],
+                ] as const
+              ).map(([value, label, act]) => (
+                <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={act} className={segment(mode === value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {levels.length > 1 ? (
           <div className={tool}>
             <span className="text-sm font-medium" id={`${id}-level`}>
@@ -317,9 +437,14 @@ function WalkthroughView({ levels, initialLevelId, finishes = [], capture = fals
           </label>
         ) : null}
         <div className="ml-auto flex gap-2">
-          {mode === "walk" ? (
+          {mode === "walk" && !bookmarks ? (
             <button type="button" onClick={toOverview} className="h-10 rounded-md px-4 text-sm font-medium ring-1 ring-border transition-colors hover:bg-muted pointer-coarse:h-11">
               Back to Overview
+            </button>
+          ) : null}
+          {tour && mode === "walk" && inRoom ? (
+            <button type="button" onClick={useForTour} disabled={tourBusy} className="h-10 rounded-md px-4 text-sm font-medium ring-1 ring-border transition-colors hover:bg-muted disabled:opacity-60 pointer-coarse:h-11" data-guide="plans.use-tour">
+              {tourBusy ? "Saving" : tourConfirm ? "Start the Tour Again From Here" : "Use for Photo Tour"}
             </button>
           ) : null}
           {startFullScreen && onClose ? (
@@ -333,11 +458,36 @@ function WalkthroughView({ levels, initialLevelId, finishes = [], capture = fals
           )}
         </div>
       </div>
+      {bookmarks ? (
+        <div className={cn("flex flex-wrap items-center gap-2", full ? "px-5 py-2" : "mb-3")} data-guide="plans.bookmarks">
+          <button type="button" onClick={saveView} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
+            <Bookmark aria-hidden className="size-3.5" />
+            Save This View
+          </button>
+          {views.length ? (
+            <ul aria-label="Saved views" className="flex flex-wrap gap-1.5">
+              {views.map((v) => (
+                <li key={v.id} className="inline-flex h-9 items-center rounded-full bg-muted text-sm pointer-coarse:h-11">
+                  <button type="button" onClick={() => openView(v)} className="h-full rounded-l-full pr-1.5 pl-3.5 hover:text-foreground">
+                    {v.name}
+                  </button>
+                  <button type="button" aria-label={`Remove ${v.name}`} onClick={() => storeViews(views.filter((x) => x.id !== v.id))} className="grid h-full place-items-center rounded-r-full pr-2.5 pl-1 text-muted-foreground hover:text-foreground">
+                    <X className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="text-[13px] text-muted-foreground">Save views you like, then come back to them in one click.</span>
+          )}
+          {tourConfirm ? <span className="basis-full text-[13px] text-clay">The Photo Tour uses another level. Choosing Start the Tour Again From Here starts it again from this level.</span> : null}
+        </div>
+      ) : null}
       <div
         className={cn("relative w-full touch-none overflow-hidden bg-[#ece6dc] select-none", full ? "min-h-0 flex-1" : "aspect-[4/3] rounded-2xl shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:aspect-[16/9]")}
         role="application"
         aria-roledescription="3D walkthrough"
-        aria-label={mode === "walk" ? `Standing in ${inRoom?.name ?? "the home"}. Use W, A, S and D or the arrow keys to walk, and drag to look around.` : "The whole home from above. Drag to turn, scroll or pinch to zoom. Choose a room to walk through it."}
+        aria-label={mode === "walk" ? `Standing in ${inRoom?.name ?? "the home"}. Use W, A, S and D or the arrow keys to walk, and drag to look around.` : mode === "plan" ? "The plan from straight above. Drag to move it, scroll or pinch to zoom." : "The whole home from above. Drag to turn, scroll or pinch to zoom. Choose a room to walk through it."}
         tabIndex={0}
         onPointerDown={(e) => {
           if (mode !== "walk") return;
@@ -352,18 +502,54 @@ function WalkthroughView({ levels, initialLevelId, finishes = [], capture = fals
         }}
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
-        onPointerLeave={() => (drag.current = null)}
+        onPointerLeave={() => {
+          drag.current = null;
+          setHovered(null);
+        }}
       >
         <Canvas {...sceneCanvasProps} dpr={lowPower ? [1, 1.5] : [1, 2]} camera={{ fov: 42, near: 0.05, far: 1000, position: [model.centre[0] + model.span * 0.42, model.span, model.centre[1] + model.span * 0.92] }} onPointerMissed={() => pick(null)}>
           <FirstFrame onReady={() => setReady(true)} />
           {capture ? <CaptureHandle /> : null}
-          <PlanScene model={model} timeOfDay={time} showCeiling={mode === "walk"} showLabels={labels} walking={mode === "walk"} pickedId={pickedId} onPick={(p) => pick(p.id === pickedId ? null : p)} lowPower={lowPower} />
-          <WalkCamera mode={mode} model={model} colliders={colliders} goal={goal} input={input} store={store} />
+          {bookmarks ? <CameraTap onReady={keepRead} /> : null}
+          <PlanScene
+            model={model}
+            timeOfDay={time}
+            showCeiling={mode === "walk"}
+            showLabels={labels}
+            walking={mode === "walk"}
+            pickedId={pickedId}
+            onPick={(p) => pick(p.id === pickedId ? null : p)}
+            onHover={
+              bookmarks
+                ? (piece, at) => {
+                    const box = holder.current?.querySelector("canvas")?.getBoundingClientRect();
+                    setHovered(piece && at && box ? { piece, x: at.x - box.left, y: at.y - box.top, width: box.width } : null);
+                  }
+                : undefined
+            }
+            lowPower={lowPower}
+          />
+          <WalkCamera mode={mode} model={model} colliders={colliders} goal={goal} input={input} store={store} view={orbitView} />
         </Canvas>
         <div className={cn("pointer-events-none absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground transition-opacity duration-500", ready ? "opacity-0" : "opacity-100")} role="status">
           {ready ? "" : "Preparing the 3D View"}
         </div>
         {mode === "walk" ? <RoomName model={model} store={store} /> : null}
+        {hovered ? (
+          <div className="pointer-events-none absolute z-10 flex w-56 items-center gap-3 rounded-xl bg-background/95 p-2.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/10" style={{ left: Math.max(8, Math.min(hovered.x + 16, hovered.width - 232)), top: Math.max(8, hovered.y - 40) }}>
+            {hovered.piece.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- product picture served by our own route
+              <img src={hovered.piece.imageUrl} alt="" className="size-12 shrink-0 rounded-lg bg-white object-contain ring-1 ring-foreground/10" />
+            ) : (
+              <span aria-hidden className="size-12 shrink-0 rounded-lg ring-1 ring-foreground/10" style={{ backgroundColor: hovered.piece.colour }} />
+            )}
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{hovered.piece.name}</span>
+              {hovered.piece.productName ? <span className="block truncate text-xs text-muted-foreground">{hovered.piece.productName}</span> : null}
+              <span className="block text-xs text-muted-foreground">{hovered.piece.sized ? `${Math.round(hovered.piece.width * 1000)} by ${Math.round(hovered.piece.depth * 1000)} mm` : "No size on file"}</span>
+            </span>
+          </div>
+        ) : null}
         <div className="absolute right-3 top-3 w-36 rounded-xl bg-background/85 p-2 shadow-[var(--shadow-soft)] ring-1 ring-foreground/10 backdrop-blur-sm sm:w-48">
           <MiniMap model={model} store={store} onRoom={goTo} />
         </div>
@@ -376,6 +562,8 @@ function WalkthroughView({ levels, initialLevelId, finishes = [], capture = fals
               <span className="pointer-coarse:hidden">Walk with W, A, S and D or the arrow keys. Drag to look around. Hold Shift to walk faster.</span>
               <span className="hidden pointer-coarse:inline">Push the round stick to walk. Drag anywhere else to look around.</span>
             </>
+          ) : mode === "plan" ? (
+            "The plan from straight above. Drag to move it, pinch or scroll to zoom."
           ) : (
             "Drag to turn, pinch or scroll to zoom. Choose a room on the plan to walk through it."
           )}
