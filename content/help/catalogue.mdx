@@ -242,7 +242,7 @@ A link with project, room and item in the address, such as one saved from a room
 
 ## Similar for Less, and Sooner
 
-Quick View and the product page show up to two short rows under the prices:
+Quick View shows up to two short rows under the prices. The product page shows them under The Supplier:
 
 - **Similar for Less**: up to six products of the same type that look close to this one and cost the client less. Each says how much less, such as **$640 less**.
 - **Similar, Shorter Lead Time**: up to six look alikes that are in stock, or arrive at least two weeks sooner. Each says **In stock** or how much sooner, such as **3 weeks sooner**.
@@ -251,14 +251,28 @@ The closest look comes first. A row with nothing in it is left out. The plus on 
 
 ## The Product Page
 
+Open a product from the catalogue to see everything about it on one page. The pictures sit on the left and the key facts on the right. More sections follow below.
+
 <ScreenMap label="Sections on a product page" items={[
-  { name: "Add to Room", text: "At the top, beside the picture. Choose the project, room, item and how many. On a phone, use the Add to Room bar at the bottom.", icon: "package-check" },
+  { name: "Pictures", text: "Every picture of the product, with 1 of 8 to show where you are. Use the arrows, the arrow keys or a swipe. Click a picture to see it full screen and zoom in. Open Original shows the picture as it was saved.", icon: "images" },
+  { name: "Key Facts", text: "The supplier, the client price, what it costs you and your margin, the size, stock and lead time. Choose a size, finish or colour to see its price and code.", icon: "tag" },
+  { name: "Add to Room", text: "Under the key facts. Choose the project, room, item and how many. On a phone, use the Add to Room bar at the bottom.", icon: "package-check" },
+  { name: "About This Piece", text: "A short note on the piece, then its style, colours, materials, shape, scale, best rooms, feel and care. Rows with nothing to say are left out.", icon: "file-text" },
+  { name: "The Supplier", text: "Where the supplier is, your trade discount, lead time, contact details and when their catalogue last updated. Ask Supplier starts a stock check.", icon: "store" },
+  { name: "Similar and Shop the Look", text: "Look alikes from your catalogue, and pieces of other kinds with the same look to finish the room.", icon: "images" },
+  { name: "Also From This Supplier", text: "Other products from the same supplier, newest changes first.", icon: "store" },
+  { name: "Used In Projects", text: "Each project and room where the product is chosen or is an option.", icon: "list-checks" },
   { name: "Prices and Margin", text: "Retail, what it costs you and your margin for each option, with how the cost was worked out. Set prices by hand here.", icon: "tag" },
-  { name: "Details", text: "Brand, category, size in millimetres, materials and colour.", icon: "ruler" },
-  { name: "Similar for Less and Sooner", text: "Look alikes of the same type that cost less, or arrive sooner. A row with nothing in it is left out.", icon: "tag" },
-  { name: "More Like This", text: "Eight products from your catalogue that look the most alike, matched from their photos.", icon: "images" },
-  { name: "Price History", text: "Every price change and where it came from.", icon: "history" },
+  { name: "Price History", text: "A small line of the price over time, then every price change and where it came from.", icon: "history" },
 ]} />
+
+<Callout type="note" title="About This Piece">
+Each product is studied from all its pictures and words. Until that is done, About This Piece says Details are being prepared. Colours show as small swatches with their names and colour codes.
+</Callout>
+
+<Callout type="tip" title="Ask Supplier">
+When the product is already on a project, Ask Supplier opens the stock check for that supplier on the project's Orders page. Otherwise it starts an email to the supplier.
+</Callout>
 
 <Callout type="note" title="Price on Application">
 Some suppliers list a product at $0, or give no price, when you have to ask for it. These show as **Price on Application**, never $0. They are left out of totals, budgets, margins and Best Margin Within Budget until there is a price. On Selections, **Ask Supplier** opens the stock check for that supplier on the Orders page. Type a client price on the item once you know it.
