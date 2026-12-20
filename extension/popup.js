@@ -54,7 +54,7 @@ function connectView(message, previous = {}) {
           error.hidden = false;
         };
         if (!baseUrl) return fail("Enter your Studio Anju address, starting with https://");
-        if (!/^sac_[A-Za-z0-9_-]{43}$/.test(token.value.trim())) return fail("That does not look like a Web Clipper token. Copy it again from Settings, Web Clipper.");
+        if (!/^sac_[A-Za-z0-9_-]{43}$/.test(token.value.trim())) return fail("That does not look like a Web Clipper token. Copy it again from Catalogue, Web Clipper.");
         button.disabled = true;
         button.textContent = "Connecting";
         try {
@@ -70,7 +70,7 @@ function connectView(message, previous = {}) {
       },
     },
     field("Studio Anju Address", address),
-    field("Web Clipper Token", token, { hint: "Create one in Studio Anju under Settings, Web Clipper. It is shown once." }),
+    field("Web Clipper Token", token, { hint: "Create one in Studio Anju under Catalogue, Web Clipper. It is shown once." }),
     error,
     el("div", { class: "actions" }, button),
   );

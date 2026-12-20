@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronsUpDown, HelpCircle, Scissors, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bell, ChevronsUpDown, HelpCircle, ShieldCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,11 +10,11 @@ import { ThemeToggle } from "./theme-toggle";
 
 type Props = { userName: string; email: string; initials: string; roleLabel: string; studioName: string; collapsed: boolean; links?: AccountLink[] };
 
-const linkIcons: Record<string, LucideIcon> = { "/settings/security": ShieldCheck, "/settings/notifications": Bell, "/settings/clipper": Scissors };
+const linkIcons: Record<string, LucideIcon> = { "/settings/security": ShieldCheck, "/settings/notifications": Bell };
 
 /**
  * Who is signed in, as one quiet row at the foot of the side menu. It opens a small menu with the person's own
- * settings (My Security, Notifications, Web Clipper), help, the theme and Sign Out, so the menu itself stays clean.
+ * settings (My Security, Notifications), help, the theme and Sign Out, so the menu itself stays clean.
  */
 export function AccountMenu({ userName, email, initials, roleLabel, studioName, collapsed, links = [{ href: "/settings/security", label: "My Security" }] }: Props) {
   const [open, setOpen] = useState(false);

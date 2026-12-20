@@ -78,7 +78,9 @@ test("planning: one Inbox with three tabs, old Mail links redirect, and the Plan
   for (const name of ["Team", "Branding", "Accounting", "Proposal Settings", "Security", "Web Clipper"]) await expect(side.getByRole("link", { name, exact: true })).toHaveCount(0);
   await expect(side.getByRole("list", { name: "Help" }).getByRole("link", { name: "Help", exact: true })).toBeVisible();
   await side.getByRole("button", { name: /^Account menu for / }).click();
-  for (const name of ["My Security", "Notifications", "Web Clipper"]) await expect(page.getByRole("link", { name, exact: true }).filter(shown)).toBeVisible();
+  for (const name of ["My Security", "Notifications"]) await expect(page.getByRole("link", { name, exact: true }).filter(shown)).toBeVisible();
+  // The Web Clipper lives in the catalogue now, not the account menu.
+  await expect(page.getByRole("link", { name: "Web Clipper", exact: true }).filter(shown)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await side.locator("#nav-studio").getByRole("link", { name: "Settings", exact: true }).click();
   await page.waitForURL(/\/settings$/);

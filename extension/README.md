@@ -8,8 +8,8 @@ There is no build step. The extension is plain JavaScript modules and is loaded 
 
 1. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
 2. Turn on Developer Mode.
-3. Choose Load Unpacked and pick this `extension` folder (or the unzipped download from Settings, Web Clipper).
-4. Pin the Web Clipper, open it, and connect with your Studio Anju address and a token from Settings, Web Clipper. For local work the address is `http://localhost:3000`.
+3. Choose Load Unpacked and pick this `extension` folder (or the unzipped download from Catalogue, Web Clipper).
+4. Pin the Web Clipper, open it, and connect with your Studio Anju address and a token from Catalogue, Web Clipper. For local work the address is `http://localhost:3000`.
 
 ## Package It
 

@@ -171,14 +171,17 @@ test("clipper: add from a link, refresh from the supplier page, and clip with a 
   await expect(options).toContainText("Dune Linen Armchair");
   await expect(options).toContainText("$1,750 each, costs you $1,100");
 
-  // ----- Web Clipper settings and API -----
+  // ----- Web Clipper page and API -----
   const session = `${baseURL}/api/clipper/session`;
   expect((await request.get(session)).status()).toBe(401);
   expect((await request.get(session, { headers: { Authorization: "Bearer sac_not-a-real-token" } })).status()).toBe(401);
 
+  // The old address in the account menu redirects to the catalogue's Web Clipper tab.
   await page.goto("/settings/clipper");
+  await page.waitForURL(/\/catalogue\/clipper$/);
   await settled(page);
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Web Clipper");
+  await expect(page.getByRole("navigation", { name: "Catalogue views" }).getByRole("link", { name: "Web Clipper" }).filter(shown)).toHaveAttribute("aria-current", "page");
   await expect(link(page, "Download the Web Clipper")).toHaveAttribute("href", "/downloads/studio-anju-web-clipper.zip");
   expect((await request.get(`${baseURL}/downloads/studio-anju-web-clipper.zip`)).status()).toBe(200);
   await expect(text(page, "You have no tokens yet.")).toBeVisible();
@@ -251,8 +254,8 @@ test("clipper: add from a link, refresh from the supplier page, and clip with a 
   await button(page, "2 Options").click();
   await expect(page.getByRole("list", { name: "Options for Dining Table" }).filter(shown)).toContainText("Ridge Stoneware Lamp");
 
-  // The token shows as used, and stops working the moment it is revoked.
-  await page.goto("/settings/clipper");
+  // The token shows as used, and stops working the moment it is revoked. The clip is listed under Recent Clips.
+  await page.goto("/catalogue/clipper");
   await settled(page);
   await expect(page.getByRole("list", { name: "Your tokens" }).filter(shown)).toContainText("Last used");
   await button(page, "Revoke the token E2E Laptop").click();
@@ -266,8 +269,8 @@ test("clipper: add from a link, refresh from the supplier page, and clip with a 
   await setPage({ price: "2450.00", inStock: true });
   await page.context().clearCookies();
   await signIn(page, people.client.email);
-  await page.goto("/settings/clipper");
-  await expect(page).not.toHaveURL(/\/settings\/clipper/);
+  await page.goto("/catalogue/clipper");
+  await expect(page).not.toHaveURL(/\/catalogue\/clipper/);
   await page.goto("/catalogue/add-from-link");
   await expect(page).not.toHaveURL(/\/catalogue\/add-from-link/);
 });

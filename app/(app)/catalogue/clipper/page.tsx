@@ -1,10 +1,14 @@
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { CatalogueTabs } from "@/components/catalogue/catalogue-tabs";
 import { TokenManager } from "@/components/clipper/token-manager";
 import { SettingsCard } from "@/components/settings/kit";
-import { SettingsGrid, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
+import { SettingsGrid } from "@/components/settings/page-parts";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { PageHeader } from "@/components/shell/page-header";
 import { requirePermission } from "@/lib/auth/session";
-import { listTokens } from "@/lib/clipper/auth";
+import { listRecentClips, listTokens } from "@/lib/clipper/auth";
 import { formatDateTime, formatTimestamp } from "@/lib/format";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -22,14 +26,19 @@ const steps = [
   { title: "Pin It and Connect", text: "Pin the Web Clipper to the toolbar, open it, and paste a token from this page." },
 ];
 
-// Each person makes their own tokens here. A token is tied to the person and this studio.
-export default async function ClipperSettingsPage() {
+// Part of the catalogue, where clipped products land. Each person makes their own tokens here. A token is tied to
+// the person and this studio. The old address, /settings/clipper, redirects here (next.config.ts).
+export default async function WebClipperPage() {
   const ctx = await requirePermission("suppliers.manage");
-  const tokens = await listTokens(ctx.studio.id, ctx.user.id);
+  const [tokens, clips] = await Promise.all([listTokens(ctx.studio.id, ctx.user.id), listRecentClips(ctx.studio.id)]);
 
   return (
-    <SettingsPage>
-      <SettingsHeader title="Web Clipper" intro="Save a product from any website into your catalogue or onto a project item, or a property listing into a project." route="/settings/clipper" />
+    <>
+      <Breadcrumbs items={[{ label: "Catalogue", href: "/catalogue" }, { label: "Web Clipper" }]} />
+      <div>
+        <PageHeader eyebrow="Sourcing" title="Web Clipper" intro="Save a product from any website into your catalogue or onto a project item, or a property listing into a project." route="/catalogue/clipper" />
+        <CatalogueTabs current="clipper" />
+      </div>
 
       <SettingsGrid
         aside={
@@ -40,7 +49,27 @@ export default async function ClipperSettingsPage() {
               status={tokens.length ? { tone: "good", text: tokens.length === 1 ? "1 Token" : `${tokens.length} Tokens` } : { tone: "attention", text: "No Token Yet" }}
               explain={<p>A token can only clip products and property listings. It cannot read prices, clients or anything else, and you can revoke it at any time.</p>}
             >
-              <TokenManager tokens={tokens.map((t) => ({ id: t.id, name: t.name, prefix: t.prefix, created: formatTimestamp(t.createdAt), lastUsed: t.lastUsedAt ? `Last used ${formatDateTime(t.lastUsedAt)}.` : "Not used yet." }))} />
+              <div data-guide="clipper.tokens">
+                <TokenManager tokens={tokens.map((t) => ({ id: t.id, name: t.name, prefix: t.prefix, created: formatTimestamp(t.createdAt), lastUsed: t.lastUsedAt ? `Last used ${formatDateTime(t.lastUsedAt)}.` : "Not used yet." }))} />
+              </div>
+            </SettingsCard>
+            <SettingsCard title="Recent Clips" line={clips.length ? "The latest products your studio saved with the Web Clipper." : "Products saved with the Web Clipper show here."}>
+              {clips.length ? (
+                <ul data-guide="clipper.recent" className="grid gap-2.5 text-sm">
+                  {clips.map((c) => (
+                    <li key={`${c.productId}-${c.createdAt.toISOString()}`} className="grid gap-0.5">
+                      <Link href={`/catalogue/${c.productId}`} className="font-medium underline-offset-4 hover:underline">
+                        {c.name}
+                      </Link>
+                      <span className="text-[13px] text-muted-foreground">
+                        {c.supplier}, by {c.addedByName}, {formatDateTime(c.createdAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">Nothing clipped yet.</p>
+              )}
             </SettingsCard>
             <SettingsCard title="How It Treats Websites" line="It only reads the page you have open, when you click it.">
               <ul className="grid gap-2 text-sm leading-relaxed text-muted-foreground">
@@ -54,7 +83,7 @@ export default async function ClipperSettingsPage() {
         }
       >
         <SettingsCard title="Install the Extension" line="For Chrome and Edge on a computer. It takes about two minutes." explain={<p>A store listing is on the way. Until then the Web Clipper is loaded by hand, using the steps below.</p>}>
-          <ol className="grid gap-4">
+          <ol data-guide="clipper.install" className="grid gap-4">
             {steps.map((step, i) => (
               <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-3">
                 <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground/75 tabular-nums lining-nums">
@@ -76,6 +105,6 @@ export default async function ClipperSettingsPage() {
           </div>
         </SettingsCard>
       </SettingsGrid>
-    </SettingsPage>
+    </>
   );
 }

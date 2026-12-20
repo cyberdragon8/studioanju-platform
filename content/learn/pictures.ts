@@ -18,6 +18,7 @@ const top = (state: string) => still(state, { scroll: "top" });
 
 export const pictures: PictureTarget[] = [
   // Studio pages.
+  { id: "pic.settings-clipper", route: "/catalogue/clipper", target: "page.title", markers: ["catalogue.clipper"], capture: top("Web Clipper page") },
   { id: "pic.tasks", route: "/tasks", target: "tasks.list", capture: still("My tasks") },
   { id: "pic.time", route: "/time", target: "time.entry", capture: still("My time with the timer") },
   { id: "pic.clients", route: "/clients", target: "page.title", capture: top("Clients list") },
@@ -33,7 +34,6 @@ export const pictures: PictureTarget[] = [
   { id: "pic.settings-accounting", route: "/settings/accounting", target: "section.title", capture: top("Accounting settings") },
   { id: "pic.settings-templates", route: "/settings/project-templates", target: "section.title", capture: top("Project templates") },
   { id: "pic.settings-security", route: "/settings/security", target: "security.passkeys", capture: still("Security page") },
-  { id: "pic.settings-clipper", route: "/settings/clipper", target: "page.title", capture: top("Web clipper settings") },
   // Project pages.
   { id: "pic.project-tasks", route: "/projects/[projectId]/tasks", target: "section.title", capture: top("Project tasks") },
   { id: "pic.project-calendar", route: "/projects/[projectId]/calendar", target: "section.title", capture: top("Project calendar") },
