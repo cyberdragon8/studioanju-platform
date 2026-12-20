@@ -180,7 +180,8 @@ export async function proposingInRoom(studioId: string, roomId: string) {
 export type RoomSchemeSummary = {
   state: "chosen" | "proposing" | "ready" | "failed";
   /** The schemes to picture, at most three: the chosen one first, otherwise the latest proposal. */
-  schemes: { id: string; name: string; pictures: string[]; sellCents: number; againstBudgetCents: number }[];
+  /** roomPicture is the scheme's latest finished render, a picture of the whole room, when there is one. */
+  schemes: { id: string; name: string; pictures: string[]; roomPicture: string | null; sellCents: number; againstBudgetCents: number }[];
   chosen: { id: string; name: string; sellCents: number; againstBudgetCents: number } | null;
   /** How many schemes in the latest proposal are ready to choose between. */
   ready: number;
@@ -217,7 +218,7 @@ export async function projectSchemeOverview(studioId: string, projectId: string)
     const state = chosen ? "chosen" : latest.some((v) => v.status === "proposing") ? "proposing" : ready.length ? "ready" : "failed";
     const shown = state === "chosen" ? [chosen!] : state === "ready" ? ready : latest.filter((v) => v.status !== "failed");
     const brief = (v: SchemeView) => ({ id: v.id, name: v.name, sellCents: v.totals.sellCents, againstBudgetCents: v.totals.againstBudgetCents });
-    summaries[roomId] = { state, schemes: shown.slice(0, 3).map((v) => ({ ...brief(v), pictures: schemePictures(v) })), chosen: chosen ? brief(chosen) : null, ready: ready.length };
+    summaries[roomId] = { state, schemes: shown.slice(0, 3).map((v) => ({ ...brief(v), pictures: schemePictures(v), roomPicture: v.render?.status === "ready" ? `/api/renders/${v.render.id}/image` : null })), chosen: chosen ? brief(chosen) : null, ready: ready.length };
     for (const v of shown.slice(0, 3)) pieces[v.id] = priced(v);
     if (chosen) pieces[chosen.id] = priced(chosen);
   }
