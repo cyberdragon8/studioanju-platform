@@ -7,10 +7,10 @@ Every project page has the same header: the project name, its stage, and the cli
 The menu has two rows.
 
 - The top row has six areas, each with a small picture, in the order a project runs: **Overview**, **Design**, **Client**, **Budget**, **Delivery** and **Project**. The area you are in has a shaded background. Choose an area to open it.
-- The second row shows the pages in that area. In a bigger area, such as **Design**, each small set of pages is a button with a menu: **The Space**, **The Look**, **The Products** and **See It**. Rest your mouse on a set, or click it, to see its pages, each with a short line on what it is for. The set you are in is filled in dark and names your page, such as **The Space: Brief**. Another set shows what needs you in it, in full, such as **54 of 66 items chosen**. An area with four pages or fewer, such as **Budget**, shows its pages as buttons.
-- On **Overview**, the second row shows one line: the project's next step, such as **Next: Add Room Sizes**, with its button.
+- The second row shows the pages in that area. In a bigger area, such as **Design**, each small set of pages is a wide button with a menu: **The Space**, **The Look**, **The Products** and **See It**. Each button shows the set's name, then its pages in small words underneath, such as Brief, Rooms, Progress, Floor Plans and Site Photos. Rest your mouse on a set, or click it, to see its pages, each with a short line on what it is for. The set you are in is filled in dark and your page is in bold. Another set shows what needs you in it, in full, such as **54 of 66 items chosen**. An area with four pages or fewer, such as **Budget**, shows its pages as buttons.
+- On **Overview**, the second row shows the project's next step, such as **Next Step: Add Room Sizes**, with its button. **Activity** sits at the right end of the row.
 
-Rest your mouse on an area, such as **Design**, to see all its pages at once in a big panel. Each set of pages has its own column, with its name and how many pages it holds. Each page has a picture, where it is up to beside its name, and a short line. Rest on a short line to read all of it. Your page has a tick. Move away or press Escape to close it. With a keyboard, press the down arrow on an area.
+Rest your mouse on an area, such as **Design**, to see all its pages at once in a big panel. Each set of pages is a soft card with its own colour, its name and a few words on what it is for, such as **Send and Sign**. Each page has a small coloured picture and its name. Under the name is what needs you, in orange, or else a short line on what the page is for. Your page has a tick. **Open the Design Page** at the top right opens the area's own page. Move away or press Escape to close it. With a keyboard, press the down arrow on an area.
 
 On a phone or tablet, tap **All Pages** at the end of the second row to see the same panel. The buttons go onto a second line when they do not fit.
 
@@ -24,7 +24,7 @@ On a phone or tablet, tap **All Pages** at the end of the second row to see the 
     <MockButton variant="text">Project</MockButton>
   </MockRow>
   <MockRow>
-    <MockButton variant="primary">The Space: Brief</MockButton>
+    <MockButton variant="primary">The Space</MockButton>
     <MockButton variant="outline">The Look</MockButton>
     <MockButton variant="outline">The Products, 54 of 66 items chosen</MockButton>
     <MockButton variant="outline">See It</MockButton>
@@ -57,15 +57,17 @@ Each page has its own **Help for This Page** link next to its title, which opens
 The **Overview** is the project's front page. Read it from the top down.
 
 <ScreenMap label="The parts of the Overview" items={[
-  { name: "Stage Bar", text: "Brief, Design, Presentation, Ordering, Installation and Handover. The current stage is filled in dark. Click a stage to move the project there.", icon: "list-checks" },
+  { name: "Project Stage", text: "Brief, Design, Presentation, Ordering, Installation and Handover. The current stage is filled in dark and done stages have a tick. Use Change at the right end, or click a stage, to move the project.", icon: "list-checks" },
   { name: "Key Numbers", text: "Four tiles: the budget, what is selected so far with a bar, the margin (if you can see costs) and the target completion date with the days left.", icon: "wallet" },
   { name: "Next Step", text: "One thing to do now, with a big button. Show Me How opens a short lesson. Waiting on You sits beside it when something needs you.", icon: "circle-check" },
-  { name: "Setup", text: "For a new project: six steps in one strip, such as Brief and Rooms. Each ticks itself as the work is added.", icon: "clipboard-list" },
-  { name: "Rooms at a Glance", text: "How many rooms have reached each of the four steps, the next room to work on, and See Room Progress.", icon: "layout-grid" },
-  { name: "Brief and Activity", text: "The start of the brief, then the latest activity, newest first.", icon: "history" },
+  { name: "Setup", text: "For a new project: six tiles, such as Brief and Rooms, three across or two across in a narrow window. Each has a small button to do it and ticks itself as the work is added.", icon: "clipboard-list" },
+  { name: "Rooms at a Glance", text: "A card for each room: its four steps as short bars, what is chosen against its budget, such as $0 of $6,400, and a button for its next step, such as Propose Schemes.", icon: "layout-grid" },
+  { name: "Brief", text: "The first three lines of the brief, with Read More and Open Brief.", icon: "file-text" },
 ]} />
 
-Beside them on a wide screen is a slim column with the weekly summary, open tasks, [The Property](/help/site-photos#the-property), the team, key dates and quick links.
+Beside them on a wide screen is a slim column with the weekly summary, open tasks, [The Property](/help/site-photos#the-property), the team, key dates and quick links. A date or designer not set yet has a small button, such as **Set Date** or **Choose Designer**. One that is set has a small pencil to change it. Quick Links are six buttons, two across.
+
+The latest activity is behind the **Activity** button at the right of the menu's second row. The small number on it is how many things happened today.
 
 ## The Next Step
 
@@ -148,7 +150,7 @@ Open **Design**, then **Progress**, to see where every room is up to.
 - Four figures at the top: how many rooms have inspiration, schemes, products chosen and a render.
 - Filters: **All**, **Needs Schemes**, **Needs Choosing**, **Needs Render** and **Done**. Each shows how many rooms it holds.
 - A row for each room with four chips: Inspiration, Schemes, Choose and Render. Done chips are green with a tick, and the next one is marked **Next**. Choose any chip to open that step for the room.
-- At the end of each row, the room's spend against its budget as a thin bar, and **Do Next**, which opens the room's next step.
+- At the end of each row, a small button for the room's next step, such as **Propose Schemes** or **Make a Render**.
 
 In the menu, Progress says how many rooms have a render, such as **3 of 14 rendered**, until every room has one.
 
@@ -177,7 +179,7 @@ Every project moves through six stages: **Brief**, **Design**, **Presentation**,
 
 ### Change the Stage
 
-The stage moves on by itself as the work happens. To move it yourself, click a stage on the bar. A small box asks, for example, **Move the Project to Design?** Click **Move to Design** to save it, or **Cancel**. The bar is on the **Overview**. You can also use the Tab and Enter keys.
+The stage moves on by itself as the work happens. To move it yourself, choose **Change** at the right end of the **Project Stage** bar and pick a stage, or click a stage on the bar. Rest your mouse on a stage to see, for example, **Move the project to Design**. A small box asks, for example, **Move the Project to Design?** Click **Move to Design** to save it, or **Cancel**. The bar is on the **Overview**. You can also use the Tab and Enter keys.
 
 **Installation** starts by itself once everything on order has arrived, so you cannot pick it. Rest your mouse on it to see why. Click it for a link to **Deliveries**, where you can see what is still to come.
 
@@ -221,7 +223,7 @@ The stage is a label for you and your team. It does not lock or unlock anything,
   { name: "Where", text: "A link straight to the presentation, render, order or page it is about.", icon: "link" },
 ]} />
 
-The **Overview** shows the latest 5. Choose **Show All** there, or open **Activity**, to see the full history.
+On the **Overview**, choose **Activity** at the right of the menu's second row. A panel opens from the right with the latest changes, grouped by day. Each line has the time, a small picture for the kind of change, the sentence and a small button to where it happened, such as **Selections**. Choose **Show All** at the bottom, or open **Activity** under **Project**, to see the full history.
 
 <Callout type="note" title="Clients Never See Cost or Margin">
 Activity sentences never include prices, cost or margin. Links to ordering and invoices only appear for people who can see trade cost.
