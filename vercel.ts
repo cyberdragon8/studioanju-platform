@@ -33,5 +33,8 @@ export const config: VercelConfig = {
     // 1:30am Brisbane time: profile products and embed their pictures, products on a project first, within the nightly
     // product cap and budget. Only products whose picture copy (the ingest runs above) is done or tried are taken.
     { path: "/api/cron/product-knowledge", schedule: "30 15 * * *" },
+    // 6am Brisbane time on the first of each month (8pm UTC on the last days of the month before; the route acts only
+    // when it is the first in Brisbane): a draft Trend Brief for each studio that has Collect Monthly Trend Briefs on.
+    { path: "/api/cron/trends", schedule: "0 20 28-31 * *" },
   ],
 };
