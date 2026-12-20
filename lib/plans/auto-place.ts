@@ -41,8 +41,15 @@ const uuid = z.uuid();
  */
 export async function placeFurnitureAutomatically(projectId: string, roomId?: string | null, options: { planId?: string } = {}): Promise<AutoPlaceResult> {
   const ctx = await requirePermission("projects.manage");
-  if (!uuid.safeParse(projectId).success || (roomId && !uuid.safeParse(roomId).success) || (options.planId && !uuid.safeParse(options.planId).success)) return { ok: false, formError: "That project, room or plan no longer exists." };
-  const studioId = ctx.studio.id;
+  return placeFurnitureForStudio(ctx.studio.id, projectId, roomId, { ...options, userId: ctx.user.id });
+}
+
+/**
+ * The same placing for code that already knows the studio and has checked access, such as a background job building
+ * the Photo Tour, where there is no signed in person. Everything is still limited to the given studio.
+ */
+export async function placeFurnitureForStudio(studioId: string, projectId: string, roomId?: string | null, options: { planId?: string; userId?: string | null } = {}): Promise<AutoPlaceResult> {
+  if (!uuid.safeParse(studioId).success || !uuid.safeParse(projectId).success || (roomId && !uuid.safeParse(roomId).success) || (options.planId && !uuid.safeParse(options.planId).success)) return { ok: false, formError: "That project, room or plan no longer exists." };
   if (!(await getProject(studioId, projectId))) return { ok: false, formError: "That project no longer exists." };
 
   const plans = (await listPlans(studioId, projectId)).filter((p) => p.status !== "extracting" && p.status !== "failed" && p.geometry.rooms.length && (!options.planId || p.id === options.planId) && (!roomId || p.geometry.rooms.some((r) => r.roomId === roomId)));
@@ -63,6 +70,6 @@ export async function placeFurnitureAutomatically(projectId: string, roomId?: st
     out.push({ planId: plan.id, planName: plan.name, pieces: result.pieces, previous: layout.pieces.map(toPlacementInput), placed: result.placed, rooms: result.rooms });
   }
   if (!out.length) return { ok: false, formError: "No linked room has chosen products to place yet. Choose them on the Selections page." };
-  await audit({ studioId, userId: ctx.user.id, action: "plan.furniture_auto_placed", targetType: "project", targetId: projectId, meta: { roomId: roomId ?? null, plans: out.map((p) => p.planId), placed: out.reduce((n, p) => n + p.placed, 0) } });
+  await audit({ studioId, userId: options.userId ?? null, action: "plan.furniture_auto_placed", targetType: "project", targetId: projectId, meta: { roomId: roomId ?? null, plans: out.map((p) => p.planId), placed: out.reduce((n, p) => n + p.placed, 0) } });
   return { ok: true, placed: out.reduce((n, p) => n + p.placed, 0), plans: out };
 }
