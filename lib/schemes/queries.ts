@@ -1,13 +1,15 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { projects, renders, rooms, roomSchemes, schemePieceOptions, schemePieces, suppliers } from "@/lib/db/schema";
+import { projectPictures, projects, renders, rooms, roomSchemes, schemePieceOptions, schemePieces, suppliers } from "@/lib/db/schema";
 import { againstBudget, type OptionFigures } from "@/lib/selection/figures";
 import { checkPending, loadChecks, type RenderCheckView } from "@/lib/renders/checks";
 import { candidatesByVariant, loadPricingRules, type Pricing, type SchemeCandidate } from "./candidates";
 import { renderIsStale } from "./compare";
 import { loadSupplierAddresses } from "@/lib/suppliers/address";
 import { supplierLocation } from "@/lib/suppliers/location";
+import { matchSpots, type Spot } from "./item-labels";
+import { schemeItems, type SchemeItem } from "./scheme-items";
 import type { MixPiece, SupplierFacts } from "./supplier-mix";
 
 // What the scheme screens show. Every query is scoped to the studio.
@@ -197,7 +199,7 @@ const schemePictures = (s: SchemeView) => s.pieces.flatMap((p) => (p.product?.im
  * page can show who supplies them. Rooms with no schemes are left out. The pieces carry costs, so they stay on the
  * server.
  */
-export async function projectSchemeOverview(studioId: string, projectId: string): Promise<{ summaries: Record<string, RoomSchemeSummary>; pieces: Record<string, MixPiece[]> }> {
+export async function projectSchemeOverview(studioId: string, projectId: string): Promise<{ summaries: Record<string, RoomSchemeSummary>; pieces: Record<string, MixPiece[]>; items: Record<string, SchemeItem[]> }> {
   const rows = await db
     .select()
     .from(roomSchemes)
@@ -224,7 +226,35 @@ export async function projectSchemeOverview(studioId: string, projectId: string)
     for (const v of shown.slice(0, 3)) pieces[v.id] = priced(v);
     if (chosen) pieces[chosen.id] = priced(chosen);
   }
-  return { summaries, pieces };
+  // Each pictured scheme's items, numbered on its room picture where the picture's description places them.
+  const pictured = views.filter((v) => pieces[v.id]);
+  const described = await renderPieces(studioId, pictured.flatMap((v) => (v.render?.status === "ready" ? [v.render.id] : [])));
+  const items: Record<string, SchemeItem[]> = {};
+  for (const v of pictured) {
+    const withProducts = v.pieces.filter((p) => p.product);
+    const found = v.render ? described.get(v.render.id) : undefined;
+    const spots: Record<string, Spot> = found ? matchSpots(withProducts.map((p) => ({ id: p.id, productType: p.product!.productType })), found) : {};
+    items[v.id] = schemeItems(v.pieces, spots);
+  }
+  return { summaries, pieces, items };
+}
+
+/**
+ * The pieces seen in each render, with their place in words, from the project picture descriptions. Empty for a
+ * render not described yet, and for every render until project pictures are set up.
+ */
+async function renderPieces(studioId: string, renderIds: string[]): Promise<Map<string, { type: string; position: string }[]>> {
+  if (!renderIds.length) return new Map();
+  try {
+    const rows = await db
+      .select({ sourceId: projectPictures.sourceId, understanding: projectPictures.understanding })
+      .from(projectPictures)
+      .where(and(eq(projectPictures.studioId, studioId), eq(projectPictures.source, "render"), eq(projectPictures.status, "ready"), inArray(projectPictures.sourceId, renderIds)));
+    return new Map(rows.map((r) => [r.sourceId, (r.understanding?.pieces ?? []).map((p) => ({ type: p.type, position: p.position }))]));
+  } catch (error) {
+    console.error("Reading render descriptions failed", error instanceof Error ? error.message : error);
+    return new Map();
+  }
 }
 
 /** The scheme piece a designer is finding a product for, named on the catalogue page. Null when it is not theirs. */

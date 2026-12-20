@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, isNotNull, isNull, notIlike } from "drizzle-orm";
 import { matchProducts } from "@/lib/catalogue/match";
+import { productPicture } from "@/lib/catalogue/picture-src";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { pricingRules, products, productVariants, suppliers } from "@/lib/db/schema";
@@ -30,6 +31,8 @@ export type SchemeCandidate = {
   heightMm: number | null;
   // Where to show the picture from: our stored copy, otherwise the supplier's address.
   imageSrc: string | null;
+  // The small copy for lists, a signed link when it is made, otherwise the same as imageSrc.
+  thumbSrc: string | null;
   url: string | null;
   available: boolean;
   discontinued: boolean;
@@ -106,7 +109,7 @@ export async function findSchemeCandidates(
     if (!v) return [];
     const figures = optionFigures({ retailCents: v.retailCents, tradeCents: v.tradeCents, brand: r.brand, category: r.category, supplierDiscountBps: r.supplierDiscountBps, rules: input.pricing.rules.filter((x) => x.supplierId === r.supplierId), policy: input.pricing.policy });
     if (figures.sellCents == null) return [];
-    return [{ productId: r.productId, variantId: v.id, name: r.name, variantName: v.name, supplierId: r.supplierId, supplierName: r.supplierName, productType: r.productType!, lookDescription: r.lookDescription, colour: r.colour, materials: r.materials, styleTags: r.styleTags ?? [], widthMm: r.widthMm, depthMm: r.depthMm, heightMm: r.heightMm, imageSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), url: r.url, available: true, discontinued: false, figures }];
+    return [{ productId: r.productId, variantId: v.id, name: r.name, variantName: v.name, supplierId: r.supplierId, supplierName: r.supplierName, productType: r.productType!, lookDescription: r.lookDescription, colour: r.colour, materials: r.materials, styleTags: r.styleTags ?? [], widthMm: r.widthMm, depthMm: r.depthMm, heightMm: r.heightMm, imageSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), thumbSrc: productImageSrc({ id: r.productId, imageUrl: r.imageUrl, imageBlobPathname: r.imageBlobPathname }), url: r.url, available: true, discontinued: false, figures }];
   });
 }
 
@@ -139,6 +142,7 @@ export async function candidatesByVariant(studioId: string, variantIds: string[]
         depthMm: p.depthMm,
         heightMm: p.heightMm,
         imageSrc: productImageSrc(p),
+        thumbSrc: productPicture(p, "tile")?.src ?? productImageSrc(p),
         url: p.url,
         available: v.available,
         discontinued: Boolean(p.discontinuedAt),
