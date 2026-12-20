@@ -150,7 +150,7 @@ describe("tour view", () => {
     expect(view.rooms[0].at).toEqual({ x: 1000, y: 1000 });
     expect(buildTourView(plan, ready, "r5")!.startId).toBe("r1");
     expect(buildTourView(plan, [], null)).toBeNull();
-    expect(view.map.rooms).toHaveLength(5);
+    expect(view.map?.rooms).toHaveLength(5);
   });
 });
 

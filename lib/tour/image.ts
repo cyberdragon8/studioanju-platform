@@ -42,3 +42,8 @@ export async function finishPanorama(generated: Buffer, fraction: number): Promi
   settlePoles(turned, turned.height * 0.025);
   return encode(turned, 86);
 }
+
+// The plain view drawn on the server (lib/tour/base-render.ts), as a JPEG like the one the 3D view captures.
+export function encodeBase(pixels: Pixels): Promise<Buffer> {
+  return encode(pixels, 92);
+}

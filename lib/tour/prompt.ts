@@ -90,3 +90,73 @@ export function buildPanoramaPrompt(input: PanoramaPromptInput): { prompt: strin
   parts.push({ text: pending.join("\n") });
   return { prompt: lines.join("\n"), parts };
 }
+
+// Up to this many site photos of a room are sent. With the products, the picture count stays inside the model's 14.
+export const MAX_SITE_PHOTOS = 4;
+export const MAX_PHOTO_TOUR_REFERENCES = 9;
+
+export type PhotoPanoramaPromptInput = Omit<PanoramaPromptInput, "blocks"> & { photos: number };
+
+// The instruction for a room made from its site photos, when the project has no floor plan to draw the room from.
+// Images 1 to n are the room as it is now. The model keeps its shape, windows, doors and fixed features, takes away
+// the current owner's things and furnishes it with the chosen products, as one 360 degree picture.
+export function buildPhotoPanoramaPrompt(input: PhotoPanoramaPromptInput): { prompt: string; parts: RenderPart[] } {
+  const lines: string[] = [];
+  const parts: RenderPart[] = [];
+  let pending: string[] = [];
+  let images = 0;
+  const say = (...text: string[]) => {
+    lines.push(...text);
+    pending.push(...text);
+  };
+  const show = () => {
+    if (pending.length) parts.push({ text: pending.join("\n") });
+    pending = [];
+    parts.push({ image: images });
+    images += 1;
+  };
+  const room = input.roomName.toLowerCase();
+  const photos = Math.max(1, Math.min(input.photos, MAX_SITE_PHOTOS));
+
+  say(photos === 1 ? `Image 1 is a photo of a real ${room} as it is today.` : `Images 1 to ${photos} are photos of one real ${room} as it is today, taken from different spots.`);
+  for (let i = 0; i < photos; i++) show();
+  say(
+    `Create a photorealistic 360 degree equirectangular panorama of this same ${room}, exactly twice as wide as it is high, as if taken by a 360 camera standing in the middle of the room at eye height.`,
+    "The picture uses equirectangular projection: straight lines appear curved, the left edge and the right edge look in the same direction and must join up seamlessly when wrapped round, the top row looks straight up at the ceiling and the bottom row looks straight down at the floor.",
+    "Keep the room true to the photos: the same shape and size, the same windows, doors, ceiling, built in joinery and fixed features, in the same places relative to each other. Where the photos do not show part of the room, continue it plainly and believably.",
+    "Take away everything the current owner has in the room: their furniture, rugs, art, clutter and personal things. Then furnish it as described below.",
+  );
+  if (input.roomSize) say(`The room measures ${input.roomSize}. Keep every piece in true proportion to it.`);
+  if (input.profile) {
+    say(`Design direction: ${input.profile.summary}`);
+    if (input.profile.palette.length) say(`Colour palette: ${input.profile.palette.map((c) => c.name || c.hex).join(", ")}.`);
+    if (input.profile.avoid.length) say(`Avoid: ${input.profile.avoid.join(", ")}.`);
+  }
+  if (input.items.length) {
+    say(
+      "Arrange the pieces below the way an interior designer would for this room, at true scale, against the walls and around the room rather than all in one spot.",
+      "Furnish the room with exactly these pieces and nothing else. Each is a real product the studio will supply. Show each one exactly as many times as its quantity, never more.",
+      "Reproduce each product faithfully from its photo: the same shape, proportions, legs or base, materials, colours and details. Do not restyle, simplify or substitute any of them.",
+    );
+    for (const item of input.items) {
+      const details = [item.materials, item.colour, item.sizeText].filter(Boolean).join(", ");
+      const line = `- ${item.quantity} x ${item.slot}: ${item.productName}${details ? ` (${details})` : ""}.`;
+      if (item.hasImage && images < photos + MAX_PHOTO_TOUR_REFERENCES) {
+        say(`${line} Image ${images + 1} is this exact product:`);
+        show();
+      } else {
+        say(line);
+      }
+    }
+    say(`Count check before you finish: ${input.items.map((i) => `${countWord(i.quantity)} ${i.slot.toLowerCase()}`).join(", ")}. No pairs or extra copies of any piece.`);
+  } else {
+    say("Leave the room empty of furniture, finished and freshly painted, ready for the new design.");
+  }
+  const finishes = (input.finishes ?? []).map((f) => f.trim()).filter(Boolean).slice(0, 12);
+  if (finishes.length) say(`Finishes: ${finishes.join("; ")}. Apply them to the surfaces they name. Any other surface keeps its look from the photos, cleaned and refreshed.`);
+  say("Do not add any furniture, lighting, rugs, cushions, throws, bedding, curtains, art, mirrors, plants, flowers, vases, books, bowls or other objects that are not in the list. A sparse room is correct.");
+  if (input.notes?.trim()) say(`Designer's notes: ${input.notes.trim()}`);
+  say("Style of image: editorial interiors photography, natural daylight, realistic materials, light and shadows, true to life proportions. No people, no text, no logos, no watermarks.");
+  parts.push({ text: pending.join("\n") });
+  return { prompt: lines.join("\n"), parts };
+}

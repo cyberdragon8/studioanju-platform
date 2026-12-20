@@ -9,8 +9,24 @@ import { studios } from "./studio";
 // for the room, that a client clicks through from room to room. Hotspots in each doorway are worked out from the
 // plan whenever the tour is shown, so they are not stored.
 //
-// The tables are created by migration 0034_photo_tour. Until it has run, the
-// feature stays switched off (lib/tour/ready.ts).
+// The tables are created by migration 0034_photo_tour, and the columns for building a tour from site photos and
+// following a build by 0047_photo_tour_build. Until both have run, the feature stays switched off (lib/tour/ready.ts).
+
+// Where one Create the Photo Tour run is up to, shown as a timeline. Each room's own progress is on its row.
+export type TourBuildStepKey = "read_plan" | "place_furniture" | "make_rooms";
+export type TourBuildStepState = "waiting" | "running" | "done" | "skipped" | "failed";
+export type TourBuild = {
+  startedAt: string;
+  finishedAt: string | null;
+  mode: "plan" | "photos";
+  steps: { key: TourBuildStepKey; state: TourBuildStepState; note: string | null }[];
+};
+
+// What a room's picture is made from. plan: the plain view of the floor plan in 3D. photos: the room's site photos.
+export const TOUR_ROOM_SOURCES = ["plan", "photos"] as const;
+export type TourRoomSource = (typeof TOUR_ROOM_SOURCES)[number];
+// Where a room is up to while it is being made: waiting its turn, having its plain view prepared, or being made.
+export type TourRoomStage = "queued" | "preparing" | "making";
 
 // generating: being made. ready: the picture is stored. failed: could not be made, the error says why.
 // A room with no row, or a row that was never started, is shown as Not Started.
@@ -26,12 +42,13 @@ export const photoTours = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
-    // The floor plan the tour is built from. A project has one tour.
-    planId: uuid("plan_id")
-      .notNull()
-      .references(() => floorPlans.id, { onDelete: "cascade" }),
+    // The floor plan the tour is built from. A project has one tour. Empty for a tour made from site photos alone,
+    // whose rooms are keyed "room:<project room id>" in place of a plan space.
+    planId: uuid("plan_id").references(() => floorPlans.id, { onDelete: "cascade" }),
     // The plan space (its id inside the plan geometry) the tour opens in.
     startPlanRoomId: text("start_plan_room_id"),
+    // The latest Create the Photo Tour run, for its timeline.
+    build: jsonb("build").$type<TourBuild>(),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -65,6 +82,8 @@ export const photoTourRooms = pgTable(
     resultPathname: text("result_pathname"),
     resultContentType: text("result_content_type"),
     status: panoramaStatus("status"),
+    source: text("source").$type<TourRoomSource>().notNull().default("plan"),
+    stage: text("stage").$type<TourRoomStage>(),
     // Goes up by one each time a new picture is made, so a viewer never shows a stale cached copy.
     version: integer("version").notNull().default(0),
     notes: text("notes"),

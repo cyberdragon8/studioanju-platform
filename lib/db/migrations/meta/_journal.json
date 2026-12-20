@@ -330,6 +330,13 @@
       "when": 1797778220625,
       "tag": "0046_render_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797779009004,
+      "tag": "0047_photo_tour_build",
+      "breakpoints": true
     }
   ]
 }

@@ -4,43 +4,49 @@ A photo tour is a photo quality 360 degree picture of each room of a project, ma
 
 ## What It Does
 
-- Captures a plain 360 degree view of each room from the 3D model, from a standing point (the middle of the room by default, or a point the designer drags on the plan).
+- **Build Your Tour.** Five live checks (Floor Plan: uploaded, read, rooms matched; Room Sizes; Products Chosen; Furniture Placed; Style), each with the one click that fixes it: Upload Floor Plan, Import the Listing, Read the Plan, Review Rooms, Add Room Sizes, Open Selections, Place Furniture Automatically, Review in 3D, Choose a Scheme.
+- **Create the Photo Tour.** One button starts `buildTourWorkflow`, which works through what is missing in order: reads the plan if it has not been read, places the chosen furniture if any is unplaced (once automatic placing from Floor Plans is on main), then makes every room still missing. The steps are saved on `photo_tours.build`, and each room's stage (`queued`, `preparing`, `making`) on its row, so the page shows a timeline per room.
+- **Start From Site Photos.** With no plan, each room with interior site photos is made from up to four of them plus its chosen products, so the page is useful on day one.
+- Draws each room's plain 360 degree view on the server from the plan and its placed furniture (`lib/tour/base-render.ts`), so a tour is made with no browser open. Earlier the view was captured from the 3D model in the browser.
 - Turns each view into a photoreal 360 degree picture with an image model, keeping every wall, doorway, window and the camera exactly, and furnishing it with the room's real chosen products, finishes and style profile.
-- Makes every room as one durable background job, one room per step, with retries, and records the prompt, model, product references and cost of each picture.
-- Works out the doorway markers from the plan's doors (and open stretches between rooms) and the standing points. Nothing about the markers is stored.
-- Marks a room Out of Date when its selections, finishes or style change, with one click to update it.
-- Shows the tour to clients in a presentation section and on the client portal's home page, read only, with no prices, suppliers or trade data.
+- Records the prompt, model, product references and cost of each picture. About US$0.25 a room.
+- Works out the doorway markers from the plan's doors and the standing points, and a label for each placed product from where it stands. Nothing about either is stored.
+- Marks a room Out of Date when its selections, finishes or style change, with one click to remake it.
+- Shows the tour to clients in a presentation section and on the client portal's home page, read only, with each chosen product's name and client price. No suppliers, costs or trade data.
+- Before a project has a tour, a sample room (drawn by `scripts/tour-sample.ts` into `public/tour`) shows what the client will see.
 
 ## User Flow
 
 ```mermaid
 flowchart TD
-  A[Photo Tour on a project] --> B{Tables present}
+  A[Photo Tour on a project] --> B{Tables and build columns present}
   B -- No --> C[Not switched on yet]
-  B -- Yes --> D{A plan with walls and rooms}
-  D -- No --> E[Draw the floor plan first]
-  D -- Yes --> F[Rooms listed with status]
-  F --> G[Create Tour for All Rooms]
-  F --> H[Choose Standing Point]
-  F --> I[Make Again With Notes]
-  F --> J[Update Room when Out of Date]
-  G --> K[Browser captures each room's view and uploads it]
-  I --> K
-  J --> K
+  B -- Yes --> D[Build Your Tour checks]
+  D --> E{Any room made}
+  E -- No --> F[Sample room and benefit tiles]
+  E -- Yes --> G[Your Tour: viewer, plan with room names, room cards]
+  D --> H[Create the Photo Tour]
+  D --> I[Start From Site Photos]
+  H --> J[buildTourWorkflow: read plan, place furniture, make rooms]
+  I --> J
+  G --> K[Remake or Refine With Notes]
   K --> L[photoTourWorkflow, one room per step]
-  L --> M[Room Ready]
-  M --> N[Preview Full Screen]
-  M --> O[Add Photo Tour section to a presentation]
-  O --> P[Client walks through it in the presentation and on the portal]
+  J --> M[Room Ready]
+  L --> M
+  G --> N[Preview as Client]
+  G --> O[Share Link or Add to Presentation]
+  G --> P[Download zip]
+  O --> Q[Client walks through it in the presentation and on the portal]
 ```
 
 ## Screens and Routes
 
 | Route | Screen | Who |
 |---|---|---|
-| `/projects/[projectId]/tour` | Photo Tour: preview, rooms with status, create, standing points, start room | Studio Admin, Designer |
-| `/projects/[projectId]/tour/preview` | The tour full height, as the client sees it | Studio Admin, Designer |
-| `/api/tour/[tourRoomId]/image` | Serves a room's picture. With `?which=base` the plain captured view | Signed in studio team with `projects.manage` |
+| `/projects/[projectId]/tour` | Photo Tour: Build Your Tour, sample room, Your Tour, room cards | Studio Admin, Designer |
+| `/projects/[projectId]/tour/preview` | Preview as Client: the tour filling the screen | Studio Admin, Designer |
+| `/api/tour/[tourRoomId]/image` | Serves a room's picture. With `?which=base` the plain view it was made from | Signed in studio team with `projects.manage` |
+| `/api/tour/download/[projectId]` | Every made room's picture in one zip | Signed in studio team with `projects.manage` |
 | `/api/present/[presentationId]/image?panorama=` | Serves a room's picture to someone allowed to see a presentation with a tour section | Presentation viewers |
 | `/present/view/[presentationId]` | The presentation, with the tour as one screen | Clients and studio |
 | `/portal` | "Walk Through Your Home" on the client's home page | Clients |
@@ -56,25 +62,32 @@ flowchart TD
 | `lib/tour/image.ts` | `prepareBase` and `finishPanorama` (sharp) |
 | `lib/ai/panorama.ts` | `generatePanoramaImage`, the call to the `panorama` model, returning the picture and the gateway's cost |
 | `lib/tour/generate.ts` | `generatePanorama`, one room end to end |
-| `lib/tour/queries.ts` | Tour and room queries, `roomInputs`, `loadTourWorkspace`, `loadTourView` |
+| `lib/tour/queries.ts` | Tour and room queries, `roomInputs`, `loadTourView` (with product labels and prices when asked) |
 | `lib/tour/ready.ts` | `photoTourReady`, the switch that hides the feature until the tables exist |
-| `workflows/jobs.ts` | `photoTourWorkflow` and its steps |
-| `app/(app)/projects/tour-actions.ts` | `startPanoramas`, `setStandingPoint`, `setStartRoom`, `choosePlan` |
-| `components/tour/tour-scene.tsx` | The shared `PlanScene`, set up for capturing from inside |
-| `components/tour/panorama-capture.tsx` | Cube camera to equirectangular capture |
-| `components/tour/capture-stage.tsx` | The hidden 3D canvas on the Photo Tour page |
-| `components/tour/tour-viewer.tsx` | The 360 degree viewer (plain three.js sphere and shader, no new dependency) |
+| `lib/tour/readiness.ts` | Pure: Build Your Tour checks, `chooseMode`, `buildSteps` and `runTourBuild` (the job's step order) |
+| `lib/tour/base-render.ts` | Pure: the plain 360 degree view drawn from the plan, walls, openings and furniture blocks |
+| `lib/tour/build.ts` | The work behind each Create the Photo Tour step |
+| `lib/tour/page-data.ts` | `loadTourPage`: readiness inputs, room cards, map and presentations |
+| `lib/tour/sample.ts` | The sample room and its labels |
+| `lib/tour/zip.ts` | Pure: the stored zip for Download |
+| `lib/tour/auto-place.ts` | The seam to Floor Plans' automatic placing |
+| `workflows/jobs.ts` | `buildTourWorkflow`, `photoTourWorkflow` and their steps |
+| `app/(app)/projects/tour-actions.ts` | `createPhotoTour`, `remakeRooms`, `readPlanAgain`, `addTourToPresentation`, `setStandingPoint`, `setStartRoom`, `choosePlan` |
+| `components/tour/build-panel.tsx` | Build Your Tour and the timeline |
+| `components/tour/tour-hero.tsx` | The sample room and benefit tiles |
+| `components/tour/tour-overview.tsx` | Your Tour: top actions, plan with room names, room cards, standing point picker |
+| `components/tour/tour-viewer.tsx` | The 360 degree viewer (plain three.js sphere and shader): drag with glide, held arrow keys, Move to Look, product labels, In This Room, Next and Previous Room |
 | `components/tour/tour-mini-plan.tsx` | The small floor plan with the view wedge |
-| `components/tour/tour-studio.tsx` | The studio's room list and standing point picker |
 
 ## Data Touched
 
 | Table | How It Is Used |
 |---|---|
-| `photo_tours` | One per project: the plan it is built from and the room it opens in |
-| `photo_tour_rooms` | One per plan space: standing point, the point the current picture was taken from (`shot_x`, `shot_y`), captured view and result paths, status, version, notes, prompt, model, references, `cost_usd`, `inputs_key`, error and times |
+| `photo_tours` | One per project: the plan it is built from (empty for a tour from site photos), the room it opens in, and `build`, the latest Create the Photo Tour run |
+| `photo_tour_rooms` | One per plan space, or per project room (`room:<id>`) for a tour from site photos: `source` (plan or photos), `stage` while being made, standing point, the point the current picture was taken from (`shot_x`, `shot_y`), captured view and result paths, status, version, notes, prompt, model, references, `cost_usd`, `inputs_key`, error and times |
 | `presentation_sections` | A section of kind `tour` shows the project's tour |
-| `floor_plans`, `plan_placements` | Read for walls, openings, rooms and placed furniture |
+| `floor_plans`, `plan_placements` | Read for walls, openings, rooms and placed furniture. Create the Photo Tour can start reading an uploaded plan |
+| `project_photos` | Interior site photos sorted into rooms, for Start From Site Photos |
 | `room_slots`, `slot_options`, `products`, `style_profiles`, `project_finishes` | Read for what each room shows |
 | `audit_log` | Tour created, plan changed, rooms started |
 
@@ -82,11 +95,13 @@ The tables are added by migration `0034_photo_tour`, which also adds `tour` to `
 
 ## How It Works
 
-### Capture
+### The Plain View
 
-The Photo Tour page loads a small hidden 3D canvas of the plan (`capture-stage.tsx`). For each room, `PanoramaCapture` places a cube camera at the standing point at 1.6 metres, renders the six faces, and unwraps them in one shader pass into a 2048 by 1024 equirectangular JPEG. The middle of the picture looks up the page and turning right is clockwise on the plan, the same formula the viewer uses (`directionFromYawPitch` and `uvFromDirection`). The browser uploads it to the project's folder, then `startPanoramas` checks the path and the file and starts the job.
+For each plan room, `renderBasePanorama` draws a 2048 by 1024 equirectangular view from the standing point at 1.6 metres. Walls are vertical, so each column is worked out once: every wall and furniture block its direction meets, nearest first. Each row then asks which of those it reaches at its tilt, or whether it meets the floor or ceiling first. Doorways let the view through to the next room; windows in outside walls show daylight. Furniture placed on the plan is drawn as plain blocks at its catalogue size. The middle of the picture looks up the page and turning right is clockwise on the plan, the same formula the viewer uses. The view is stored as the room's `base_pathname`.
 
-The scene is the shared plan scene: `components/tour/tour-scene.tsx` builds `buildSceneModel(plan, placedPieces, sceneFinishes)` and draws `<PlanScene showCeiling timeOfDay="midday" />`, the same model, finishes, furniture shapes and daylight as the studio's 3D view, seen from inside with ceilings. Only furniture placed on the plan is drawn. The capture applies the same filmic tone curve and exposure the 3D view uses on screen, and the cube camera reaches 1 kilometre so the sky dome shows through windows.
+### From Site Photos
+
+A room made from site photos sends up to four interior photos of the room, then up to nine product pictures, with `buildPhotoPanoramaPrompt`: keep the room's shape, windows, doors and fixed features, take away the owner's things, and furnish it with exactly the chosen products. The model is asked for its widest shape (21:9) and the picture is fitted to exactly 2:1. These rooms do not line up with the plan, so they get no doorway arrows or placed labels, only the In This Room list.
 
 ### Making the Picture
 
@@ -142,7 +157,7 @@ Markers use the point each picture was actually taken from (`shot_x`, `shot_y`),
 
 ### Viewer
 
-`tour-viewer.tsx` draws the picture on the inside of a sphere with a shader that uses the capture's direction formula, so the two cannot disagree. Two pictures are blended while moving between rooms, with the view briefly narrowing, after turning to face the doorway. Drag to look, pinch or scroll to zoom, arrow keys when focused, **Move to Look** on devices with motion sensors (asking permission on iOS), **Full Screen** (or filling the window where full screen is not offered), a room list and the mini plan. Neighbouring rooms' pictures are fetched in the background.
+`tour-viewer.tsx` draws the picture on the inside of a sphere with a shader that uses the plain view's direction formula, so the two cannot disagree. Two pictures are blended while moving between rooms, with the view briefly narrowing, after turning to face the doorway. Drag to look (a released drag glides to a stop), pinch or scroll to zoom, held arrow keys turn smoothly, N and P change room, F goes full screen, Next and Previous Room buttons, a labelled pill for each placed product with its client price, **In This Room** with every product and the room total, **Move to Look** on devices with motion sensors (asking permission on iOS), **Full Screen** (or filling the window where full screen is not offered), a room list and the mini plan. Neighbouring rooms' pictures are fetched in the background.
 
 ### Room State
 
@@ -161,12 +176,13 @@ The studio screens, actions and studio image route require `projects.manage`. Al
 ## Edge Cases and Limits
 
 - **Rooms not linked to a project room**, or with nothing chosen, are made finished but empty.
-- **A room with no door** has no markers. Clients can still reach it from the room list or the mini plan.
+- **A room with no door** has no markers. Clients can still reach it from the room list, Next Room or the mini plan.
+- **Automatic furniture placing** belongs to Floor Plans. Until `lib/plans/auto-place.ts` is on main, Furniture Placed links to Floor Plans and the job leaves unplaced pieces to be set out the way a designer would.
 - **Choosing another plan** removes the tour's rooms and pictures and starts again from that plan.
 - **Only one tour per project.**
 - **The model may still deviate.** Check each room before sharing.
-- **What is sent to AI.** The captured view, product photos, names, materials, colours and sizes, the room name and size, the style profile, finishes and notes. No prices, trade costs, client names or addresses.
-- **Mock mode.** With `AI_MOCK=1` outside production, the captured view is returned as the picture.
+- **What is sent to AI.** The plain view or the room's site photos, product photos, names, materials, colours and sizes, the room name and size, the style profile, finishes and notes. No prices, trade costs, client names or addresses.
+- **Mock mode.** With `AI_MOCK=1` outside production, the plain view (or the first site photo) is returned as the picture.
 
 ## Related
 

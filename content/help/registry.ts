@@ -489,10 +489,10 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "photo-tour",
     title: "Photo Tour",
-    summary: "A 360 degree picture of each room, made from the floor plan and the chosen products, for clients to walk through.",
+    summary: "A 360 degree picture of each room, made from the floor plan or site photos and the chosen products, for clients to walk through.",
     category: "Plans and 3D",
     audience: "studio",
-    keywords: ["tour", "360", "panorama", "walk through", "virtual tour", "hotspot", "doorway", "standing point", "ipad", "full screen", "out of date"],
+    keywords: ["tour", "360", "panorama", "walk through", "virtual tour", "hotspot", "doorway", "standing point", "ipad", "full screen", "out of date", "build your tour", "create the photo tour", "site photos", "preview as client", "download", "share link", "price"],
   },
   {
     slug: "renders",
