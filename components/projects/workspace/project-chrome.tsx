@@ -53,7 +53,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { owningPage, pageSections, showsSetMenus } from "@/lib/projects/navigation";
 import { cn } from "@/lib/utils";
@@ -268,9 +268,8 @@ const plainLook: SetLook = { tile: "bg-slate/12 text-slate", line: "bg-slate" };
 const lookFor = (name?: string) => (name && setLooks[name]) || plainLook;
 
 /**
- * One page as a compact 36px row: its icon in a 24px tile in its set's soft colour, its name, and right after it what
- * is waiting on it in small clay words. What the page is for is in the tooltip. The same row is used in a set's
- * dropdown and in the area's panel, so both read alike.
+ * One page in the area's panel as a compact 36px row: its icon in a 24px tile in its set's soft colour, its name, and
+ * right after it what is waiting on it in small clay words. What the page is for is in the tooltip.
  */
 const pageRowClass = "grid h-9 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2";
 
@@ -304,21 +303,22 @@ function SetHeading({ name, count }: { name: string; count: number }) {
 type RowProps = { isActive: (t: ProjectTab) => boolean; current: (t: ProjectTab) => "page" | "true" | undefined; needsFor: (t: ProjectTab) => NeedsWords };
 
 /**
- * One small set of pages, such as The Look, as a one line button as wide as its words, that opens a dropdown of its
- * pages on hover (after a short wait), click or keyboard. It shows the set's name and how many pages it has, or, when
- * the current page is in the set, that page's name ("The Space · Brief") on a filled button. What needs attention in
- * another set shows after its name, such as "54 of 66 items chosen". The full list of pages is in the tooltip.
+ * One small set of pages, such as The Look, as a one line button as wide as its words. Resting the mouse on it (after
+ * 120ms), a click, Enter or the Down arrow opens a small plain dropdown of its pages; it waits 200ms before closing so
+ * the mouse can move into it. It shows the set's name and how many pages it has, or, when the current page is in the
+ * set, that page's name ("The Space · Brief") on a filled button. What needs attention in another set shows after its
+ * name, such as "54 of 66 items chosen". The full list of pages is in the tooltip.
  */
-function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps & { name: string; pages: ProjectTab[]; needs: NeedsWords }) {
+function SetMenu({ name, pages, needs, open, onOpenChange, isActive, current, needsFor }: RowProps & { name: string; pages: ProjectTab[]; needs: NeedsWords; open: boolean; onOpenChange: (open: boolean) => void }) {
   const here = pages.find(isActive);
   const icon = (here ?? pages[0])?.icon ?? "design";
   const list = pages.map((p) => p.label).join(", ");
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
       <DropdownMenuTrigger
         openOnHover
-        delay={150}
-        closeDelay={150}
+        delay={120}
+        closeDelay={200}
         data-set-opener
         data-current-set={here ? "" : undefined}
         title={`${name}: ${list}`}
@@ -340,22 +340,30 @@ function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps &
         )}
         <ChevronDown aria-hidden className="size-3.5 shrink-0 opacity-70" strokeWidth={2} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={6} className="w-auto min-w-56 max-w-[min(20rem,calc(100vw-1.5rem))] p-1.5">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2 pb-1 pt-1">
-            <SetHeading name={name} count={pages.length} />
-          </DropdownMenuLabel>
-          {pages.map((tab) => (
+      {/* A small plain list, unlike the area's big panel: no picture tiles, no coloured lines and no heading. */}
+      <DropdownMenuContent
+        align="start"
+        sideOffset={4}
+        aria-label={`${name} pages`}
+        className="w-auto min-w-(--anchor-width) max-w-[min(280px,calc(100vw-1.5rem))] rounded-lg bg-popover p-1 shadow-md ring-1 ring-foreground/10"
+      >
+        {pages.map((tab) => {
+          const on = isActive(tab);
+          const words = needsFor(tab);
+          return (
             <Menu.LinkItem
               key={tab.key}
               closeOnClick
               render={<Link href={tab.href} scroll={false} aria-current={current(tab)} />}
-              className={cn(pageRowClass, "outline-none transition-colors hover:bg-muted focus:bg-muted", isActive(tab) && "bg-muted/70")}
+              title={`${tab.label}. ${words.text ?? tab.clearText ?? tab.description}${tab.countHint ? ` ${tab.countHint}` : ""}`}
+              className="grid h-[34px] grid-cols-[minmax(0,1fr)_auto_0.875rem] items-center gap-3 rounded-md px-2.5 text-[14px] text-foreground outline-none transition-colors hover:bg-muted focus:bg-muted"
             >
-              <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
+              <span className={cn("min-w-0 truncate", on && "font-medium")}>{tab.label}</span>
+              <Needs short={words.short} text={words.text} className="max-w-32 truncate text-right text-clay" />
+              {on ? <Check aria-hidden className="size-3.5 text-foreground/70" strokeWidth={2} /> : <span aria-hidden />}
             </Menu.LinkItem>
-          ))}
-        </DropdownMenuGroup>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -473,13 +481,25 @@ function AllPages({ group, onLanding, ...row }: RowProps & { group: ProjectGroup
 function PageRow({ group, onLanding, setNeeds, ...row }: RowProps & { group: ProjectGroup; onLanding: boolean; setNeeds: (pages: ProjectTab[]) => NeedsWords }) {
   const sets = pageSections(group.pages);
   const asMenus = showsSetMenus(group.pages);
+  // Only one set's dropdown is open at a time.
+  const [openSet, setOpenSet] = useState<string | null>(null);
   return (
     <div data-page-row data-guide="project.page-menu" className={cn(rowHeight, "flex-wrap gap-2")}>
       <ul aria-label={`${group.label} pages`} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         {asMenus
           ? sets.map((set) => (
               <li key={set.name ?? "pages"} className="flex min-w-0 max-w-full">
-                <SetMenu name={set.name ?? group.label} pages={set.pages} needs={setNeeds(set.pages)} {...row} />
+                <SetMenu
+                  name={set.name ?? group.label}
+                  pages={set.pages}
+                  needs={setNeeds(set.pages)}
+                  open={openSet === (set.name ?? group.label)}
+                  onOpenChange={(open) => {
+                    const name = set.name ?? group.label;
+                    setOpenSet((was) => (open ? name : was === name ? null : was));
+                  }}
+                  {...row}
+                />
               </li>
             ))
           : group.pages.map((tab) => {
