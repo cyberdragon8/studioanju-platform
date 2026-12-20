@@ -8,8 +8,8 @@ const TOKEN_PATTERN = /^sac_[A-Za-z0-9_-]{43}$/;
 
 // What a clipper token may do. There is one scope today, and it covers only these actions.
 export type ClipperScope = "clip";
-export type ClipperAction = "session.read" | "projects.read" | "product.clip";
-const scopeActions: Record<ClipperScope, readonly ClipperAction[]> = { clip: ["session.read", "projects.read", "product.clip"] };
+export type ClipperAction = "session.read" | "projects.read" | "product.clip" | "listing.clip";
+const scopeActions: Record<ClipperScope, readonly ClipperAction[]> = { clip: ["session.read", "projects.read", "product.clip", "listing.clip"] };
 
 export function generateToken(): { token: string; hash: string; prefix: string } {
   // 32 random bytes. Long enough that a plain fast hash is safe: there is nothing to guess.

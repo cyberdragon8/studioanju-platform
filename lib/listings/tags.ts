@@ -115,3 +115,14 @@ export function domainListingId(url: string): string | null {
     return null;
   }
 }
+
+/**
+ * What to do with a pasted listing link. realestate.com.au and, without an API key, domain.com.au are never
+ * fetched: the designer is pointed to the Web Clipper or an upload instead.
+ */
+export function listingLinkAdvice(url: string, domainEnabled: boolean): "fetch" | "clipper_realestate" | "clipper_domain" | "not_a_listing" {
+  const site = listingSite(url.trim());
+  if (site === "realestate") return "clipper_realestate";
+  if (site === "domain") return domainEnabled && domainListingId(url.trim()) ? "fetch" : domainEnabled ? "not_a_listing" : "clipper_domain";
+  return "not_a_listing";
+}

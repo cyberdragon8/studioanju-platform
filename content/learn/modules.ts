@@ -102,7 +102,7 @@ export const modules: LessonModule[] = [
       { slug: "brief", title: "The Brief", route: "/projects/[projectId]", target: "project.brief", caption: "The brief holds what the client wants, in their own words.", help: "projects", capture: still("Hero project overview, brief in view") },
       { slug: "documents", title: "Read a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Upload a client document and AI drafts the brief for you.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents") },
       { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, from a file or a property listing, then place furniture.", help: "floor-plans", capture: still("Hero project plans"), version: 2, changed: "2026-12-20" },
-      { slug: "site-photos", title: "Site Photos", route: "/projects/[projectId]/photos", target: "photos.import", markers: ["photos.grid"], caption: "Bring in the home's listing photos. Each one is sorted into its room.", line: "Floor plans go to Plans on their own.", help: "site-photos", capture: still("Hero project site photos"), changed: "2026-12-20" },
+      { slug: "site-photos", title: "Site Photos", route: "/projects/[projectId]/photos", target: "photos.import", markers: ["photos.grid"], caption: "Bring in the home's listing photos. Each one is sorted into its room.", line: "Clip it, paste a link, or upload the files.", help: "site-photos", capture: still("Hero project site photos"), version: 2, changed: "2026-12-20" },
     ],
   }),
   mod({

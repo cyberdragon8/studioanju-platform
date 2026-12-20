@@ -18,6 +18,7 @@ const FOLDER = "studio-anju-web-clipper";
 // Kept out of the download: notes for developers and the file that tells Node these are modules.
 const LEFT_OUT = new Set(["README.md", "package.json", ".DS_Store"]);
 const LOGOS = ["studio-anju-logo.svg", "studio-anju-logo-white.svg"];
+export const LISTING_PICTURE_SERVERS = ["https://*.reastatic.net/*", "https://*.domainstatic.com.au/*", "https://*.domain.com.au/*"];
 
 function listFiles(dir) {
   return readdirSync(dir)
@@ -92,6 +93,9 @@ export function checkManifest(files) {
   const wanted = [manifest.action?.default_popup, manifest.background?.service_worker, ...Object.values(manifest.icons ?? {}), ...Object.values(manifest.action?.default_icon ?? {})];
   for (const name of wanted) if (!name || !names.has(name)) problems.push(`manifest names a file that is missing: ${name}`);
   if ((manifest.host_permissions ?? []).length) problems.push("the extension must not ask for host permissions");
+  // Asked for only when the designer sends a listing: the picture servers of realestate.com.au and domain.com.au.
+  const allowed = new Set(LISTING_PICTURE_SERVERS);
+  for (const origin of manifest.optional_host_permissions ?? []) if (!allowed.has(origin)) problems.push(`optional host permission not allowed: ${origin}`);
   return problems;
 }
 

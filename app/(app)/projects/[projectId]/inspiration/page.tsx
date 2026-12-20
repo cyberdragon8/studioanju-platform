@@ -12,6 +12,7 @@ import { emptyLine, imageGrid, imageTile, quiet, secondAction } from "@/componen
 import { Panel, Pill } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { getStyleProfile, listBoards, listInspiration } from "@/lib/inspiration/queries";
+import { domainApiEnabled } from "@/lib/listings/domain-api";
 import { listingsReady } from "@/lib/listings/ready";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
@@ -94,7 +95,7 @@ export default async function InspirationPage({ params, searchParams }: { params
       ) : null}
 
       <Panel className="rise" title="Add Inspiration" data-guide="inspiration.add">
-        <AddInspiration key={room?.id ?? "project"} projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} roomId={room?.id ?? ""} listings={await listingsReady()} />
+        <AddInspiration key={room?.id ?? "project"} projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} roomId={room?.id ?? ""} listings={await listingsReady()} domain={domainApiEnabled()} />
       </Panel>
 
       <section className="mt-8" data-guide="inspiration.grid">

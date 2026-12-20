@@ -7,14 +7,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { getUploadPrefix } from "@/app/(app)/projects/actions";
-import { discardListing, importListing, stageListingUpload, suggestListingItem } from "@/app/(app)/projects/listing-actions";
+import { discardListing, importListing, stageDomainListing, stageListingUpload, suggestListingItem } from "@/app/(app)/projects/listing-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { quiet, secondAction, textAction } from "@/components/projects/workspace/ui";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { ListingItemTag, StagedListingItem } from "@/lib/db/schema/listings";
-import { importSummaryText, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES, tagNames } from "@/lib/listings/tags";
+import { importSummaryText, listingLinkAdvice, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES, tagNames } from "@/lib/listings/tags";
 import { cn } from "@/lib/utils";
 
 export type StagedListing = { id: string; address: string | null; facts: string; items: StagedListingItem[] };
@@ -38,6 +39,62 @@ export function checkListingFile(file: { type: string; size: number }): string |
 }
 
 const choiceFor = (item: StagedListingItem): Choice => ({ chosen: true, tag: item.tag, roomId: item.roomId, inspiration: false });
+
+/**
+ * A pasted listing link. A domain.com.au link is fetched through Domain's official API when the studio has a key.
+ * Anything else is never fetched: one line points to the Web Clipper or an upload instead.
+ */
+function LinkStart({ projectId, domain, onStaged }: { projectId: string; domain: boolean; onStaged: (listing: StagedListing) => void }) {
+  const id = useId();
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [advice, setAdvice] = useState<"clipper_realestate" | "clipper_domain" | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setAdvice(null);
+    if (!url.trim()) return setError("Paste the listing link");
+    const next = listingLinkAdvice(url, domain);
+    if (next === "not_a_listing") return setError("Paste the link of one listing on realestate.com.au or domain.com.au");
+    if (next !== "fetch") return setAdvice(next);
+    setBusy(true);
+    const result = await stageDomainListing(projectId, { url }).catch(() => null);
+    setBusy(false);
+    if (!result) return setError(failure);
+    if (!result.ok) return setError("fieldErrors" in result ? (result.fieldErrors.url?.[0] ?? "Check the link and try again") : result.formError);
+    if (result.skipped) toast.warning(result.skipped === 1 ? "1 file could not be downloaded" : `${result.skipped} files could not be downloaded`);
+    onStaged(result.listing);
+  }
+
+  const message = error ?? (advice === "clipper_realestate" ? "realestate.com.au does not let other sites read its listings. Clip it with the Web Clipper while you view it, or upload the photos below." : advice === "clipper_domain" ? "Clip this listing with the Web Clipper while you view it, or upload the photos below." : "A realestate.com.au or domain.com.au listing");
+  return (
+    // The button sits right beside the field, the same height, with the hint under the field.
+    <form onSubmit={submit} noValidate aria-label="Find a listing by its link" className="grid gap-x-2 sm:grid-cols-[minmax(0,34rem)_auto] sm:items-start sm:justify-start">
+      <div className="grid min-w-0 content-start gap-0">
+        <div className="flex min-h-6 items-center">
+          <Label htmlFor={id}>Listing Link</Label>
+        </div>
+        <Input id={id} type="url" inputMode="url" placeholder="https://" autoComplete="off" maxLength={1000} value={url} onChange={(e) => setUrl(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={`${id}-msg`} className="h-10 bg-card text-[15px] md:text-[15px] pointer-coarse:h-11" />
+        <p id={`${id}-msg`} role={error || advice ? "alert" : undefined} className={cn("pt-1 text-[13px] leading-4", error ? "font-medium text-destructive" : "text-muted-foreground")}>
+          {message}
+          {advice ? (
+            <>
+              {" "}
+              <Link href="/settings/clipper" className="font-medium text-foreground underline underline-offset-4">
+                Get the Web Clipper
+              </Link>
+            </>
+          ) : null}
+        </p>
+      </div>
+      <Button type="submit" disabled={busy} className="mt-2 h-10 justify-self-start sm:mt-6 pointer-coarse:h-11">
+        {busy ? "Fetching" : "Find Listing"}
+      </Button>
+    </form>
+  );
+}
 
 /** The upload drop zone that starts a listing import. */
 function UploadStart({ projectId, onStaged }: { projectId: string; onStaged: (listing: StagedListing) => void }) {
@@ -282,7 +339,7 @@ export function ListingPicker({ projectId, rooms, listing, onDone, onDiscarded }
 }
 
 /** The whole import: start (upload), the picker, then the summary. */
-export function ListingImport({ projectId, rooms, staged, start }: { projectId: string; rooms: Room[]; staged?: StagedListing | null; start?: React.ReactNode }) {
+export function ListingImport({ projectId, rooms, staged, start, domain = false }: { projectId: string; rooms: Room[]; staged?: StagedListing | null; start?: React.ReactNode; domain?: boolean }) {
   const router = useRouter();
   const [listing, setListing] = useState<StagedListing | null>(staged ?? null);
   const [summary, setSummary] = useState<{ photos: number; floorPlans: number; inspiration: number } | null>(null);
@@ -335,6 +392,7 @@ export function ListingImport({ projectId, rooms, staged, start }: { projectId: 
   return (
     <div className="grid gap-4">
       {start}
+      <LinkStart projectId={projectId} domain={domain} onStaged={setListing} />
       <UploadStart projectId={projectId} onStaged={setListing} />
       <ListingPhotoNote />
     </div>

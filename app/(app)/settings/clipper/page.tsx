@@ -29,7 +29,7 @@ export default async function ClipperSettingsPage() {
 
   return (
     <SettingsPage>
-      <SettingsHeader title="Web Clipper" intro="Save a product from any website into your catalogue or onto a project item." route="/settings/clipper" />
+      <SettingsHeader title="Web Clipper" intro="Save a product from any website into your catalogue or onto a project item, or a property listing into a project." route="/settings/clipper" />
 
       <SettingsGrid
         aside={
@@ -38,7 +38,7 @@ export default async function ClipperSettingsPage() {
               title="Your Tokens"
               line={`The Web Clipper signs in as you, ${ctx.user.name}.`}
               status={tokens.length ? { tone: "good", text: tokens.length === 1 ? "1 Token" : `${tokens.length} Tokens` } : { tone: "attention", text: "No Token Yet" }}
-              explain={<p>A token can only clip products. It cannot read prices, clients or anything else, and you can revoke it at any time.</p>}
+              explain={<p>A token can only clip products and property listings. It cannot read prices, clients or anything else, and you can revoke it at any time.</p>}
             >
               <TokenManager tokens={tokens.map((t) => ({ id: t.id, name: t.name, prefix: t.prefix, created: formatTimestamp(t.createdAt), lastUsed: t.lastUsedAt ? `Last used ${formatDateTime(t.lastUsedAt)}.` : "Not used yet." }))} />
             </SettingsCard>
@@ -47,6 +47,7 @@ export default async function ClipperSettingsPage() {
                 <li>It never browses on its own, and it sends nothing until you choose Send.</li>
                 <li>Pictures and specification files you tick are copied into your studio&apos;s library by Studio Anju, from public web addresses only.</li>
                 <li>Check your trade agreement with a supplier before saving their trade-only prices or files.</li>
+                <li>On a realestate.com.au or domain.com.au listing you are viewing, Clip This Listing sends its photos and floor plans to a project. Your browser downloads them, with your permission, from the listing you have open.</li>
               </ul>
             </SettingsCard>
           </>
