@@ -1,3 +1,4 @@
+import { AppLoader } from "@/components/brand/app-loader";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -27,7 +28,7 @@ export const metadata: Metadata = { robots: NO_INDEX };
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center font-semibold text-lg text-muted-foreground">Studio Anju</div>}>
+    <Suspense fallback={<AppLoader full />}>
       <Shell>{children}</Shell>
     </Suspense>
   );
