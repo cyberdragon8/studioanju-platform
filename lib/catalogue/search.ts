@@ -43,10 +43,10 @@ export function planSearch(studioId: string, filter: CatalogueFilter & { q: stri
   return { studioId, filter, pageSize, parsed, minCents, maxCents, size, shape, types, page, sort: filter.sort ?? "best", look: wantsLookMatch(parsed) };
 }
 
-/** Finds, ranks and loads one page of products, by text alone or with the words' vector as well. */
-export async function runSearch(plan: SearchPlan, vector: number[] | null, timings?: Timings | null, pictureVector: number[] | null = null): Promise<SmartSearchResult> {
-  const { studioId, filter, parsed, minCents, maxCents, size, shape, types, page, pageSize, sort } = plan;
-  const base = and(
+/** The filters a search applies before any words: the filter bar, plus prices, sizes, a shape and types read from the words. */
+export function searchBase(plan: Pick<SearchPlan, "studioId" | "filter" | "minCents" | "maxCents" | "shape" | "size" | "types">) {
+  const { studioId, filter, minCents, maxCents, size, shape, types } = plan;
+  return and(
     catalogueConditions(studioId, { ...filter, minCents, maxCents, shape, size }),
     eq(suppliers.active, true),
     hasRetail(),
@@ -58,9 +58,20 @@ export async function runSearch(plan: SearchPlan, vector: number[] | null, timin
         )
       : undefined,
   );
+}
 
+/** The words of a search as text: every word, or the whole search as a product code. */
+export function searchText(parsed: ParsedQuery) {
   const skuMatch = parsed.raw.length >= 2 ? skuContains(parsed.raw) : sql<boolean>`false`;
   const wordMatch = parsed.words.length ? and(...parsed.words.map(wordContains)) : undefined;
+  return { skuMatch, wordMatch, where: parsed.words.length ? or(wordMatch, skuMatch) : undefined };
+}
+
+/** Finds, ranks and loads one page of products, by text alone or with the words' vector as well. */
+export async function runSearch(plan: SearchPlan, vector: number[] | null, timings?: Timings | null, pictureVector: number[] | null = null): Promise<SmartSearchResult> {
+  const { studioId, filter, parsed, minCents, maxCents, size, shape, types, page, pageSize, sort } = plan;
+  const base = searchBase(plan);
+  const { skuMatch, where: textWhere } = searchText(parsed);
 
   const distance = vector ? sql<number | null>`${cosineDistance(products.lookEmbedding, vector)}` : sql<number | null>`null::float8`;
   const fields = {
@@ -113,7 +124,7 @@ export async function runSearch(plan: SearchPlan, vector: number[] | null, timin
   };
 
   const [byText, byLook] = await Promise.all([
-    timed(timings, "text", () => select(and(base, parsed.words.length ? or(wordMatch, skuMatch) : undefined), TEXT_CANDIDATES, Boolean(vector)), (r) => `${r.length} rows`),
+    timed(timings, "text", () => select(and(base, textWhere), TEXT_CANDIDATES, Boolean(vector)), (r) => `${r.length} rows`),
     vector ? timed(timings, "look", nearest, (r) => `${r.length} rows`) : Promise.resolve([]),
   ]);
 

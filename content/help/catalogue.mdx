@@ -117,7 +117,7 @@ Searches for the words as typed.
 </Step>
 </Steps>
 
-Use the up and down arrows to move through the list, Enter or Tab to choose, and Esc to close it. When finding for a room, press **A** on a highlighted product to add it to that room. On a phone or iPad, tap a suggestion. The **Colour** and **Material** fields under **More Filters** suggest the colours and materials your catalogue holds.
+Use the up and down arrows to move through the list, Enter or Tab to choose, and Esc to close it. When finding for a room, press **A** on a highlighted product to add it to that room. On a phone or iPad, tap a suggestion. A colour or material you choose here joins any already set under **More Filters**.
 
 ### Searching by Size
 
@@ -146,9 +146,25 @@ Searching by size only shows products whose size is on file. A line under the co
   { name: "Search and Sort By", text: "The words you are looking for, with suggestions, and the order of the list.", icon: "search" },
   { name: "Supplier, Type, Show and Shape", text: "Narrow the list straight away. Shape is Round, Oval, Square or Rectangular.", icon: "layout-grid" },
   { name: "More Filters", text: "Colour, Material, Price Range and Size. Opens by itself when one of these is in use.", icon: "ruler" },
+  { name: "Active Filters", text: "A row of chips for every filter in use, with Clear All.", icon: "list-checks" },
 ]} />
 
-Narrow the list with **Supplier**, **Type**, **Show** and **Shape**, then choose **More Filters** for **Colour**, **Material**, **Price Range** and **Size**. Prices are the retail price shown on each card. When both the words and the fields set a price or a size, the narrower range is used. Each filter in use shows as a chip under the filters. Remove one with its cross, or choose **Clear All**.
+Narrow the list with **Supplier**, **Type**, **Show** and **Shape**, then choose **More Filters** for **Colour**, **Material**, **Price Range** and **Size**. Prices are the retail price shown on each card. When both the words and the fields set a price or a size, the narrower range is used. Each filter in use shows as a chip in the **Active Filters** row under the filters. Remove one with its cross, or choose **Clear All**.
+
+### Colour and Material
+
+Choose **Colour** or **Material** to open a list of choices. Each shows how many products it finds with your other filters. Pick as many as you like. A product that matches any one of them is shown. Your choices sit in the field as chips, and each has a cross to take it away.
+
+- **Colour** has 19 colour groups, such as **Ivory and Cream**, **Sage** and **Brass and Gold**, each with a small sample.
+- **Material** is grouped into **Timber**, **Upholstery**, **Stone and Ceramic**, **Metal**, **Glass** and **Other**. **Other** lists the materials your catalogue uses most that are not in the other groups.
+- **Type to find a choice.** Type in the box at the top of the list to narrow it.
+- **Add your own.** If what you want is not listed, type it and choose **Add Custom Colour** or **Add Custom Material**, or press Enter. It finds products with those words in their colour or materials.
+
+### Price Range
+
+Choose **Price Range (AUD)** for ready ranges: **Under $500**, **$500 to $1,000**, **$1,000 to $2,500**, **$2,500 to $5,000** and **$5,000+**. Choose **Custom** to type your own **From** and **To**. The field shows the range you set, such as **$1,000 to $2,500**.
+
+A price range leaves out products marked **Price on Application**, since they have no price to compare. Tick **Include Price on Application** to show them as well.
 
 **Shape** finds products that say they are round, oval, square or rectangular in their name, their look or their style. **Round** also finds pieces whose width and depth are within 3 percent of each other.
 
@@ -172,9 +188,9 @@ Set **Show** to **Discontinued** to see products a supplier has stopped listing.
     <MockButton highlight>More Filters</MockButton>
   </MockRow>
   <MockRow>
-    <MockField label="Colour" value="Any" />
+    <MockField label="Colour" value="Grey, Sage" />
     <MockField label="Material" value="Oak" />
-    <MockField label="Price Range (AUD)" value="From, To" />
+    <MockField label="Price Range (AUD)" value="$1,000 to $2,500" />
   </MockRow>
   <MockRow>
     <MockField label="Width (Length)" value="110 to 130" />
