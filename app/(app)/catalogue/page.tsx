@@ -28,7 +28,8 @@ import { loadRoomContext, styleClosenessFor } from "@/lib/catalogue/room-context
 import type { RoomRanking } from "@/lib/catalogue/room-fit";
 import { RoomContextBar } from "@/components/catalogue/room-context-bar";
 import { COST_SORTS, DEFAULT_PAGE_SIZE, hasSize, isAddedKey, isPageSize, isShape, isSortKey, parseCmField, parseView, VIEW_COOKIE, type SizeLimits, type SortKey } from "@/lib/catalogue/search-query";
-import { parseMoney } from "@/lib/pricing/money";
+import { catalogueFacets } from "@/lib/catalogue/facet-queries";
+import { formatList, parseList, priceFromParams } from "@/lib/catalogue/facets";
 import { catalogueMarginTargetBps } from "@/lib/pricing/guardrail";
 import { BlendedResults, CatalogueResults, type ResultsView } from "./results";
 
@@ -46,6 +47,8 @@ type Search = {
   material?: string;
   min?: string;
   max?: string;
+  // Include Price on Application products when a price range is set.
+  poa?: string;
   shape?: string;
   wmin?: string;
   wmax?: string;
@@ -127,10 +130,11 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     supplierId,
     productType: search.type?.slice(0, 40),
     status: search.status === "discontinued" ? ("discontinued" as const) : ("current" as const),
-    colour: search.colour?.slice(0, 40),
-    material: search.material?.slice(0, 40),
-    minCents: parseMoney(search.min?.slice(0, 12)),
-    maxCents: parseMoney(search.max?.slice(0, 12)),
+    // Comma separated lists of colour families, known materials and custom values (lib/catalogue/facets.ts).
+    colour: formatList(parseList(search.colour?.slice(0, 600))),
+    material: formatList(parseList(search.material?.slice(0, 600))),
+    ...priceFromParams(search.min, search.max),
+    includePoa: search.poa === "1",
     shape: isShape(search.shape) ? search.shape : null,
     size: { width: sizeRange(search.wmin, search.wmax), depth: sizeRange(search.dmin, search.dmax), height: sizeRange(search.hmin, search.hmax) } satisfies SizeLimits,
     favouritesOnly: search.fav === "1",
@@ -164,6 +168,10 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   ]);
   // How many products a size field leaves out for having no size on file. Only without words, where it is exact.
   // It follows the results in, so the products never wait for the count.
+  // How many products each Colour and Material choice would show with the other filters. Sent on to the filter bar
+  // unawaited, so the results never wait for the counts.
+  const { supplierId: sid, productType, status, colour, material, minCents, maxCents, includePoa, shape, size, favouritesOnly, added, updatedRecently } = filter;
+  const facets = suppliers.length ? catalogueFacets(ctx.studio.id, { supplierId: sid, productType, status, colour, material, minCents, maxCents, includePoa, shape, size, favouritesOnly, added, updatedRecently, q }) : null;
   const withoutSizes = !q && hasSize(filter.size) ? countWithoutSizes(ctx.studio.id, filter) : null;
   const typeOptions = PRODUCT_TYPES.filter((t) => categories.includes(t.key)).map((t) => ({ key: t.key, name: t.name }));
   const supplierOptions = suppliers.map((s) => ({ id: s.id, name: s.name }));
@@ -269,6 +277,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
             room={roomContext ? { size: roomContext.size, budget: roomContext.budget, policy: roomContext.policy } : null}
             forSlot={forSlot}
             forPiece={forPiece}
+            facets={facets}
             forRoom={roomContext && !forSlot && !forPiece ? { projectId: roomContext.projectId, roomId: roomContext.roomId, roomName: roomContext.roomName } : null}
           />
           {roomContext && roomLinks ? <RoomContextBar context={roomContext} fitsOnly={fitsOnly} clearHref={roomLinks.clear} fitsHref={roomLinks.fits} /> : null}

@@ -2,18 +2,19 @@
 
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { catalogueSuggestions } from "@/app/(app)/catalogue/search-actions";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { COLOUR_FAMILIES, colourFamily, formatList, MATERIAL_GROUPS, OTHER_MATERIALS, parseList, presetParams, priceFromParams, priceSummary, titleCase, valueLabel, type FacetCounts, type FacetKind } from "@/lib/catalogue/facets";
 import { ADDED, addedLabel, cm, COST_SORTS, isAddedKey, isShape, isSortKey, parseCmField, shapeLabel, SHAPES, SORTS, type SortKey } from "@/lib/catalogue/search-query";
 import { readSuggestion } from "@/lib/catalogue/suggestions";
-import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import type { Suggestion } from "@/lib/search/suggest";
 import { cn } from "@/lib/utils";
 import { rememberView, useCatalogueBrowser } from "./browser";
 import { useContextAdd, type RoomTarget } from "./context-add";
+import { FacetPicker, PricePicker, Swatch, type PickerGroup } from "./facet-picker";
 import type { PieceTarget, SlotTarget } from "./product-grid";
 import { renderCatalogueSuggestion } from "./suggestion-row";
 
@@ -36,17 +37,18 @@ const SIZE_FIELDS = [
   { dim: "Height", short: "Height", min: "hmin", max: "hmax" },
 ] as const;
 
-const TYPED = ["q", "colour", "material", "min", "max", "wmin", "wmax", "dmin", "dmax", "hmin", "hmax"] as const;
+const TYPED = ["q", "min", "max", "wmin", "wmax", "dmin", "dmax", "hmin", "hmax"] as const;
 type TypedKey = (typeof TYPED)[number];
 type Typed = Record<TypedKey, string>;
-type Key = TypedKey | "supplier" | "type" | "status" | "shape" | "added" | "updated";
-const WORDS: TypedKey[] = ["q", "colour", "material"];
+type Key = TypedKey | "supplier" | "type" | "status" | "shape" | "added" | "updated" | "colour" | "material" | "poa";
+const WORDS: TypedKey[] = ["q"];
 
 const number = (value: string) => value.replace(/[^\d.]/g, "");
 const clean = (t: Typed): Typed => Object.fromEntries(TYPED.map((k) => [k, WORDS.includes(k) ? t[k].trim() : number(t[k])])) as Typed;
 
-const loadColours = (query: string) => catalogueSuggestions(query, "colour");
-const loadMaterials = (query: string) => catalogueSuggestions(query, "material");
+const swatchFor = (value: string) => colourFamily(value)?.swatch;
+const colourLabel = (value: string) => valueLabel("colour", value);
+const materialLabel = (value: string) => valueLabel("material", value);
 
 /**
  * The catalogue's toolbar. Search with suggestions and the sort order on top, then supplier, type, what to show and
@@ -62,6 +64,7 @@ export function CatalogueFilters({
   forSlot = null,
   forPiece = null,
   forRoom = null,
+  facets = null,
 }: {
   suppliers: { id: string; name: string }[];
   types: { key: string; name: string }[];
@@ -73,6 +76,8 @@ export function CatalogueFilters({
   forSlot?: SlotTarget | null;
   forPiece?: PieceTarget | null;
   forRoom?: RoomTarget | null;
+  /** How many products each colour and material would show with the other filters, counted on the server. */
+  facets?: Promise<FacetCounts> | null;
 }) {
   const router = useRouter();
   const { apply, applySoon, cancel, value } = useCatalogueBrowser();
@@ -84,6 +89,15 @@ export function CatalogueFilters({
   // The room is compared by its contents, so a new render does not fetch the suggestions again.
   const loadAll = useCallback((query: string) => catalogueSuggestions(query, undefined, roomKey ? (JSON.parse(roomKey) as SuggestRoom) : null), [roomKey]);
   const contextAdd = useContextAdd(forSlot, forPiece, forRoom);
+  // The counts arrive after the page, so the pickers open straight away and fill in their numbers.
+  const [loaded, setCounts] = useState<FacetCounts | null>(null);
+  useEffect(() => {
+    let live = true;
+    facets?.then((c) => live && setCounts(c)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [facets]);
 
   // Typing updates the address and the results a moment after the last key. Unchanged values are not sent again.
   const type = (field: TypedKey, text: string) => {
@@ -112,15 +126,9 @@ export function CatalogueFilters({
       return now(forSearch({ q: chosen.value }));
     }
     const key = chosen.kind;
-    setTyped((t) => ({ ...t, q: "", ...(key === "colour" || key === "material" ? { [key]: chosen.value } : {}) }));
-    now({ q: "", [key]: chosen.value });
-  };
-
-  const pickField = (field: "colour" | "material", s: Suggestion) => {
-    const chosen = readSuggestion(s.id);
-    if (!chosen) return;
-    setTyped((t) => ({ ...t, [field]: chosen.value }));
-    now({ [field]: chosen.value });
+    setTyped((t) => ({ ...t, q: "" }));
+    // A colour or material from the suggestions joins any already chosen.
+    now({ q: "", [key]: key === "colour" || key === "material" ? formatList([...parseList(value(key)), chosen.value]) : chosen.value });
   };
 
   // Read through the browser, so a control and its chip show a new choice before the results have loaded.
@@ -134,10 +142,24 @@ export function CatalogueFilters({
   const addedParam = value("added");
   const added = isAddedKey(addedParam) ? addedParam : null;
   const updated = value("updated") === "7d";
-  const minCents = parseMoney(value("min"));
-  const maxCents = parseMoney(value("max"));
+  const { minCents, maxCents } = priceFromParams(value("min"), value("max"));
+  const includePoa = value("poa") === "1";
+  const colours = parseList(value("colour"));
+  const materials = parseList(value("material"));
+  const price = priceSummary(minCents, maxCents);
+  const setList = (kind: FacetKind, values: string[]) => now({ [kind]: formatList(values) });
 
-  type Chip = { label: string; keys: Key[] };
+  const colourGroups = useMemo<PickerGroup[]>(() => [{ label: "Colours", options: COLOUR_FAMILIES.map((c) => ({ key: c.key, label: c.label, swatch: c.swatch, count: loaded ? (loaded.colour[c.key] ?? 0) : null })) }], [loaded]);
+  const materialGroups = useMemo<PickerGroup[]>(
+    () => [
+      ...MATERIAL_GROUPS.map((g) => ({ label: g.label, options: g.options.map((o) => ({ key: o.key, label: o.label, count: loaded ? (loaded.material[o.key] ?? 0) : null })) })),
+      ...(loaded?.otherMaterials.length ? [{ label: OTHER_MATERIALS, options: loaded.otherMaterials.map((m) => ({ key: m.value, label: titleCase(m.value), count: m.count })) }] : []),
+    ],
+    [loaded],
+  );
+
+  // A chip clears its keys, or for one of several colours or materials, sets the list without it.
+  type Chip = { label: string; keys: Key[]; swatch?: string; remove?: Record<string, string> };
   const sizeChip = (f: (typeof SIZE_FIELDS)[number]): Chip | null => {
     const lo = parseCmField(value(f.min));
     const hi = parseCmField(value(f.max));
@@ -150,16 +172,16 @@ export function CatalogueFilters({
     supplier ? { label: `Supplier: ${suppliers.find((s) => s.id === supplier)?.name ?? "Unknown"}`, keys: ["supplier"] } : null,
     productType ? { label: `Type: ${types.find((t) => t.key === productType)?.name ?? productType}`, keys: ["type"] } : null,
     shape ? { label: `Shape: ${shapeLabel(shape)}`, keys: ["shape"] } : null,
-    value("colour") ? { label: `Colour: ${value("colour")}`, keys: ["colour"] } : null,
-    value("material") ? { label: `Material: ${value("material")}`, keys: ["material"] } : null,
-    minCents != null || maxCents != null
-      ? { label: `Price: ${minCents != null && maxCents != null ? `${formatMoney(minCents)} to ${formatMoney(maxCents)}` : minCents != null ? `from ${formatMoney(minCents)}` : `up to ${formatMoney(maxCents)}`}`, keys: ["min", "max"] }
-      : null,
+    ...colours.map((c): Chip => ({ label: `Colour: ${colourLabel(c)}`, keys: ["colour"], swatch: swatchFor(c), remove: { colour: formatList(colours.filter((x) => x !== c)) } })),
+    ...materials.map((m): Chip => ({ label: `Material: ${materialLabel(m)}`, keys: ["material"], remove: { material: formatList(materials.filter((x) => x !== m)) } })),
+    price ? { label: `Price: ${price}${includePoa ? ", with Price on Application" : ""}`, keys: ["min", "max", "poa"] } : null,
     ...SIZE_FIELDS.map(sizeChip),
     added ? { label: `Added: ${addedLabel(added)}`, keys: ["added"] } : null,
     updated ? { label: "Updated in the Last 7 Days", keys: ["updated"] } : null,
     status === "discontinued" ? { label: "Discontinued", keys: ["status"] } : null,
   ].filter((c): c is Chip => c !== null);
+
+  const removeChip = (chip: Chip) => (chip.remove ? now(chip.remove) : clearKeys(chip.keys));
 
   const clearKeys = (keys: Key[]) => {
     const cleared = Object.fromEntries(keys.map((k) => [k, ""]));
@@ -343,39 +365,51 @@ export function CatalogueFilters({
             Updated in the Last 7 Days
           </label>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
           <div className="grid gap-1.5">
             <label htmlFor={id("colour")} className={small}>
               Colour
             </label>
-            <Autocomplete id={id("colour")} value={typed.colour} onValueChange={(v) => type("colour", v)} onPick={(s) => pickField("colour", s)} load={loadColours} listLabel="Colours" placeholder="Any" maxLength={40} className="bg-card" />
+            <FacetPicker id={id("colour")} noun="Colour" plural="Colours" values={colours} onChange={(v) => setList("colour", v)} groups={colourGroups} labelFor={colourLabel} swatchFor={swatchFor} layout="swatches" guide="catalogue.colour" />
           </div>
           <div className="grid gap-1.5">
             <label htmlFor={id("material")} className={small}>
               Material
             </label>
-            <Autocomplete id={id("material")} value={typed.material} onValueChange={(v) => type("material", v)} onPick={(s) => pickField("material", s)} load={loadMaterials} listLabel="Materials" placeholder="Any" maxLength={40} className="bg-card" />
+            <FacetPicker id={id("material")} noun="Material" plural="Materials" values={materials} onChange={(v) => setList("material", v)} groups={materialGroups} labelFor={materialLabel} layout="chips" guide="catalogue.material" />
           </div>
-          <fieldset className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
-            <legend className={cn(small, "mb-1.5")}>Price Range (AUD)</legend>
-            <div className="grid grid-cols-2 gap-2">
-              <label htmlFor={id("min")} className="sr-only">
-                Lowest Price
-              </label>
-              <Input id={id("min")} value={typed.min} onChange={(e) => type("min", e.target.value)} inputMode="decimal" placeholder="From" maxLength={12} autoComplete="off" className="bg-card" />
-              <label htmlFor={id("max")} className="sr-only">
-                Highest Price
-              </label>
-              <Input id={id("max")} value={typed.max} onChange={(e) => type("max", e.target.value)} inputMode="decimal" placeholder="To" maxLength={12} autoComplete="off" className="bg-card" />
-            </div>
-          </fieldset>
+          <div className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+            <label htmlFor={id("price")} className={small}>
+              Price Range (AUD)
+            </label>
+            <PricePicker
+              id={id("price")}
+              minId={id("min")}
+              maxId={id("max")}
+              minCents={minCents}
+              maxCents={maxCents}
+              summary={price}
+              typedMin={typed.min}
+              typedMax={typed.max}
+              onTypeMin={(v) => type("min", v)}
+              onTypeMax={(v) => type("max", v)}
+              onPreset={(preset) => {
+                const next = preset ? presetParams(preset) : { min: "", max: "" };
+                setTyped((t) => ({ ...t, ...next }));
+                now(preset ? next : { ...next, poa: "" });
+              }}
+              includePoa={includePoa}
+              onIncludePoa={(on) => now({ poa: on ? "1" : "" })}
+              guide="catalogue.price"
+            />
+          </div>
         </div>
 
         <fieldset className="mt-4 border-t border-border/70 pt-4">
           <legend className="float-left mb-2.5 w-full text-sm font-medium">
             Size <span className="font-normal text-muted-foreground">in Centimetres</span>
           </legend>
-          <div className="clear-both grid gap-x-4 gap-y-3 sm:grid-cols-3">
+          <div className="clear-both grid gap-4 sm:grid-cols-3">
             {SIZE_FIELDS.map((f) => (
               <fieldset key={f.min} className="grid gap-1.5">
                 <legend className={cn(small, "mb-1.5")}>{f.dim}</legend>
@@ -397,23 +431,26 @@ export function CatalogueFilters({
       </div>
 
       {chips.length ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
-          <span className="sr-only">Active filters</span>
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-4" data-guide="catalogue.active-filters">
+          <span className="mr-1 text-xs font-medium text-muted-foreground">
+            Active Filters<span className="sr-only">, {chips.length}</span>
+          </span>
           {chips.map((chip) => (
             <button
               key={chip.label}
               type="button"
-              onClick={() => clearKeys(chip.keys)}
+              onClick={() => removeChip(chip)}
               aria-label={`Remove ${chip.label}`}
               className="inline-flex h-10 items-center gap-1.5 rounded-md bg-muted pl-3.5 pr-2.5 text-sm transition-colors hover:bg-foreground hover:text-background pointer-coarse:h-11"
             >
+              {chip.swatch ? <Swatch colour={chip.swatch} className="size-3.5" /> : null}
               {chip.label}
               <X aria-hidden className="size-3.5" />
             </button>
           ))}
           <button
             type="button"
-            onClick={() => clearKeys(["supplier", "type", "status", "shape", "added", "updated", "colour", "material", "min", "max", ...SIZE_FIELDS.flatMap((f) => [f.min, f.max])])}
+            onClick={() => clearKeys(["supplier", "type", "status", "shape", "added", "updated", "colour", "material", "min", "max", "poa", ...SIZE_FIELDS.flatMap((f) => [f.min, f.max])])}
             className="inline-flex h-10 items-center px-2 text-sm font-medium underline underline-offset-4 pointer-coarse:h-11"
           >
             Clear All

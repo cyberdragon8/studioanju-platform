@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 import { fitScoreSql, fitsOnlySql } from "./room-context";
 import type { RoomRanking } from "./room-fit";
+import { matchFor, parseList, type FacetKind } from "./facets";
 import { DEFAULT_PAGE_SIZE, hasSize, shapeWords, type AddedKey, type Shape, type SizeLimits, type SortKey } from "./search-query";
 import { productClips } from "@/lib/db/schema";
 import { priceSnapshots, pricingRules, productFavourites, products, productVariants, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
@@ -84,10 +85,14 @@ export type CatalogueFilter = {
   supplierId?: string;
   productType?: string;
   status?: "current" | "discontinued";
+  /** Colours from the address, comma separated: colour family keys (lib/catalogue/facets.ts) or custom text. Any one matches. */
   colour?: string;
+  /** Materials, the same way. */
   material?: string;
   minCents?: number | null;
   maxCents?: number | null;
+  /** With a price limit set, also keep Price on Application products, which have no price to compare. */
+  includePoa?: boolean;
   /** A shape, matched on the name, look and style tags, and for round on a width close to the depth. */
   shape?: Shape | null;
   /** Size limits in millimetres. Products with no size on file are left out when any is set. */
@@ -152,22 +157,51 @@ const ADDED_SINCE: Record<AddedKey, SQL> = {
 
 // Filters shared by the plain list and smart search: supplier, type, colour, material, price range and current or discontinued.
 export function catalogueConditions(studioId: string, filter: Omit<CatalogueFilter, "q" | "page" | "productType">) {
-  const colour = filter.colour?.trim();
-  const material = filter.material?.trim();
   return and(
     eq(products.studioId, studioId),
     filter.supplierId ? eq(products.supplierId, filter.supplierId) : undefined,
     filter.status === "discontinued" ? isNotNull(products.discontinuedAt) : isNull(products.discontinuedAt),
-    colour ? ilike(products.colour, like(colour)) : undefined,
-    material ? ilike(products.materials, like(material)) : undefined,
-    filter.minCents != null ? sql`${lowestRetail()} >= ${filter.minCents}` : undefined,
-    filter.maxCents != null ? sql`${lowestRetail()} <= ${filter.maxCents}` : undefined,
+    facetCondition("colour", filter.colour),
+    facetCondition("material", filter.material),
+    priceCondition(filter),
     filter.shape ? shapeCondition(filter.shape) : undefined,
     filter.size ? sizeConditions(filter.size) : undefined,
     filter.added ? sql`${products.createdAt} >= ${ADDED_SINCE[filter.added]}` : undefined,
     filter.updatedRecently ? sql`(${lastUpdated()} >= now() - interval '7 days' and ${lastUpdated()} > ${products.createdAt} + interval '1 day')` : undefined,
     filter.favouritesOnly ? sql`exists (select 1 from ${productFavourites} f where f.product_id = ${products.id} and f.studio_id = ${studioId})` : undefined,
   );
+}
+
+const FACET_COLUMNS = { colour: products.colour, material: products.materials } as const;
+
+/**
+ * Colours or materials chosen in the filter. Any one chosen value matches. A colour family or known material matches
+ * its words, whole words only, in the supplier's text. A custom value matches as plain text, as typed.
+ */
+export function facetCondition(kind: FacetKind, list: string | null | undefined) {
+  const values = parseList(list);
+  if (!values.length) return undefined;
+  const column = FACET_COLUMNS[kind];
+  return or(
+    ...values.map((value) => {
+      const m = matchFor(kind, value);
+      return m.kind === "words" ? sql`${column} ~* ${m.pattern}` : ilike(column, like(m.text));
+    }),
+  );
+}
+
+/**
+ * A price range on the lowest retail price. A Price on Application product ($0 or no price) has no price to compare,
+ * so a range leaves it out, unless Include Price on Application is ticked.
+ */
+export function priceCondition(filter: Pick<CatalogueFilter, "minCents" | "maxCents" | "includePoa">) {
+  if (filter.minCents == null && filter.maxCents == null) return undefined;
+  const priced = and(
+    sql`${lowestRetail()} > 0`,
+    filter.minCents != null ? sql`${lowestRetail()} >= ${filter.minCents}` : undefined,
+    filter.maxCents != null ? sql`${lowestRetail()} <= ${filter.maxCents}` : undefined,
+  );
+  return filter.includePoa ? or(priced, sql`coalesce(${lowestRetail()}, 0) <= 0`) : priced;
 }
 
 // A width within 3 percent of the depth reads as round, for products whose name and look never say so.
