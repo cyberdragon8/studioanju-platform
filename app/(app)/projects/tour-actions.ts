@@ -2,6 +2,7 @@
 
 import { and, eq, max } from "drizzle-orm";
 import { retryPlanExtraction } from "./plan-actions";
+import { placeFurnitureAutomatically } from "@/lib/plans/auto-place";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -147,6 +148,18 @@ export async function remakeRooms(projectId: string, input: unknown) {
   await log(s.ctx, "photo_tour.started", tour.id, { projectId, rooms: started.length });
   await jobs.photoTour(s.ctx.studio.id, tour.id, started);
   return { ok: true as const, started: started.length };
+}
+
+// Places the chosen furniture on the tour's plan, from Furniture Placed on Build Your Tour. Floor Plans does the
+// placing and checks permission; the designer reviews it in the 3D view.
+export async function placeFurnitureNow(projectId: string) {
+  const s = await scope(projectId);
+  if (!s) return notOn;
+  const data = await loadTourPage(s.ctx.studio.id, projectId);
+  if (!data.plan) return fail("Upload or draw a floor plan first.");
+  const result = await placeFurnitureAutomatically(projectId, null, { planId: data.plan.id });
+  if (!result.ok) return fail(result.formError);
+  return { ok: true as const, placed: result.placed };
 }
 
 // Starts reading the plan again, from Build Your Tour.

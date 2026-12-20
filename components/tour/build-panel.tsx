@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { createPhotoTour, readPlanAgain } from "@/app/(app)/projects/tour-actions";
+import { createPhotoTour, placeFurnitureNow, readPlanAgain } from "@/app/(app)/projects/tour-actions";
 import { FormError } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/panel";
@@ -60,6 +60,14 @@ export function BuildPanel({
       const result = await createPhotoTour(projectId, { mode }).catch(() => null);
       if (!result?.ok) return setError(result?.formError ?? failure);
       toast.success(mode === "photos" ? "Making each room from its site photos. About a minute per room." : "Creating the photo tour. You can leave this page.");
+      router.refresh();
+    });
+  const place = () =>
+    start(async () => {
+      setError(null);
+      const result = await placeFurnitureNow(projectId).catch(() => null);
+      if (!result?.ok) return setError(result && "formError" in result && result.formError ? result.formError : failure);
+      toast.success(result.placed === 1 ? "1 piece placed. Check it in the 3D view." : `${result.placed} pieces placed. Check them in the 3D view.`);
       router.refresh();
     });
   const readPlan = (planId: string) =>
@@ -138,7 +146,7 @@ export function BuildPanel({
                       {action.label}
                     </Button>
                   ) : (
-                    <Button key={action.label} type="button" size="sm" onClick={() => run("plan")} disabled={pending || running}>
+                    <Button key={action.label} type="button" size="sm" onClick={place} disabled={pending || running}>
                       {action.label}
                     </Button>
                   ),

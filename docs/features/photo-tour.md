@@ -5,7 +5,7 @@ A photo tour is a photo quality 360 degree picture of each room of a project, ma
 ## What It Does
 
 - **Build Your Tour.** Five live checks (Floor Plan: uploaded, read, rooms matched; Room Sizes; Products Chosen; Furniture Placed; Style), each with the one click that fixes it: Upload Floor Plan, Import the Listing, Read the Plan, Review Rooms, Add Room Sizes, Open Selections, Place Furniture Automatically, Review in 3D, Choose a Scheme.
-- **Create the Photo Tour.** One button starts `buildTourWorkflow`, which works through what is missing in order: reads the plan if it has not been read, places the chosen furniture if any is unplaced (once automatic placing from Floor Plans is on main), then makes every room still missing. The steps are saved on `photo_tours.build`, and each room's stage (`queued`, `preparing`, `making`) on its row, so the page shows a timeline per room.
+- **Create the Photo Tour.** One button starts `buildTourWorkflow`, which works through what is missing in order: reads the plan if it has not been read, places the chosen furniture if any is unplaced, then makes every room still missing. The steps are saved on `photo_tours.build`, and each room's stage (`queued`, `preparing`, `making`) on its row, so the page shows a timeline per room.
 - **Start From Site Photos.** With no plan, each room with interior site photos is made from up to four of them plus its chosen products, so the page is useful on day one.
 - Draws each room's plain 360 degree view on the server from the plan and its placed furniture (`lib/tour/base-render.ts`), so a tour is made with no browser open. Earlier the view was captured from the 3D model in the browser.
 - Turns each view into a photoreal 360 degree picture with an image model, keeping every wall, doorway, window and the camera exactly, and furnishing it with the room's real chosen products, finishes and style profile.
@@ -70,7 +70,7 @@ flowchart TD
 | `lib/tour/page-data.ts` | `loadTourPage`: readiness inputs, room cards, map and presentations |
 | `lib/tour/sample.ts` | The sample room and its labels |
 | `lib/tour/zip.ts` | Pure: the stored zip for Download |
-| `lib/tour/auto-place.ts` | The seam to Floor Plans' automatic placing |
+| `lib/tour/auto-place.ts`, `lib/tour/auto-place-note.ts` | Calls Floor Plans' automatic placing from the job, and words its timeline note |
 | `workflows/jobs.ts` | `buildTourWorkflow`, `photoTourWorkflow` and their steps |
 | `app/(app)/projects/tour-actions.ts` | `createPhotoTour`, `remakeRooms`, `readPlanAgain`, `addTourToPresentation`, `setStandingPoint`, `setStartRoom`, `choosePlan` |
 | `components/tour/build-panel.tsx` | Build Your Tour and the timeline |
@@ -177,7 +177,7 @@ The studio screens, actions and studio image route require `projects.manage`. Al
 
 - **Rooms not linked to a project room**, or with nothing chosen, are made finished but empty.
 - **A room with no door** has no markers. Clients can still reach it from the room list, Next Room or the mini plan.
-- **Automatic furniture placing** belongs to Floor Plans. Until `lib/plans/auto-place.ts` is on main, Furniture Placed links to Floor Plans and the job leaves unplaced pieces to be set out the way a designer would.
+- **Automatic furniture placing** belongs to Floor Plans (`placeFurnitureForStudio` in `lib/plans/auto-place.ts`). The job calls it for the tour's plan; Furniture Placed calls `placeFurnitureAutomatically` from its own button. When nothing can be placed the run goes on and unplaced pieces are set out the way a designer would.
 - **Choosing another plan** removes the tour's rooms and pictures and starts again from that plan.
 - **Only one tour per project.**
 - **The model may still deviate.** Check each room before sharing.
