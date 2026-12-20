@@ -47,7 +47,7 @@ import {
 import { Menu } from "@base-ui/react/menu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -217,30 +217,39 @@ const herePill = "bg-foreground font-medium text-background";
 
 /**
  * One page as a line with its icon in a small tile, its name, what is waiting on it (or that nothing is) and a short
- * line on what it is for. The same line is used in a set's dropdown and in the All Pages panel, so both read alike.
- * The current page has a tick.
+ * line on what it is for. The same line is used in a set's dropdown and in the big panel, so both read alike. The
+ * status sits straight after the name; when the two would not fit on one line (`room` is the width the words have,
+ * in pixels), it starts the second line instead. The short line is cut to fit, with the whole line as a tooltip. The
+ * current page has a tick.
  */
-function PageLine({ tab, here, needs }: { tab: ProjectTab; here: boolean; needs: NeedsWords }) {
+function PageLine({ tab, here, needs, room = 200 }: { tab: ProjectTab; here: boolean; needs: NeedsWords; room?: number }) {
+  const words = needs.short ?? tab.clearText;
+  const status = needs.short ? (
+    <span className="shrink-0 whitespace-nowrap text-[12px] font-medium text-clay">
+      <span aria-hidden>{needs.short}</span>
+      {needs.text ? <span className="sr-only">, {needs.text}</span> : null}
+    </span>
+  ) : tab.clearText ? (
+    <span className="shrink-0 whitespace-nowrap text-[12px] text-sage">{tab.clearText}</span>
+  ) : null;
+  // A rough width for the name and the status, from the sizes they are set in, to tell whether they share a line.
+  const together = !words || tab.label.length * 7.6 + 8 + words.length * 6.5 <= room - (here ? 28 : 0);
   return (
     <>
       <span aria-hidden className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", here ? "bg-foreground text-background" : "bg-background text-foreground/80 ring-1 ring-border")}>
         <ProjectIcon name={tab.icon} className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2">
+        <span className="flex min-w-0 items-baseline gap-2">
           <span className="truncate text-[14px] font-medium text-foreground">{tab.label}</span>
-          {needs.short ? (
-            <span className="ml-auto shrink-0 text-[12px] font-medium text-clay">
-              <span aria-hidden>{needs.short}</span>
-              {needs.text ? <span className="sr-only">, {needs.text}</span> : null}
-            </span>
-          ) : tab.clearText ? (
-            <span className="ml-auto shrink-0 text-[12px] text-sage">{tab.clearText}</span>
-          ) : null}
+          {together ? status : null}
         </span>
-        <span className="block truncate text-[12.5px] leading-snug text-muted-foreground">{tab.description}</span>
+        <span title={tab.description} className="flex min-w-0 items-baseline gap-1.5 text-[12.5px] leading-snug text-muted-foreground">
+          {together ? null : status}
+          <span className="truncate">{tab.description}</span>
+        </span>
       </span>
-      {here ? <Check aria-hidden className="size-4 shrink-0 text-foreground/70" strokeWidth={2} /> : <span aria-hidden className="size-4 shrink-0" />}
+      {here ? <Check aria-hidden className="size-4 shrink-0 text-foreground/70" strokeWidth={2} /> : null}
     </>
   );
 }
@@ -275,7 +284,7 @@ function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps &
               render={<Link href={tab.href} scroll={false} aria-current={current(tab)} />}
               className={cn("flex h-14 items-center gap-3 rounded-lg px-2.5 outline-none transition-colors hover:bg-muted focus:bg-muted", isActive(tab) && "bg-muted/70")}
             >
-              <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
+              <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} room={220} />
             </Menu.LinkItem>
           ))}
         </DropdownMenuGroup>
@@ -284,77 +293,96 @@ function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps &
   );
 }
 
-// The big panel lays an area out in balanced columns: one column for each small set, or the pages of an area with no
-// sets spread evenly. `rem` is the widest it gets; the columns follow the room it has, so it reads well in a narrow
-// window beside the sidebar too.
-function panelLayout(group: ProjectGroup) {
-  const sets = pageSections(group.pages).length;
-  if (sets >= 4) return { rem: 60, grid: "@xl:grid-cols-2 @4xl:grid-cols-4" };
-  if (sets === 3) return { rem: 48, grid: "@xl:grid-cols-3" };
-  if (sets === 2 || group.pages.length <= 4) return { rem: 36, grid: "@md:grid-cols-2" };
-  return { rem: 52, grid: "@md:grid-cols-2 @3xl:grid-cols-3" };
+// The big panel lays an area out in equal columns: one for each small set, or, for an area with no sets, its pages
+// spread evenly over two or three. A column is 256px wide when there is room and never under 184px; when the
+// window is too narrow for every column, they go two (then one) across.
+const panelColumn = { wide: 256, least: 184 };
+const panelPad = 24;
+type PanelColumn = { name?: string; pages: ProjectTab[] };
+type PanelSize = { cols: number; width: number };
+
+function panelColumns(group: ProjectGroup): PanelColumn[] {
+  const sets = pageSections(group.pages);
+  if (sets.length > 1) return sets;
+  const per = Math.ceil(group.pages.length / (group.pages.length <= 4 ? 2 : 3));
+  return Array.from({ length: Math.ceil(group.pages.length / per) }, (_, i) => ({ pages: group.pages.slice(i * per, (i + 1) * per) }));
+}
+
+/** How many columns go across and how wide the panel is, kept 16px inside each side of the window. */
+function panelSize(group: ProjectGroup, viewport: number): PanelSize {
+  const room = viewport - 32;
+  let cols = panelColumns(group).length;
+  while (cols > 1 && cols * panelColumn.least + 2 * panelPad > room) cols = cols > 2 ? 2 : 1;
+  return { cols, width: Math.min(cols * panelColumn.wide + 2 * panelPad, room) };
 }
 
 /**
- * The big menu: every page of an area in one panel, in its small sets under their names, each page with its icon,
- * what is waiting and a line on what it is for, in balanced columns of rows that are all the same height. The current
- * page has a tick. Its heading links to the area's own page of picture tiles. Opened by hovering an area's tab, or on a
+ * The big menu: every page of an area in one panel, in equal columns split by thin lines, one for each small set
+ * under its name and page count. Every row is the same height, so rows line up across the columns. Each page has its
+ * icon, what is waiting and a line on what it is for; the current page has a tick. The header has the area's name
+ * and a link to its own page of picture tiles, lined up with the columns. Opened by hovering an area's tab, or on a
  * touch screen by All Pages at the end of the second row.
  */
-function AreaPanel({ group, onLanding, onPick, title, isActive, current, needsFor }: RowProps & { group: ProjectGroup; onLanding: boolean; onPick: () => void; title?: ReactNode }) {
-  const sets = pageSections(group.pages);
-  const named = sets.length > 1;
-  const layout = panelLayout(group);
-  const line = (tab: ProjectTab) => (
-    <li key={tab.key}>
-      <Link
-        href={tab.href}
-        scroll={false}
-        aria-current={current(tab)}
-        onClick={onPick}
-        className={cn("flex h-14 items-center gap-3 rounded-lg px-2.5 transition-colors hover:bg-muted", focusRing, isActive(tab) && "bg-muted ring-1 ring-inset ring-foreground/10")}
-      >
-        <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
-      </Link>
-    </li>
-  );
+function AreaPanel({ group, size, onLanding, onPick, title, isActive, current, needsFor }: RowProps & { group: ProjectGroup; size: PanelSize; onLanding: boolean; onPick: () => void; title?: ReactNode }) {
+  const columns = panelColumns(group);
+  const named = columns.some((c) => c.name);
+  const colWidth = (size.width - 2 * panelPad) / size.cols;
+  // The words in a row have the column less its padding, the row's padding, the icon tile and the gap after it.
+  const room = colWidth - 24 - 20 - 36 - 12;
   return (
-    <div className="@container grid w-full gap-3">
-      <div className="flex items-center justify-between gap-3 px-1">
-        {title ?? <p className="text-[15px] font-semibold">{group.label}</p>}
-        <Link href={group.href} scroll={false} onClick={onPick} aria-current={onLanding ? "page" : undefined} className={cn("rounded-md px-1.5 py-0.5 text-[13px] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline", focusRing)}>
+    <div className="grid gap-4">
+      <div className="flex items-center justify-between gap-3 px-3">
+        <span className="pl-2.5">{title ?? <p className="text-[15px] font-semibold">{group.label}</p>}</span>
+        <Link href={group.href} scroll={false} onClick={onPick} aria-current={onLanding ? "page" : undefined} className={cn("rounded-md px-2.5 py-0.5 text-[13px] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline", focusRing)}>
           Open the {group.label} Page
         </Link>
       </div>
-      {named ? (
-        <div className={cn("grid gap-x-4 gap-y-3", layout.grid)}>
-          {sets.map((set) => (
-            <section key={set.name ?? "pages"} aria-label={set.name}>
-              <h3 className="flex h-6 items-center px-2.5 text-[12px] font-medium tracking-wide text-muted-foreground">{set.name}</h3>
-              <ul className="grid gap-0.5">{set.pages.map(line)}</ul>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <ul aria-label={`${group.label} pages`} className={cn("grid gap-x-4 gap-y-0.5", layout.grid)}>
-          {group.pages.map(line)}
-        </ul>
-      )}
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${size.cols}, minmax(0, 1fr))` }}>
+        {columns.map((column, i) => (
+          <section
+            key={column.name ?? i}
+            aria-label={column.name ?? `${group.label} pages`}
+            className={cn("min-w-0 px-3", i % size.cols !== 0 && "border-l border-border/70", i >= size.cols && "mt-4 border-t border-t-border/70 pt-4")}
+          >
+            {named ? (
+              <p className="flex h-8 items-center gap-1.5 px-2.5 font-sans text-[12px] font-medium text-muted-foreground">
+                {column.name}
+                {column.name ? <span className="font-normal text-muted-foreground/70">{column.pages.length}</span> : null}
+              </p>
+            ) : null}
+            <ul className="grid auto-rows-[3.5rem] gap-0.5">
+              {column.pages.map((tab) => (
+                <li key={tab.key} className="flex">
+                  <Link
+                    href={tab.href}
+                    scroll={false}
+                    aria-current={current(tab)}
+                    onClick={onPick}
+                    className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2.5 transition-colors hover:bg-muted", focusRing, isActive(tab) && "bg-muted ring-1 ring-inset ring-foreground/10")}
+                  >
+                    <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} room={room} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
 
 /** All Pages at the end of the second row, for touch screens, where an area's tab cannot be hovered. */
 function AllPages({ group, onLanding, ...row }: RowProps & { group: ProjectGroup; onLanding: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [size, setSize] = useState<PanelSize | null>(null);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={!!size} onOpenChange={(open) => setSize(open ? panelSize(group, document.documentElement.clientWidth) : null)}>
       <PopoverTrigger data-guide="project.all-pages" className={cn(pill, focusRing, quietPill)}>
         <LayoutGrid aria-hidden className="size-3.5 opacity-80" strokeWidth={1.7} />
         All Pages
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} style={{ width: `min(${panelLayout(group).rem}rem, calc(100vw - 1.5rem))` }} className="max-h-(--available-height) overflow-y-auto p-3 sm:p-4">
-        <AreaPanel group={group} onLanding={onLanding} onPick={() => setOpen(false)} title={<PopoverTitle className="text-[15px] font-semibold">{group.label}: All Pages</PopoverTitle>} {...row} />
+      <PopoverContent align="end" sideOffset={6} style={{ width: size?.width }} className="max-h-(--available-height) max-w-none overflow-y-auto overflow-x-hidden p-6">
+        {size ? <AreaPanel group={group} size={size} onLanding={onLanding} onPick={() => setSize(null)} title={<PopoverTitle className="text-[15px] font-semibold">{group.label}: All Pages</PopoverTitle>} {...row} /> : null}
       </PopoverContent>
     </Popover>
   );
@@ -449,7 +477,7 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
 
   // The big panel of an area's pages, opened by resting the mouse on its tab or by the Down arrow on it. It sits under
   // the tab, inside the bar, so it is never cut off by the row of tabs scrolling sideways on a narrow window.
-  const [panel, setPanel] = useState<{ key: string; left: number; top: number } | null>(null);
+  const [panel, setPanel] = useState<{ key: string; left: number; top: number; arrow: number; size: PanelSize } | null>(null);
   const panelBox = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wait = (ms: number, then: () => void) => {
@@ -462,21 +490,27 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
     setPanel(null);
   }, []);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  // The panel lines up with the left edge of the row of areas, moving left only as far as it must to stay 16px inside
+  // the window. A small arrow points up at the tab it belongs to.
   const openPanel = (key: string, tab: HTMLElement) => {
     const nav = bar.current;
-    if (!nav) return;
+    const group = groups.find((g) => g.key === key);
+    if (!nav || !group) return;
+    const viewport = document.documentElement.clientWidth;
+    const size = panelSize(group, viewport);
     const from = nav.getBoundingClientRect();
     const at = tab.getBoundingClientRect();
-    setPanel({ key, left: at.left - from.left, top: at.bottom - from.top });
+    const rowLeft = nav.querySelector('[aria-label="Project areas"]')?.getBoundingClientRect().left ?? from.left;
+    const left = Math.max(16, Math.min(rowLeft, viewport - 16 - size.width));
+    const arrow = Math.max(20, Math.min(at.left + at.width / 2 - left, size.width - 20));
+    setPanel({ key, left: left - from.left, top: at.bottom - from.top, arrow, size });
   };
-  // Keep the panel inside the bar: one opened from a tab near the right edge moves left until it fits.
-  useLayoutEffect(() => {
-    const box = panelBox.current;
-    const nav = bar.current;
-    if (!panel || !box || !nav) return;
-    const room = nav.clientWidth - box.offsetWidth - 12;
-    box.style.left = `${Math.max(12, Math.min(panel.left, room))}px`;
-  }, [panel]);
+  // A new window size would need the panel placed again, so it closes instead.
+  useEffect(() => {
+    if (!panel) return;
+    window.addEventListener("resize", closePanel);
+    return () => window.removeEventListener("resize", closePanel);
+  }, [panel, closePanel]);
   // A click anywhere else, or Escape, closes the panel. Escape hands focus back to the area's tab.
   useEffect(() => {
     if (!panel) return;
@@ -610,12 +644,13 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
             const to = e.relatedTarget as Node | null;
             if (!to || (!e.currentTarget.contains(to) && !bar.current?.querySelector(`[data-area="${panel.key}"]`)?.contains(to))) closePanel();
           }}
-          style={{ left: panel.left, top: panel.top, width: `min(${panelLayout(panelGroup).rem}rem, calc(100% - 24px))` }}
+          style={{ left: panel.left, top: panel.top, width: panel.size.width }}
           // The clear band along its top keeps the mouse inside while it moves down from the tab.
-          className="absolute z-30 pt-1.5"
+          className="absolute z-30 pt-2 duration-100 animate-in fade-in-0 slide-in-from-top-1"
         >
-          <div className="max-h-[calc(100dvh-var(--tabs-top,0px)-7rem)] overflow-y-auto rounded-xl bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-100 animate-in fade-in-0 slide-in-from-top-1 sm:p-4">
-            <AreaPanel group={panelGroup} onLanding={panelGroup === activeGroup && onLanding} onPick={closePanel} isActive={isActive} current={current} needsFor={needsFor} />
+          <span aria-hidden style={{ left: panel.arrow - 6 }} className="absolute top-[3px] z-10 size-3 rotate-45 rounded-tl-[3px] border-l border-t border-foreground/10 bg-popover" />
+          <div className="max-h-[calc(100dvh-var(--tabs-top,0px)-7rem)] overflow-y-auto overflow-x-hidden rounded-xl bg-popover p-6 text-popover-foreground shadow-lg ring-1 ring-foreground/10">
+            <AreaPanel group={panelGroup} size={panel.size} onLanding={panelGroup === activeGroup && onLanding} onPick={closePanel} isActive={isActive} current={current} needsFor={needsFor} />
           </div>
         </div>
       ) : null}
