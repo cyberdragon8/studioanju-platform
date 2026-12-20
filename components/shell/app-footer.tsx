@@ -75,7 +75,7 @@ export async function AppFooter({ audience = "app", className }: { audience?: "a
               </li>
             ))}
             <li className="inline-flex items-center">
-              <a href="https://studioanju.com.au" target="_blank" rel="noreferrer" className={cn(link, "inline-flex items-center gap-0.5")}>
+              <a href="https://studioanju.com.au" target="_blank" rel="noreferrer noopener" className={cn(link, "inline-flex items-center gap-0.5")}>
                 Website
                 <ArrowUpRight aria-hidden className="size-3 opacity-70" />
               </a>

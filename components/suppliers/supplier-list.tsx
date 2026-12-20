@@ -539,7 +539,7 @@ function SupplierDetail({ s, importing, onSave, onImport }: { s: SupplierRowData
               <span className="flex min-w-0 items-center gap-1">
                 <InlineEdit kind="url" feedback maxLength={500} label={`Website for ${s.name}`} display={s.website ? domain(s.website) : undefined} value={s.website ?? ""} check={(v) => problemWith("website", v)} onSave={(v) => text("website", v)} />
                 {s.website ? (
-                  <a href={s.website} target="_blank" rel="noreferrer" aria-label={`Visit ${domain(s.website)}`} className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11">
+                  <a href={s.website} target="_blank" rel="noreferrer noopener" aria-label={`Visit ${domain(s.website)}`} className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11">
                     <ArrowUpRight aria-hidden className={quietIcon} />
                   </a>
                 ) : null}
@@ -772,7 +772,7 @@ function Row({
               </span>
               <span className="block truncate text-[12.5px] leading-5 text-muted-foreground">
                 {s.website ? (
-                  <a href={s.website} target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline hover:underline-offset-2">
+                  <a href={s.website} target="_blank" rel="noreferrer noopener" className="hover:text-foreground hover:underline hover:underline-offset-2">
                     {domain(s.website)}
                   </a>
                 ) : (

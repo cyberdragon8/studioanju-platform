@@ -111,7 +111,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
                   </a>
                 ) : null}
                 {lead.siteAddress ? (
-                  <a href={`https://maps.google.com/?q=${encodeURIComponent(lead.siteAddress)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-foreground">
+                  <a href={`https://maps.google.com/?q=${encodeURIComponent(lead.siteAddress)}`} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 hover:text-foreground">
                     <MapPin aria-hidden className="size-3.5" />
                     {lead.siteAddress}
                   </a>

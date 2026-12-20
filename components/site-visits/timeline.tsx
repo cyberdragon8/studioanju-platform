@@ -34,7 +34,7 @@ export function VisitItemBody({ item, canDelete = false }: { item: TimelineItem;
     <div className="flex items-start gap-4">
       {item.kind === "photo" ? (
         <div className={cn(imageCardHost, "shrink-0")}>
-          <a href={file} target="_blank" rel="noreferrer" className="block">
+          <a href={file} target="_blank" rel="noreferrer noopener" className="block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={file} alt={alt} loading="lazy" className="size-28 rounded-lg object-cover ring-1 ring-foreground/10 sm:size-32" />
           </a>

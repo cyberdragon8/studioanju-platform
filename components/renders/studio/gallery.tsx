@@ -191,7 +191,7 @@ function RenderCard({ render: r, roomName, projectId, presentations, handlers }:
                         )}
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
-                    <DropdownMenuItem className="min-h-9" render={<a href={r.original} download={downloadName(roomName, r.version, r.contentType)} />}>
+                    <DropdownMenuItem className="min-h-9" render={<a href={r.original} rel="noreferrer noopener" download={downloadName(roomName, r.version, r.contentType)} />}>
                       <Download aria-hidden strokeWidth={1.8} />
                       Download Original
                     </DropdownMenuItem>

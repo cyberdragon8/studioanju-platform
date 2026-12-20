@@ -128,8 +128,10 @@ Sent with every response (`next.config.ts`):
 | Strict-Transport-Security | Two years, including subdomains, preload |
 | X-Content-Type-Options | `nosniff` |
 | X-Frame-Options | `DENY` |
-| Referrer-Policy | `strict-origin-when-cross-origin` |
+| Referrer-Policy | `no-referrer`, so no other site (a supplier, a map, an invoice page) can see that a visit or a picture request came from the platform. Every page also carries `<meta name="referrer" content="no-referrer">`, and outside links carry `rel="noreferrer noopener"` |
 | Permissions-Policy | Camera, microphone, location, payment and USB switched off |
+
+The headers live in `lib/net/security-headers.ts` (checked by `tests/security-headers.test.ts`). The app makes no plain form posts that check the `Origin` header (a `no-referrer` policy sends `Origin: null` on those); server actions and sign in use script requests, which keep the real origin.
 
 `e2e/hardening.spec.ts` checks the headers and fails if the policy blocks anything the main screens load.
 

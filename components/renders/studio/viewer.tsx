@@ -132,7 +132,7 @@ export function RenderViewer({
                 <ShoppingBag aria-hidden />
                 Shop This Photo
               </button>
-              <a href={render.original} download={downloadName(roomName(render.roomId), render.version, render.contentType)} className={darkButton}>
+              <a href={render.original} rel="noreferrer noopener" download={downloadName(roomName(render.roomId), render.version, render.contentType)} className={darkButton}>
                 <Download aria-hidden />
                 Download
               </a>

@@ -101,7 +101,7 @@ export function InvoiceRow({ projectId, invoice, canSend }: { projectId: string;
           </>
         ) : null}
         {invoice.onlineUrl ? (
-          <a href={invoice.onlineUrl} target="_blank" rel="noreferrer" className={link}>
+          <a href={invoice.onlineUrl} target="_blank" rel="noreferrer noopener" className={link}>
             Open the Client&apos;s Payment Page
           </a>
         ) : null}

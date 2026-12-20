@@ -184,7 +184,7 @@ function Evidence({ evidence }: { evidence: ThemeEvidence }) {
             {evidence.items.map((item, i) => (
               <li key={i} className="min-w-0">
                 {item.url ? (
-                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+                  <a href={item.url} target="_blank" rel="noreferrer noopener" className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
                     {item.title}
                   </a>
                 ) : (

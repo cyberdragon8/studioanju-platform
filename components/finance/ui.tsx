@@ -104,7 +104,7 @@ export function SectionNav({ label, items }: { label: string; items: SectionLink
       <ul className="flex w-max items-center gap-1.5 text-sm">
         {items.map((item) => (
           <li key={item.href}>
-            <a href={item.href} className={cn("inline-flex h-9 items-center rounded-md px-3.5 whitespace-nowrap transition-colors hover:bg-card hover:ring-1 hover:ring-foreground/10 pointer-coarse:h-11", item.page ? "font-medium underline underline-offset-4" : "text-muted-foreground hover:text-foreground")}>
+            <a href={item.href} rel="noreferrer noopener" className={cn("inline-flex h-9 items-center rounded-md px-3.5 whitespace-nowrap transition-colors hover:bg-card hover:ring-1 hover:ring-foreground/10 pointer-coarse:h-11", item.page ? "font-medium underline underline-offset-4" : "text-muted-foreground hover:text-foreground")}>
               {item.label}
             </a>
           </li>

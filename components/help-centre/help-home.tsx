@@ -30,7 +30,7 @@ function TaskCard({ task }: { task: TaskTile }) {
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
         {task.showMeHref ? (
-          <a href={task.showMeHref} className={smallPrimary}>
+          <a href={task.showMeHref} rel="noreferrer noopener" className={smallPrimary}>
             <PlayCircle aria-hidden data-icon="inline-start" strokeWidth={1.7} />
             Show Me
             <span className="sr-only">: {task.title}</span>

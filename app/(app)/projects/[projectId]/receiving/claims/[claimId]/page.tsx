@@ -61,7 +61,7 @@ export default async function ClaimPage({ params }: PageProps<"/projects/[projec
             <ul aria-label="Claim photos" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {photos.map((photo, i) => (
                 <li key={photo.id}>
-                  <a href={`/api/receiving/photos/${photo.id}`} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-xl ring-1 ring-foreground/10">
+                  <a href={`/api/receiving/photos/${photo.id}`} target="_blank" rel="noreferrer noopener" className="block aspect-square overflow-hidden rounded-xl ring-1 ring-foreground/10">
                     {/* eslint-disable-next-line @next/next/no-img-element -- served privately to the studio that owns it */}
                     <img src={`/api/receiving/photos/${photo.id}`} alt={`Photo ${i + 1} of ${line.productName} as received`} loading="lazy" className="size-full object-cover" />
                   </a>

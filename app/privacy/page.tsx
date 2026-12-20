@@ -442,7 +442,7 @@ const sections: LegalSection[] = [
         <p>If you are not satisfied with our response, or we do not respond in time, you can complain to the Office of the Australian Information Commissioner (OAIC):</p>
         <ul>
           <li>
-            Website: <a href="https://www.oaic.gov.au/privacy/privacy-complaints">www.oaic.gov.au</a>
+            Website: <a href="https://www.oaic.gov.au/privacy/privacy-complaints" rel="noreferrer noopener">www.oaic.gov.au</a>
           </li>
           <li>Phone: 1300 363 992</li>
           <li>Post: GPO Box 5288, Sydney NSW 2001</li>

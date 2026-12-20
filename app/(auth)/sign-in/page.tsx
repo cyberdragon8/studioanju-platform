@@ -28,7 +28,7 @@ export default function SignInPage() {
         <Image src="/brand/sign-in-waverley.jpg" alt="" fill priority sizes="(min-width: 1024px) 62vw, 100vw" className="object-cover object-[50%_40%]" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(20_19_17/0.55)_0%,rgb(20_19_17/0.05)_35%,rgb(20_19_17/0.15)_60%,rgb(20_19_17/0.8)_100%)]" />
         <div className="relative flex h-full flex-col justify-between p-5 sm:p-10 lg:p-12">
-          <a href="https://studioanju.com.au" aria-label="Studio Anju, back to the website" className="group self-start rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f4f2ee]">
+          <a href="https://studioanju.com.au" rel="noreferrer noopener" aria-label="Studio Anju, back to the website" className="group self-start rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f4f2ee]">
             <Logo tone="light" className="h-8 transition-opacity group-hover:opacity-85 lg:h-10" />
             <p className="mt-2 pl-0.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#f4f2ee]/80 lg:text-[11px] lg:tracking-[0.22em]">Client Portal</p>
           </a>
@@ -46,7 +46,7 @@ export default function SignInPage() {
             <SignInForm />
             <div className="mt-5 grid gap-1 border-t border-border pt-4 text-[12px] [@media(max-height:860px)]:mt-4 [@media(max-height:860px)]:pt-3">
               <p className="text-muted-foreground">No account yet? Your designer will invite you.</p>
-              <a href="https://studioanju.com.au/contact" className="inline-flex w-fit items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline">
+              <a href="https://studioanju.com.au/contact" rel="noreferrer noopener" className="inline-flex w-fit items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline">
                 Start a new project
                 <ArrowUpRight aria-hidden className="size-3.5" strokeWidth={1.8} />
               </a>

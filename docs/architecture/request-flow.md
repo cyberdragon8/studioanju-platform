@@ -139,7 +139,7 @@ The full list is in [Routes](../reference/routes.md).
 
 ## Security Headers
 
-`next.config.ts` adds headers to every response: a content security policy, HSTS, no content type sniffing, no framing, a strict referrer policy and a permissions policy that switches off camera, microphone, location, payment and USB. See [Security](../SECURITY.md).
+`next.config.ts` adds headers to every response (from `lib/net/security-headers.ts`): a content security policy, HSTS, no content type sniffing, no framing, a `no-referrer` referrer policy and a permissions policy that switches off camera, microphone, location, payment and USB. See [Security](../SECURITY.md).
 
 ## Related
 

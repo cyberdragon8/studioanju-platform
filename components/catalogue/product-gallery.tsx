@@ -168,7 +168,7 @@ function Lightbox({ items, name, index, onIndex, onClose }: { items: GalleryItem
           <button type="button" className={round} aria-label="Zoom in" disabled={zoom === 3} onClick={() => setZoom((z) => (z === 1 ? 2 : 3))}>
             <Plus aria-hidden className="size-4" />
           </button>
-          <a href={item.original} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-medium ring-1 ring-foreground/[0.08] hover:bg-muted">
+          <a href={item.original} target="_blank" rel="noreferrer noopener" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-medium ring-1 ring-foreground/[0.08] hover:bg-muted">
             Open Original
             <ArrowUpRight aria-hidden className="size-4" />
           </a>

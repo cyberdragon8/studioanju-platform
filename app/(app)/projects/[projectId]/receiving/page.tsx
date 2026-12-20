@@ -240,7 +240,7 @@ function ReceivingRow({ line, today, projectId, uploadPrefix, otherLines, histor
               {r.photoIds.length ? (
                 <span className="flex flex-wrap gap-1.5">
                   {r.photoIds.map((id, i) => (
-                    <a key={id} href={`/api/receiving/photos/${id}`} target="_blank" rel="noreferrer" className="block size-11 overflow-hidden rounded-lg ring-1 ring-foreground/10">
+                    <a key={id} href={`/api/receiving/photos/${id}`} target="_blank" rel="noreferrer noopener" className="block size-11 overflow-hidden rounded-lg ring-1 ring-foreground/10">
                       {/* eslint-disable-next-line @next/next/no-img-element -- served privately to the studio that owns it */}
                       <img src={`/api/receiving/photos/${id}`} alt={`Photo ${i + 1} of ${line.productName} as received`} loading="lazy" className="size-full object-cover" />
                     </a>

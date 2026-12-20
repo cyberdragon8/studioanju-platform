@@ -57,6 +57,7 @@ export function EmailFrame({ html, width, title }: { html: string; width: number
         title={title}
         srcDoc={html}
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        referrerPolicy="no-referrer"
         onLoad={() => {
           const doc = frame.current?.contentDocument;
           if (doc) setHeight(Math.max(400, doc.documentElement.scrollHeight));

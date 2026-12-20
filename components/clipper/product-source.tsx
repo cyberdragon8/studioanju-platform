@@ -29,7 +29,7 @@ export async function ProductSource({ studioId, productId, productName, url }: {
         {url ? (
           <p className="break-all text-sm text-muted-foreground">
             Source link:{" "}
-            <a href={url} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-4">
+            <a href={url} target="_blank" rel="noreferrer noopener" className="text-foreground underline underline-offset-4">
               {url}
             </a>
           </p>
@@ -52,7 +52,7 @@ export async function ProductSource({ studioId, productId, productName, url }: {
             <ul aria-label="More pictures" className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
               {images.map((image, i) => (
                 <li key={image.id}>
-                  <a href={`/api/products/${productId}/gallery/${image.id}`} target="_blank" rel="noreferrer">
+                  <a href={`/api/products/${productId}/gallery/${image.id}`} target="_blank" rel="noreferrer noopener">
                     {/* The thumbnail here; the link opens the full stored picture. */}
                     <CataloguePicture picture={galleryPicture(productId, image, "tile")} alt={`${productName}, picture ${i + 2}`} className="aspect-square w-full rounded-xl bg-white object-contain p-2 ring-1 ring-foreground/[0.06]" />
                   </a>
@@ -69,7 +69,7 @@ export async function ProductSource({ studioId, productId, productName, url }: {
               {documents.map((d) => (
                 <li key={d.id} className="flex items-center gap-3 text-sm">
                   <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
-                  <a href={d.blobPathname ? `/api/products/${productId}/files/${d.id}` : d.sourceUrl} target="_blank" rel="noreferrer" className="min-w-0 truncate font-medium underline underline-offset-4">
+                  <a href={d.blobPathname ? `/api/products/${productId}/files/${d.id}` : d.sourceUrl} target="_blank" rel="noreferrer noopener" className="min-w-0 truncate font-medium underline underline-offset-4">
                     {d.name}
                   </a>
                   <span className="shrink-0 text-muted-foreground">{d.blobPathname ? `Stored in your library, ${formatFileSize(d.sizeBytes)}` : "On the supplier's site"}</span>

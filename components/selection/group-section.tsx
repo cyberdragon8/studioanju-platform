@@ -360,7 +360,7 @@ function ItemRow({ line, grid, layout, byRoom }: { line: Line; grid: ScheduleGri
         if (isEmptyCell(value)) return <NoFigure />;
         if (field?.kind === "link")
           return (
-            <a href={value} target="_blank" rel="noreferrer" className="block truncate underline underline-offset-2">
+            <a href={value} target="_blank" rel="noreferrer noopener" className="block truncate underline underline-offset-2">
               Open Link
             </a>
           );

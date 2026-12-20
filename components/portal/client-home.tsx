@@ -175,7 +175,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
                     </span>
                   </span>
                   {i.onlineUrl ? (
-                    <a href={i.onlineUrl} target="_blank" rel="noreferrer" aria-describedby={`owing-${i.id}`} className={solid}>
+                    <a href={i.onlineUrl} target="_blank" rel="noreferrer noopener" aria-describedby={`owing-${i.id}`} className={solid}>
                       Pay Now
                     </a>
                   ) : null}
@@ -373,7 +373,7 @@ export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: S
                   <span className="font-heading text-[1.75rem] leading-none">{formatMoney(invoice.totalCents)}</span>
                   {invoice.canPayByCard ? <PayByCard invoiceId={invoice.id} label="Pay by Card" /> : null}
                   {invoice.status !== "paid" && invoice.onlineUrl ? (
-                    <a href={invoice.onlineUrl} target="_blank" rel="noreferrer" className={invoice.canPayByCard ? quiet : solid}>
+                    <a href={invoice.onlineUrl} target="_blank" rel="noreferrer noopener" className={invoice.canPayByCard ? quiet : solid}>
                       {invoice.canPayByCard ? "View Invoice" : "View and Pay"}
                     </a>
                   ) : null}

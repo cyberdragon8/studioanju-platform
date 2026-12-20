@@ -296,7 +296,7 @@ export function SuggestedActions({ messageId, actions }: { messageId: string; ac
       <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Suggested</span>
       {actions.map((a, i) =>
         a.href ? (
-          <a key={`${a.kind}-${i}`} href={a.href} className="inline-flex h-9 items-center rounded-md bg-card px-4 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-coarse:h-11">
+          <a key={`${a.kind}-${i}`} href={a.href} rel="noreferrer noopener" className="inline-flex h-9 items-center rounded-md bg-card px-4 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-coarse:h-11">
             {a.label}
           </a>
         ) : (
