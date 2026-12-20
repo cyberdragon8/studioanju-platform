@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
-import { NextStepProvider, OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
+import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
 import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
 import { HelpIconLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: LayoutProps<"/projects/[proje
  * Every project page sits inside this: a compact header with the project's key facts, then a bar of tabs that
  * stays in view while scrolling. Each tab is its own page, so a long project never has to be one long screen.
  */
-export default async function ProjectLayout({ children, params }: LayoutProps<"/projects/[projectId]">) {
+export default async function ProjectLayout({ children, menurow, params }: LayoutProps<"/projects/[projectId]">) {
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   // The words beside menu pages, such as "12 to choose", are extras: a problem reading one never stops the project showing.
@@ -69,7 +69,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   return (
     // The navigation sits under the phone's top bar, and at the very top once the side menu shows instead. It is one
     // row of areas, plus a row of the current area's pages when the area has more than one.
-    <div className="[--tabs-h:6.65rem] [--tabs-top:3.75rem] lg:[--tabs-top:0px]">
+    <div className="[--tabs-h:6.9rem] [--tabs-top:3.75rem] lg:[--tabs-top:0px]">
       <header data-guide="project.header" className="rise -mt-2 sm:-mt-5">
         <ProjectCrumbs base={base} name={project.name} />
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
@@ -125,12 +125,10 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
         </>
       </header>
 
-      {/* The overview hands its next step up to the menu's second row. */}
-      <NextStepProvider>
-        <ProjectTabs base={base} groups={groups} />
+      {/* The menu's second row on the Overview (next step and Activity) comes from the @menurow slot, drawn on the server. */}
+      <ProjectTabs base={base} groups={groups} overviewRow={menurow} />
 
-        <WorkspaceBody base={base}>{children}</WorkspaceBody>
-      </NextStepProvider>
+      <WorkspaceBody base={base}>{children}</WorkspaceBody>
     </div>
   );
 }

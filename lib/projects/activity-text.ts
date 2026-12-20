@@ -24,7 +24,8 @@ export type ActivityContext = {
   canSeeCosts: boolean;
 };
 
-export type ActivityItem = { id: string; text: string; href: string | null; linkLabel: string | null; at: Date };
+/** `kind` is the first part of the logged action, such as "room" or "presentation", for the row's icon. */
+export type ActivityItem = { id: string; text: string; href: string | null; linkLabel: string | null; at: Date; kind?: string };
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -459,7 +460,7 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
       text = `${who} made a change: ${humanise(entry.action)}`;
   }
 
-  return { id: entry.id, text, href: link.href, linkLabel: link.linkLabel, at: entry.createdAt };
+  return { id: entry.id, text, href: link.href, linkLabel: link.linkLabel, at: entry.createdAt, kind: entry.action.split(".")[0] };
 }
 
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Brisbane", year: "numeric", month: "2-digit", day: "2-digit" });
