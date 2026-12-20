@@ -1,5 +1,6 @@
 "use client";
 
+import { FormActions } from "@/components/form/form-page";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -233,14 +234,7 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderSettingsInp
           <TextAreaField<ReminderSettingsInput> name="bankDetails" label="Bank Details for Transfers" rows={4} maxLength={600} hint="Account name, BSB and account number. Shown on every reminder." />
         </div>
 
-        <div className="grid gap-3 border-t border-border/70 pt-6">
-          <FormError message={formError} />
-          <div>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving" : "Save Reminder Settings"}
-            </Button>
-          </div>
-        </div>
+        <FormActions submitLabel="Save Reminder Settings" error={formError} sticky={false} />
       </form>
     </FormProvider>
   );
@@ -262,16 +256,11 @@ export function MarginSettingsForm({ initial }: { initial: MarginSettingsInput }
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Margin guardrails" className="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
-        <TextField<MarginSettingsInput> name="warnBelow" label="Warn Below (%)" inputMode="decimal" autoComplete="off" placeholder="Each project's target" hint="Empty warns below each project's own target margin." />
-        <TextField<MarginSettingsInput> name="blockBelow" label="Block Below (%)" inputMode="decimal" autoComplete="off" placeholder="No block" hint="Below this, only a studio admin can continue. Empty never blocks." />
-        <div className="grid gap-3 border-t border-border/70 pt-6 sm:col-span-2">
-          <FormError message={formError} />
-          <div>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving" : "Save Margin Guardrails"}
-            </Button>
-          </div>
+      <form onSubmit={submit} noValidate aria-label="Margin guardrails" className="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+        <TextField<MarginSettingsInput> name="warnBelow" label="Warn Below (%)" inputMode="decimal" autoComplete="off" placeholder="Target" hint="Empty uses each project's target." />
+        <TextField<MarginSettingsInput> name="blockBelow" label="Block Below (%)" inputMode="decimal" autoComplete="off" placeholder="None" hint="Below this, admins only. Empty never blocks." />
+        <div className="col-span-full">
+          <FormActions submitLabel="Save Margin Guardrails" error={formError} sticky={false} />
         </div>
       </form>
     </FormProvider>
