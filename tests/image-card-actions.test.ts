@@ -4,7 +4,7 @@ import { actionLabels, actionOrder, MAX_VISIBLE, planImageActions, type ImageAct
 describe("planImageActions", () => {
   it("shows every action when there are three or fewer", () => {
     expect(planImageActions("render", ["download", "delete", "view"])).toEqual({ visible: ["view", "delete", "download"], overflow: [] });
-    expect(planImageActions("catalogue", ["addToRoom", "favourite", "view"])).toEqual({ visible: ["view", "favourite", "addToRoom"], overflow: [] });
+    expect(planImageActions("catalogue", ["favourite", "addToRoom", "view"])).toEqual({ visible: ["view", "addToRoom", "favourite"], overflow: [] });
   });
 
   it("keeps View and Delete showing for inspiration and puts the rest in More", () => {

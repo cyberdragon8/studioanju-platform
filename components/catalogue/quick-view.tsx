@@ -2,26 +2,20 @@
 
 import { ArrowRight, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { toast } from "sonner";
-import { addToRoom, getQuickView, listAddTargets, listProjectRooms, type QuickView } from "@/app/(app)/catalogue/search-actions";
+import { getQuickView, quickAddToRoom, type QuickView } from "@/app/(app)/catalogue/search-actions";
 import { genericFailure } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { UseForPiece } from "@/components/schemes/scheme-forms";
-import type { CatalogueCard, PieceTarget } from "./product-grid";
+import { AddToRoomPicker, useAddedToast } from "./add-to-room";
+import type { CatalogueCard, PieceTarget, SlotTarget } from "./product-grid";
 
-const selectClass = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
-const NEW_ITEM = "__new__";
-
-type Room = { id: string; name: string; slots: { id: string; name: string }[] };
 
 /**
  * A slide-over from the right with a product's picture, details and prices, and Add to Room.
  * It is a native dialog, so focus stays inside while open and Escape closes it.
  */
-export function QuickViewPanel({ card, canAddToRoom, forPiece = null, onClose }: { card: CatalogueCard | null; canAddToRoom: boolean; forPiece?: PieceTarget | null; onClose: () => void }) {
+export function QuickViewPanel({ card, canAddToRoom, forPiece = null, forSlot = null, onClose }: { card: CatalogueCard | null; canAddToRoom: boolean; forPiece?: PieceTarget | null; forSlot?: SlotTarget | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<{ id: string; product: QuickView | null; error: string | null } | null>(null);
   const titleId = useId();
@@ -84,6 +78,16 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, onClose }:
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 sm:px-8">
+            {canAddToRoom && product && !product.discontinued && !forPiece ? (
+              <section aria-label="Add to Room" data-guide="catalogue.quick-add" className="mb-6 grid gap-2 rounded-xl bg-card p-4 ring-1 ring-foreground/[0.08]">
+                <h3 className="font-sans text-sm font-semibold">Add to Room</h3>
+                {forSlot ? (
+                  <AddToSlotButton target={forSlot} productId={product.id} productName={product.name} />
+                ) : (
+                  <AddToRoomPicker compact product={{ id: product.id, name: product.name, productType: card.productType, variants: product.variants }} />
+                )}
+              </section>
+            ) : null}
             {card.image ? (
               // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
               <img src={card.image} alt={card.name} referrerPolicy="no-referrer" className="aspect-square w-full rounded-2xl bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" />
@@ -146,7 +150,6 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, onClose }:
                 </ul>
 
                 {forPiece && !product.discontinued ? <UseForPiece target={forPiece} variants={product.variants.map((v) => ({ id: v.id, name: v.name, available: v.available }))} /> : null}
-                {canAddToRoom && !product.discontinued && !forPiece ? <AddToRoom product={product} /> : null}
 
                 <Link href={`/catalogue/${product.id}`} className="mt-8 inline-flex min-h-11 items-center gap-1.5 font-medium underline underline-offset-4">
                   Open Product Page
@@ -161,162 +164,36 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, onClose }:
   );
 }
 
-function AddToRoom({ product }: { product: QuickView }) {
-  const router = useRouter();
-  const ids = { project: useId(), room: useId(), item: useId(), name: useId(), option: useId() };
-  const priced = product.variants.filter((v) => v.retail !== "No price yet");
-  const [projects, setProjects] = useState<{ id: string; name: string }[] | null>(null);
-  const [rooms, setRooms] = useState<Room[] | null>(null);
-  const [projectId, setProjectId] = useState("");
-  const [roomId, setRoomId] = useState("");
-  const [slotId, setSlotId] = useState(NEW_ITEM);
-  const [name, setName] = useState("");
-  const [variantId, setVariantId] = useState((priced[0] ?? product.variants[0])?.id ?? "");
+/** One click to add the product to the Selections item the catalogue was opened from. */
+function AddToSlotButton({ target, productId, productName }: { target: SlotTarget; productId: string; productName: string }) {
+  const showAdded = useAddedToast();
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    listAddTargets()
-      .then((r) => live && setProjects(r.projects))
-      .catch(() => live && setProjects([]));
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  async function chooseProject(id: string) {
-    setProjectId(id);
-    setRoomId("");
-    setSlotId(NEW_ITEM);
-    setRooms(null);
-    if (!id) return;
-    const r = await listProjectRooms(id).catch(() => null);
-    setRooms(r?.ok ? r.rooms : []);
-    if (r?.ok && r.rooms.length === 1) setRoomId(r.rooms[0].id);
-  }
-
-  const room = rooms?.find((r) => r.id === roomId) ?? null;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!projectId) return setError("Choose a project");
-    if (!roomId) return setError("Choose a room");
-    if (slotId === NEW_ITEM && name.trim().length < 2) return setError("Enter what is needed, like Armchair");
-    setSaving(true);
-    const result = await addToRoom({ projectId, roomId, variantId, slotId: slotId === NEW_ITEM ? "" : slotId, newItemName: slotId === NEW_ITEM ? name : "" }).catch(() => null);
-    setSaving(false);
-    if (!result) return setError(genericFailure);
-    if (!result.ok) return setError("formError" in result ? result.formError : (Object.values(result.fieldErrors).flat().filter(Boolean)[0] ?? genericFailure));
-    const itemName = slotId === NEW_ITEM ? name.trim() : (room?.slots.find((s) => s.id === slotId)?.name ?? "the item");
-    toast.success(`Added to ${itemName} in ${room?.name ?? "the room"}`, { action: { label: "Open Selections", onClick: () => router.push(`/projects/${projectId}/schedule`) } });
-    // Ready for another: the new item now exists, so it is offered in the list.
-    if (slotId === NEW_ITEM) await chooseProject(projectId).then(() => setRoomId(roomId));
-    setName("");
-  }
-
   return (
-    <form onSubmit={submit} aria-label="Add to room" noValidate className="mt-8 grid gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/[0.08]">
-      <div>
-        <h3 className="text-xl">Add to Room</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Adds this product as an option for an item in a room. It shows on the Selections page, ready to choose.</p>
-      </div>
-      {projects && projects.length === 0 ? (
-        <p className="text-sm">
-          There are no open projects yet.{" "}
-          <Link href="/projects/new" className="underline underline-offset-4">
-            Start a New Project
-          </Link>
+    <div className="grid gap-1.5">
+      <p className="text-[13px] text-muted-foreground">
+        To {target.slotName} in the {target.roomName}
+      </p>
+      <Button
+        type="button"
+        disabled={busy}
+        className="justify-self-start pointer-coarse:h-11"
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          const result = await quickAddToRoom({ projectId: target.projectId, roomId: target.roomId, productId, variantId: "", slotId: target.slotId, newItemName: "", quantity: 1 }).catch(() => null);
+          setBusy(false);
+          if (!result?.ok) return setError(result && "formError" in result ? result.formError : genericFailure);
+          showAdded(result, target.projectId, productName, 1);
+        }}
+      >
+        {busy ? "Adding" : `Add to ${target.roomName}`}
+      </Button>
+      {error ? (
+        <p role="alert" className="text-[13px] text-destructive">
+          {error}
         </p>
-      ) : (
-        <>
-          <div className="grid gap-1.5">
-            <label htmlFor={ids.project} className="text-sm font-medium">
-              Project
-            </label>
-            <select id={ids.project} className={selectClass} value={projectId} disabled={!projects} onChange={(e) => void chooseProject(e.target.value)}>
-              <option value="">{projects ? "Choose a project" : "Loading projects"}</option>
-              {projects?.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {projectId && rooms && rooms.length === 0 ? <p className="text-sm text-muted-foreground">This project has no rooms yet. Add a room on the project&apos;s Rooms tab first.</p> : null}
-          {rooms?.length ? (
-            <div className="grid gap-1.5">
-              <label htmlFor={ids.room} className="text-sm font-medium">
-                Room
-              </label>
-              <select
-                id={ids.room}
-                className={selectClass}
-                value={roomId}
-                onChange={(e) => {
-                  setRoomId(e.target.value);
-                  setSlotId(NEW_ITEM);
-                }}
-              >
-                <option value="">Choose a room</option>
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-          {room ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <label htmlFor={ids.item} className="text-sm font-medium">
-                  Item
-                </label>
-                <select id={ids.item} className={selectClass} value={slotId} onChange={(e) => setSlotId(e.target.value)}>
-                  {room.slots.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                  <option value={NEW_ITEM}>New Item</option>
-                </select>
-              </div>
-              {slotId === NEW_ITEM ? (
-                <div className="grid gap-1.5">
-                  <label htmlFor={ids.name} className="text-sm font-medium">
-                    New Item Name
-                  </label>
-                  <Input id={ids.name} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="For example, Armchair" autoComplete="off" />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-          {product.variants.length > 1 ? (
-            <div className="grid gap-1.5">
-              <label htmlFor={ids.option} className="text-sm font-medium">
-                Option
-              </label>
-              <select id={ids.option} className={selectClass} value={variantId} onChange={(e) => setVariantId(e.target.value)}>
-                {product.variants.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}, {v.retail}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-          {error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          ) : null}
-          <Button type="submit" disabled={saving || !projects} className="justify-self-start pointer-coarse:h-11">
-            {saving ? "Adding" : "Add to Room"}
-          </Button>
-        </>
-      )}
-    </form>
+      ) : null}
+    </div>
   );
 }

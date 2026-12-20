@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Heart } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { AddProductsMenu } from "@/components/catalogue/add-products-menu";
@@ -15,6 +16,8 @@ import { requirePermission } from "@/lib/auth/session";
 import { cachedMarginSettings, cachedProductTypes, cachedRules, cachedSupplierOptions } from "@/lib/catalogue/cached";
 import { PRODUCT_TYPES } from "@/lib/catalogue/product-types";
 import { countWithoutSizes, listProducts } from "@/lib/catalogue/queries";
+import { db } from "@/lib/db";
+import { rooms, roomSlots } from "@/lib/db/schema";
 import { pieceToFind } from "@/lib/schemes/queries";
 import { startSearch } from "@/lib/catalogue/search";
 import { COST_SORTS, DEFAULT_PAGE_SIZE, hasSize, isAddedKey, isPageSize, isShape, isSortKey, parseCmField, parseView, VIEW_COOKIE, type SizeLimits, type SortKey } from "@/lib/catalogue/search-query";
@@ -53,6 +56,9 @@ type Search = {
   piece?: string;
   scheme?: string;
   project?: string;
+  // From Browse the Catalogue on an item in Selections: the room and item to add products to.
+  room?: string;
+  slot?: string;
 };
 
 // Size fields are in centimetres in the address and millimetres in the query. A range typed backwards is swapped.
@@ -118,7 +124,20 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     can(actor, "projects.manage") && uuid.safeParse(search.piece).success && uuid.safeParse(search.scheme).success && uuid.safeParse(search.project).success
       ? await pieceToFind(ctx.studio.id, search.project!, search.scheme!, search.piece!)
       : null;
-  const forPiece = pieceTarget ? { projectId: search.project!, schemeId: search.scheme!, pieceId: search.piece!, pieceName: pieceTarget.name } : null;
+  const forPiece = pieceTarget ? { projectId: search.project!, schemeId: search.scheme!, pieceId: search.piece!, pieceName: pieceTarget.name, roomName: pieceTarget.roomName } : null;
+  // Came from an item in Selections: the + on each product adds it to that item in one click.
+  const slotTarget =
+    !forPiece && can(actor, "projects.manage") && uuid.safeParse(search.slot).success && uuid.safeParse(search.room).success && uuid.safeParse(search.project).success
+      ? ((
+          await db
+            .select({ slotName: roomSlots.name, roomName: rooms.name })
+            .from(roomSlots)
+            .innerJoin(rooms, eq(roomSlots.roomId, rooms.id))
+            .where(and(eq(roomSlots.studioId, ctx.studio.id), eq(roomSlots.projectId, search.project!), eq(roomSlots.roomId, search.room!), eq(roomSlots.id, search.slot!)))
+            .limit(1)
+        )[0] ?? null)
+      : null;
+  const forSlot = slotTarget ? { projectId: search.project!, roomId: search.room!, slotId: search.slot!, roomName: slotTarget.roomName, slotName: slotTarget.slotName } : null;
   const results: ResultsView = {
     q,
     pageSize: filter.pageSize,
@@ -132,6 +151,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     sizeFiltered: hasSize(filter.size),
     suggestions: PRODUCT_TYPES.filter((t) => categories.includes(t.key) && t.placeable).slice(0, 6).map((t) => ({ key: t.key, name: t.name })),
     forPiece,
+    forSlot,
   };
   // Each search gets its own boundary, so a new search shows its text matches at once rather than waiting for the blend.
   const searchKey = JSON.stringify(search);
@@ -165,6 +185,16 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
               </p>
               <Link href={`/projects/${forPiece.projectId}/schemes/${forPiece.schemeId}`} className="inline-flex h-10 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:bg-muted pointer-coarse:h-11">
                 Back to the Scheme
+              </Link>
+            </div>
+          ) : null}
+          {forSlot ? (
+            <div role="note" data-guide="catalogue.add-for-item" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+              <p className="text-[15px] leading-relaxed">
+                Adding products to <span className="font-medium">{forSlot.slotName}</span> in the {forSlot.roomName}. Choose the plus on any product to add it in one click.
+              </p>
+              <Link href={`/projects/${forSlot.projectId}/schedule`} className="inline-flex h-10 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:bg-muted pointer-coarse:h-11">
+                Back to Selections
               </Link>
             </div>
           ) : null}

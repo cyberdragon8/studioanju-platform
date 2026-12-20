@@ -153,23 +153,21 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   await expect(panel).toContainText("Costs You");
   await expect(panel).toContainText("$1,260");
   const add = panel.getByRole("form", { name: "Add to room" });
-  await add.getByRole("button", { name: "Add to Room" }).click();
-  await expect(add.getByRole("alert")).toHaveText("Choose a project");
+  await expect(add.getByRole("button", { name: "Add" })).toBeDisabled();
   await add.getByLabel("Project", { exact: true }).selectOption({ label: projectName });
   await expect(add.getByLabel("Room", { exact: true })).toHaveValue(/[0-9a-f-]{36}/);
   await expect(add.getByLabel("Item", { exact: true })).toHaveValue("__new__");
-  await add.getByLabel("New Item Name").fill("Armchair");
-  await add.getByRole("button", { name: "Add to Room" }).click();
-  await expect(text(page, "Added to Armchair in Reading Nook")).toBeVisible();
+  await add.getByRole("button", { name: "Add" }).click();
+  await expect(text(page, `Added to Reading Nook, ${productName}`)).toBeVisible();
   // The new item is now offered for the next product.
-  await expect(add.getByLabel("Item", { exact: true })).toContainText("Armchair");
+  await expect(add.getByLabel("Item", { exact: true })).not.toHaveValue("__new__");
   await panel.getByRole("button", { name: "Close" }).click();
   await expect(panel).toBeHidden();
 
   // The product is an option on the new item, not selected.
   await page.goto(`${projectUrl}/schedule`);
   await button(page, "1 Option").click();
-  const options = page.getByRole("list", { name: "Options for Armchair" }).filter(shown);
+  const options = page.getByRole("list", { name: /^Options for / }).filter(shown);
   await expect(options).toContainText(productName);
   await expect(options.getByRole("button", { name: `Select ${productName}` })).toBeVisible();
 

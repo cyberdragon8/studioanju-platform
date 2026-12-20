@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { setFavourite } from "@/app/(app)/catalogue/favourite-actions";
+import { quickAddToRoom, chooseCatalogueProductForPiece } from "@/app/(app)/catalogue/search-actions";
 import { genericFailure } from "@/components/form/field";
 import { ImageCardActions, imageCardHost, type ImageCardAction } from "@/components/ui/image-card-actions";
 import { cn } from "@/lib/utils";
+import { AddToRoomPicker, useAddedToast } from "./add-to-room";
 import { QuickViewPanel } from "./quick-view";
 
 export type CatalogueCard = {
@@ -34,13 +36,18 @@ export type CatalogueCard = {
   isNew: boolean;
   /** Starred by the studio. */
   favourite: boolean;
+  /** The product's type key, such as "sofa", used to name a new item and find matching ones. */
+  productType: string | null;
 };
 
 /** A scheme piece being found a product for, from Find a Product on a scheme. */
-export type PieceTarget = { projectId: string; schemeId: string; pieceId: string; pieceName: string };
+export type PieceTarget = { projectId: string; schemeId: string; pieceId: string; pieceName: string; roomName?: string };
+
+/** An item in Selections being added to, from Browse the Catalogue on that item. */
+export type SlotTarget = { projectId: string; roomId: string; slotId: string; roomName: string; slotName: string };
 
 /** The catalogue's product cards. Each opens its product page. The buttons over the photo open Quick View, a slide-over with Add to Room, or star the product. */
-export function ProductGrid({ cards, canAddToRoom, forPiece = null }: { cards: CatalogueCard[]; canAddToRoom: boolean; forPiece?: PieceTarget | null }) {
+export function ProductGrid({ cards, canAddToRoom, forPiece = null, forSlot = null }: { cards: CatalogueCard[]; canAddToRoom: boolean; forPiece?: PieceTarget | null; forSlot?: SlotTarget | null }) {
   const [open, setOpen] = useState<CatalogueCard | null>(null);
   return (
     <>
@@ -83,25 +90,26 @@ export function ProductGrid({ cards, canAddToRoom, forPiece = null }: { cards: C
                 </span>
               </span>
             </Link>
-            <CatalogueCardActions card={p} canAddToRoom={canAddToRoom && !forPiece} onOpen={() => setOpen(p)} />
+            <CatalogueCardActions card={p} canAddToRoom={canAddToRoom} forPiece={forPiece} forSlot={forSlot} onOpen={() => setOpen(p)} />
             <Link href={`/catalogue/similar?product=${p.id}`} aria-label={`Find similar to ${p.name}`} className="mt-1.5 inline-flex min-h-11 items-center self-start text-[13px] underline underline-offset-4 pointer-fine:min-h-0">
               Find Similar
             </Link>
           </li>
         ))}
       </ul>
-      <QuickViewPanel card={open} canAddToRoom={canAddToRoom} forPiece={forPiece} onClose={() => setOpen(null)} />
+      <QuickViewPanel card={open} canAddToRoom={canAddToRoom} forPiece={forPiece} forSlot={forSlot} onClose={() => setOpen(null)} />
     </>
   );
 }
 
 /**
- * The quick buttons over a product photo: Quick View, the Favourites star and Add to Room (which opens Quick View, where
- * the Add to Room form is). A starred product keeps its star in view. The star shows the change at once and puts it
- * back if the server refuses.
+ * The quick buttons over a product photo: Quick View, Add to Room and the Favourites star. Add to Room opens a small
+ * picker for the project, room, item and how many. Opened from an item in Selections or a scheme piece, it adds
+ * straight to that room in one click instead. A starred product keeps its star in view.
  */
-function CatalogueCardActions({ card, canAddToRoom, onOpen }: { card: CatalogueCard; canAddToRoom: boolean; onOpen: () => void }) {
+function CatalogueCardActions({ card, canAddToRoom, forPiece, forSlot, onOpen }: { card: CatalogueCard; canAddToRoom: boolean; forPiece: PieceTarget | null; forSlot: SlotTarget | null; onOpen: () => void }) {
   const router = useRouter();
+  const showAdded = useAddedToast();
   const [on, setOn] = useState(card.favourite);
   const actions: ImageCardAction[] = [
     { kind: "view", label: "Quick View", onSelect: onOpen },
@@ -122,6 +130,29 @@ function CatalogueCardActions({ card, canAddToRoom, onOpen }: { card: CatalogueC
       },
     },
   ];
-  if (canAddToRoom) actions.push({ kind: "addToRoom", onSelect: onOpen });
+  if (canAddToRoom && forSlot) {
+    actions.push({
+      kind: "addToRoom",
+      label: `Add to ${forSlot.roomName}`,
+      onSelect: async () => {
+        const result = await quickAddToRoom({ projectId: forSlot.projectId, roomId: forSlot.roomId, productId: card.id, variantId: "", slotId: forSlot.slotId, newItemName: "", quantity: 1 }).catch(() => null);
+        if (!result?.ok) return void toast.error(result && "formError" in result ? result.formError : genericFailure);
+        showAdded(result, forSlot.projectId, card.name, 1);
+      },
+    });
+  } else if (canAddToRoom && forPiece) {
+    actions.push({
+      kind: "addToRoom",
+      label: forPiece.roomName ? `Add to ${forPiece.roomName}` : `Use for ${forPiece.pieceName}`,
+      onSelect: async () => {
+        const result = await chooseCatalogueProductForPiece(forPiece, card.id).catch(() => null);
+        if (!result?.ok) return void toast.error(result && "formError" in result ? result.formError : genericFailure);
+        toast.success(`Added to ${forPiece.roomName ?? "the scheme"}, ${card.name}`, { action: { label: "Back to the Scheme", onClick: () => router.push(`/projects/${forPiece.projectId}/schemes/${forPiece.schemeId}`) } });
+        router.refresh();
+      },
+    });
+  } else if (canAddToRoom) {
+    actions.push({ kind: "addToRoom", panel: (close) => <AddToRoomPicker compact autoFocus product={{ id: card.id, name: card.name, productType: card.productType }} onAdded={close} /> });
+  }
   return <ImageCardActions context="catalogue" name={card.name} actions={actions} tone="light" />;
 }

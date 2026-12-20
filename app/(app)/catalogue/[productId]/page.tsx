@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { AddToRoomCard, PhoneAddToRoomBar } from "@/components/catalogue/add-to-room";
 import { ProductForm, VariantPriceForm } from "@/components/catalogue/product-form";
 import { ProductSource } from "@/components/clipper/product-source";
 import { RequestSampleButton } from "@/components/finishes/sample-request-form";
@@ -12,6 +13,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { CollectionPicker, FavouriteButton } from "@/components/sourcing/favourite-button";
 import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { and, eq } from "drizzle-orm";
+import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { productClips } from "@/lib/db/schema";
@@ -69,6 +71,10 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       : { label: "Last Price Change", value: "None", detail: "The price has not changed since it was added" },
     { label: "Last Checked by an Import", value: product.lastSeenAt ? formatTimestamp(product.lastSeenAt) : "Never", detail: product.lastSeenAt ? (product.source === "scrape" ? "Seen on the supplier's website" : "Seen in an import or a refresh") : "No import has read this product" },
   ];
+  const canAdd = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.manage");
+  // Add to Room sits where it is seen without scrolling: atop the right column on a wide screen, above the picture
+  // on an iPad, and as a bar fixed to the bottom on a phone.
+  const addProduct = canAdd && !product.discontinuedAt ? { id: product.id, name: product.name, productType: product.productType ?? null, variants: variants.map((v) => ({ id: v.id, name: v.name, retail: v.retailCents == null ? "No price yet" : formatMoney(v.retailCents) })) } : null;
   const variantName = (id: string) => variants.find((v) => v.id === id)?.name ?? "";
 
   return (
@@ -112,6 +118,12 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
         ))}
       </dl>
 
+      {addProduct ? (
+        <>
+          <AddToRoomCard product={addProduct} className="mb-6 hidden sm:grid lg:hidden" />
+          <PhoneAddToRoomBar product={addProduct} />
+        </>
+      ) : null}
       <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <figure className="rise lg:sticky lg:top-8">
           {productImageSrc(product) ? (
@@ -125,51 +137,54 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
           ) : null}
         </figure>
 
-        <Panel
-          className="rise"
-          title={
-            <span className="flex items-center gap-2">
-              Prices and Margin <HelpTip tip="product.cost" />
-            </span>
-          }
-        >
-          <ul className="grid gap-5">
-            {variants.map((v) => {
-              const cost = tradeCost({ retailCents: v.retailCents, tradeCents: v.tradeCents, brand: product.brand, category: product.category, supplierDiscountBps: supplier.defaultDiscountBps, rules });
-              const margin = marginAtRetail(v.retailCents, cost.costCents);
-              return (
-                <li key={v.id} className="@container rounded-xl bg-background/60 p-5 ring-1 ring-foreground/[0.06]">
-                  <p className="font-medium">
-                    {v.name}
-                    {v.sku ? <span className="font-normal text-muted-foreground">, code {v.sku}</span> : null}
-                    {v.available ? null : <span className="font-normal text-destructive">, out of stock</span>}
-                  </p>
-                  <dl className="mt-4 grid gap-4 text-sm @md:grid-cols-3">
-                    <div>
-                      <dt className="text-muted-foreground">Retail</dt>
-                      <dd className="mt-1 font-heading text-[1.75rem] leading-none">{formatMoney(v.retailCents)}</dd>
+        <div className="grid min-w-0 content-start gap-6 sm:gap-8">
+          {addProduct ? <AddToRoomCard product={addProduct} className="max-lg:hidden" /> : null}
+          <Panel
+            className="rise"
+            title={
+              <span className="flex items-center gap-2">
+                Prices and Margin <HelpTip tip="product.cost" />
+              </span>
+            }
+          >
+            <ul className="grid gap-5">
+              {variants.map((v) => {
+                const cost = tradeCost({ retailCents: v.retailCents, tradeCents: v.tradeCents, brand: product.brand, category: product.category, supplierDiscountBps: supplier.defaultDiscountBps, rules });
+                const margin = marginAtRetail(v.retailCents, cost.costCents);
+                return (
+                  <li key={v.id} className="@container rounded-xl bg-background/60 p-5 ring-1 ring-foreground/[0.06]">
+                    <p className="font-medium">
+                      {v.name}
+                      {v.sku ? <span className="font-normal text-muted-foreground">, code {v.sku}</span> : null}
+                      {v.available ? null : <span className="font-normal text-destructive">, out of stock</span>}
+                    </p>
+                    <dl className="mt-4 grid gap-4 text-sm @md:grid-cols-3">
+                      <div>
+                        <dt className="text-muted-foreground">Retail</dt>
+                        <dd className="mt-1 font-heading text-[1.75rem] leading-none">{formatMoney(v.retailCents)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Costs You</dt>
+                        <dd className="mt-1 font-heading text-[1.75rem] leading-none">{formatMoney(cost.costCents)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Margin at Retail</dt>
+                        <dd className="mt-1 font-heading text-[1.75rem] leading-none text-brand">{margin ? `${formatMoney(margin.marginCents)} (${formatPercent(margin.marginBps)})` : "Not set"}</dd>
+                      </div>
+                    </dl>
+                    <p className="mb-5 mt-3 text-sm text-muted-foreground">
+                      Cost based on: {basisLabels[cost.basis]}
+                      {cost.discountBps ? `, ${formatPercent(cost.discountBps)} off retail` : ""}. Prices include GST.
+                    </p>
+                    <div className="border-t border-border/70 pt-5">
+                      <VariantPriceForm productId={product.id} variantId={v.id} label={v.name} initial={{ retail: moneyInputValue(v.retailCents), trade: moneyInputValue(v.tradeCents) }} />
                     </div>
-                    <div>
-                      <dt className="text-muted-foreground">Costs You</dt>
-                      <dd className="mt-1 font-heading text-[1.75rem] leading-none">{formatMoney(cost.costCents)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Margin at Retail</dt>
-                      <dd className="mt-1 font-heading text-[1.75rem] leading-none text-brand">{margin ? `${formatMoney(margin.marginCents)} (${formatPercent(margin.marginBps)})` : "Not set"}</dd>
-                    </div>
-                  </dl>
-                  <p className="mb-5 mt-3 text-sm text-muted-foreground">
-                    Cost based on: {basisLabels[cost.basis]}
-                    {cost.discountBps ? `, ${formatPercent(cost.discountBps)} off retail` : ""}. Prices include GST.
-                  </p>
-                  <div className="border-t border-border/70 pt-5">
-                    <VariantPriceForm productId={product.id} variantId={v.id} label={v.name} initial={{ retail: moneyInputValue(v.retailCents), trade: moneyInputValue(v.tradeCents) }} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Panel>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+        </div>
       </div>
 
       <ProductSource studioId={ctx.studio.id} productId={product.id} productName={product.name} url={product.url} />

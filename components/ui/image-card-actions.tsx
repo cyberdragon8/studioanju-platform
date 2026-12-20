@@ -2,8 +2,9 @@
 
 import { Camera, Download, Ellipsis, ImagePlus, LayoutTemplate, Maximize2, Pencil, Plus, Star, SwatchBook, Trash2, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { actionLabels, planImageActions, type ImageActionKind, type ImageCardContext } from "@/lib/ui/image-card-actions";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,8 @@ export type ImageCardAction = {
   currentRoomId?: string;
   onMove?: (roomId: string) => void | Promise<unknown>;
   confirm?: { message: string; confirmLabel?: string; onConfirm: () => void | Promise<unknown> };
+  /** A small panel that opens under the button, such as the quick Add to Room picker. Given a way to close it. */
+  panel?: (close: () => void) => ReactNode;
 };
 
 const icons: Record<ImageActionKind, LucideIcon> = {
@@ -68,6 +71,7 @@ const nameOf = (a: ImageCardAction) => a.label ?? (a.kind === "favourite" && a.p
  */
 export function ImageCardActions({ context, name, actions, tone = "dark", className }: { context: ImageCardContext; name: string; actions: ImageCardAction[]; tone?: "dark" | "light"; className?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [confirming, setConfirming] = useState<ImageCardAction | null>(null);
   const [busy, setBusy] = useState(false);
   const viewer = useRef<HTMLDialogElement>(null);
@@ -77,7 +81,7 @@ export function ImageCardActions({ context, name, actions, tone = "dark", classN
   const visible = plan.visible.map((k) => byKind.get(k)!);
   const overflow = plan.overflow.map((k) => byKind.get(k)!);
   const viewImage = byKind.get("view")?.image;
-  const held = menuOpen || Boolean(confirming) || busy;
+  const held = menuOpen || panelOpen || Boolean(confirming) || busy;
 
   // A click outside the confirm box, or Escape, closes it without deleting.
   useEffect(() => {
@@ -131,6 +135,20 @@ export function ImageCardActions({ context, name, actions, tone = "dark", classN
             {moveItems(a)}
           </DropdownMenuContent>
         </DropdownMenu>
+      );
+    }
+    if (a.panel) {
+      const panel = a.panel;
+      return (
+        <Popover open={panelOpen} onOpenChange={setPanelOpen}>
+          <Tooltip>
+            <TooltipTrigger render={<PopoverTrigger aria-label={`${label}: ${name}`} className={look(a)} />}>{glyph}</TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>
+          <PopoverContent align="end" aria-label={`${label}: ${name}`} className="w-80 p-3">
+            {panelOpen ? panel(() => setPanelOpen(false)) : null}
+          </PopoverContent>
+        </Popover>
       );
     }
     if (a.href && !a.confirm && !a.image) render = a.download ? <a href={a.href} download={a.download} /> : <Link href={a.href} />;

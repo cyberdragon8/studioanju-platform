@@ -17,7 +17,7 @@ export const actionOrder: Record<ImageCardContext, ImageActionKind[]> = {
   render: ["view", "delete", "download", "edit"],
   schemeProduct: ["view", "delete"],
   sitePhoto: ["view", "delete", "download", "inspiration"],
-  catalogue: ["view", "favourite", "addToRoom", "edit"],
+  catalogue: ["view", "addToRoom", "favourite", "edit"],
   finish: ["view", "edit", "delete"],
 };
 
