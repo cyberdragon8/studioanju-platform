@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getArticle } from "@/content/help/registry";
-import { allSteps, journey, modules, modulesFor } from "@/content/learn/modules";
+import { allSteps, areas, modules, modulesFor } from "@/content/learn/modules";
 import { anchorExists, runLearnCheck } from "@/lib/learn/check";
 import { checkLessonText, fleschKincaidGrade, sentences, syllables, words } from "@/lib/learn/readability";
-import { byStep, moduleProgress, overallProgress, stepState } from "@/lib/learn/progress";
+import { byStep, groupProgress, learnActivity, moduleHref, moduleProgress, overallProgress, stepState } from "@/lib/learn/progress";
 import { fillRoute, matchRoute, routeParams, stepsForRoute } from "@/lib/learn/routes";
 import { keyWords, lessonMatches } from "@/lib/learn/search";
 
@@ -55,13 +55,10 @@ describe("lesson registry", () => {
     }
   });
 
-  it("opens a real module from every journey stage", () => {
-    expect(journey).toHaveLength(12);
-    for (const j of journey) {
-      const m = modules.find((x) => x.id === j.module);
-      expect(m, j.stage).toBeDefined();
-      if (j.step) expect(m!.steps.some((s) => s.slug === j.step), j.stage).toBe(true);
-    }
+  it("puts every module in exactly one area of the path", () => {
+    const listed = areas.flatMap((a) => a.modules);
+    expect(new Set(listed).size).toBe(listed.length);
+    expect([...listed].sort()).toEqual(modules.map((m) => m.id).sort());
   });
 
   it("keeps Finance and Team from designers", () => {
@@ -164,6 +161,34 @@ describe("progress", () => {
     const o = overallProgress(list, byStep(first.steps.map((s) => rec(s.id, s.version))));
     expect(o.modulesDone).toBe(1);
     expect(o.steps).toBe(first.steps.length);
+  });
+
+  it("takes an area's modules together", () => {
+    const other = modules.find((m) => m.id === "proposals")!;
+    const none = byStep([]);
+    expect(groupProgress([moduleProgress(mod, none), moduleProgress(other, none)]).state).toBe("new");
+    const half = byStep(mod.steps.map((s) => rec(s.id, s.version)));
+    const g = groupProgress([moduleProgress(mod, half), moduleProgress(other, half)]);
+    expect(g.state).toBe("started");
+    expect(g.total).toBe(mod.steps.length + other.steps.length);
+    expect(g.done).toBe(mod.steps.length);
+    const changed = { ...mod, steps: mod.steps.map((s, i) => (i === 0 ? { ...s, version: s.version + 1 } : s)) };
+    expect(groupProgress([moduleProgress(changed, half), moduleProgress(other, half)]).state).toBe("updated");
+    expect(moduleHref(changed, moduleProgress(changed, half))).toBe(`/learn/leads/${mod.steps[0].slug}?refresher=1`);
+    expect(moduleHref(mod, moduleProgress(mod, none))).toBe("/learn/leads");
+  });
+
+  it("works out the last step and the streak in Brisbane time", () => {
+    const at = (iso: string) => ({ stepId: "x", completedVersion: 1, completedAt: new Date(iso) });
+    const now = new Date("2026-12-20T02:00:00Z"); // midday 20 Dec in Brisbane
+    expect(learnActivity([], now)).toEqual({ daysAgo: null, last: null, streak: 0 });
+    // 20, 19 and 18 Dec in Brisbane, with a gap before 16 Dec.
+    const a = learnActivity([at("2026-12-19T23:00:00Z"), at("2026-12-19T01:00:00Z"), at("2026-12-17T20:00:00Z"), at("2026-12-16T01:00:00Z")], now);
+    expect(a.daysAgo).toBe(0);
+    expect(a.streak).toBe(3);
+    // Last step yesterday still counts the streak; two days ago ends it.
+    expect(learnActivity([at("2026-12-19T01:00:00Z"), at("2026-12-18T01:00:00Z")], now)).toMatchObject({ daysAgo: 1, streak: 2 });
+    expect(learnActivity([at("2026-12-17T01:00:00Z"), at("2026-12-16T01:00:00Z")], now)).toMatchObject({ daysAgo: 3, streak: 0 });
   });
 });
 

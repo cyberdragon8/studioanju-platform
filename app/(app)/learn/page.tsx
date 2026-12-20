@@ -1,14 +1,16 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CalendarCheck, Clock, Flame, ListChecks, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { captured } from "@/content/learn/manifest";
-import { journey, modulesFor } from "@/content/learn/modules";
-import { JourneyMap, type JourneyNode } from "@/components/learn/journey-map";
-import { Shot } from "@/components/learn/shot";
+import { areas, modulesFor } from "@/content/learn/modules";
+import type { LessonModule } from "@/content/learn/types";
+import { AllLessons, type LessonGroup } from "@/components/learn/all-lessons";
+import { LearnIcon } from "@/components/learn/icons";
+import { IconTile, LessonBar, LessonStateLabel, type LessonState } from "@/components/learn/lesson-state";
+import { largeAction, largePrimary } from "@/components/projects/workspace/ui";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireContext } from "@/lib/auth/session";
-import { byStep, moduleProgress, moduleStateLabel, overallProgress, stepState } from "@/lib/learn/progress";
+import { byStep, groupProgress, learnActivity, moduleHref, moduleProgress, overallProgress, stepState, type ModuleProgress } from "@/lib/learn/progress";
 import { progressFor } from "@/lib/learn/queries";
 import { cn } from "@/lib/utils";
 
@@ -17,52 +19,82 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Learn" };
 
+const sectionTitle = "font-sans text-lg font-semibold tracking-tight";
+
 /** About how long every lesson takes together, rounded to the nearest half hour once it is over an hour. */
 function totalTime(minutes: number) {
-  if (minutes < 60) return `About ${minutes} minutes in total`;
+  if (minutes < 60) return `About ${minutes} minutes`;
   const hours = Math.round(minutes / 30) / 2;
-  return `About ${hours} ${hours === 1 ? "hour" : "hours"} in total`;
+  return `About ${hours} ${hours === 1 ? "hour" : "hours"}`;
 }
 
-/** A ring that fills as steps are done. */
-function ProgressRing({ fraction }: { fraction: number }) {
-  const r = 26;
+const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Brisbane" });
+
+/** The small line under the step count: a streak, or when the last step was done. */
+function activityLine(a: ReturnType<typeof learnActivity>): { streak: boolean; text: string } {
+  if (a.daysAgo === null || !a.last) return { streak: false, text: "Your first step takes about a minute" };
+  if (a.streak >= 2) return { streak: true, text: `${a.streak} day streak, last step ${a.daysAgo === 0 ? "today" : "yesterday"}` };
+  if (a.daysAgo === 0) return { streak: false, text: "Last step today" };
+  if (a.daysAgo === 1) return { streak: false, text: "Last step yesterday" };
+  if (a.daysAgo < 14) return { streak: false, text: `Last step ${a.daysAgo} days ago` };
+  return { streak: false, text: `Last step on ${shortDate.format(a.last)}` };
+}
+
+/**
+ * A ring that fills as steps are done. The track is split into one arc per lesson, so even at 0% it reads as a plan
+ * to work through rather than an empty gauge.
+ */
+function ProgressRing({ fraction, parts }: { fraction: number; parts: number[] }) {
+  const r = 52;
   const c = 2 * Math.PI * r;
+  const total = parts.reduce((n, p) => n + p, 0) || 1;
+  const gap = parts.length > 1 ? 3 : 0;
+  const segments = parts.map((p, i) => {
+    const before = parts.slice(0, i).reduce((n, x) => n + x, 0);
+    return { offset: -(before / total) * c, len: Math.max(0, (p / total) * c - gap) };
+  });
+  const percent = fraction >= 1 ? 100 : Math.floor(fraction * 100);
   return (
-    <svg aria-hidden viewBox="0 0 64 64" className="size-16 shrink-0 -rotate-90">
-      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-foreground/10" />
-      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} className="stroke-clay motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700" style={{ opacity: fraction > 0 ? 1 : 0 }} />
-    </svg>
+    <div className="relative size-32 shrink-0">
+      <svg aria-hidden viewBox="0 0 120 120" className="size-full -rotate-90">
+        {segments.map((s, i) => (
+          <circle key={i} cx="60" cy="60" r={r} fill="none" strokeWidth="8" strokeDasharray={`${s.len} ${c}`} strokeDashoffset={s.offset} className="stroke-foreground/[0.09]" />
+        ))}
+        {fraction > 0 ? (
+          <circle cx="60" cy="60" r={r} fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${fraction * c} ${c}`} className={cn(fraction >= 1 ? "stroke-[var(--success)]" : "stroke-clay", "motion-safe:transition-[stroke-dasharray] motion-safe:duration-700")} />
+        ) : null}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums">
+          {percent}
+          <span className="ml-0.5 text-base font-medium text-muted-foreground">%</span>
+        </span>
+        <span className="mt-1 text-[11px] font-medium text-muted-foreground">{fraction >= 1 ? "All Done" : "Complete"}</span>
+      </div>
+    </div>
   );
 }
+
+function cardState(m: LessonModule, p: ModuleProgress): LessonState {
+  return m.pendingCapture ? "soon" : p.state;
+}
+
+const lift = "card-link transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 motion-reduce:hover:translate-y-0";
+const chip = "inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-xs font-medium text-foreground/80";
 
 export default async function LearnPage() {
   const ctx = await requireContext();
   if (ctx.role === "client") notFound();
   const mods = modulesFor(ctx.role);
-  const records = byStep(await progressFor(ctx.studio.id, ctx.user.id));
-  const overall = overallProgress(
-    mods.filter((m) => !m.pendingCapture),
-    records,
-  );
+  const rawRecords = await progressFor(ctx.studio.id, ctx.user.id);
+  const records = byStep(rawRecords);
+  const ready = mods.filter((m) => !m.pendingCapture);
+  const overall = overallProgress(ready, records);
   const progress = new Map(mods.map((m) => [m.id, moduleProgress(m, records)]));
-
-  // Designers do not see Finance, so its stop on the path is shown but not opened.
-  const nodes: JourneyNode[] = journey.map((j) => {
-    const mod = mods.find((m) => m.id === j.module);
-    if (!mod) return { stage: j.stage, label: j.label, icon: j.icon, href: null, fraction: 0, state: "For Admins" };
-    if (mod.pendingCapture) return { stage: j.stage, label: j.label, icon: j.icon, href: null, fraction: 0, state: "Coming Soon" };
-    const step = j.step ? mod.steps.find((s) => s.slug === j.step) : undefined;
-    const p = progress.get(mod.id)!;
-    if (step) {
-      const st = stepState(step, records.get(step.id));
-      return { stage: j.stage, label: j.label, icon: j.icon, href: `/learn/${mod.id}/${step.slug}`, fraction: st === "todo" ? 0 : 1, state: st === "todo" ? "Not Started" : st === "done" ? "Done" : "Updated" };
-    }
-    return { stage: j.stage, label: j.label, icon: j.icon, href: `/learn/${mod.id}`, fraction: p.fraction, state: moduleStateLabel[p.state] };
-  });
+  const readyIds = new Set(ready.flatMap((m) => m.steps.map((s) => s.id)));
+  const activity = activityLine(learnActivity(rawRecords.filter((r) => readyIds.has(r.stepId))));
 
   const started = overall.steps > 0;
-  const ready = mods.filter((m) => !m.pendingCapture);
   const next = ready.find((m) => progress.get(m.id)!.state !== "done");
   const lesson = next ?? ready[0];
   const lessonProgress = lesson ? progress.get(lesson.id)! : undefined;
@@ -70,108 +102,180 @@ export default async function LearnPage() {
   const partWay = !allDone && Boolean(lessonProgress && lessonProgress.state !== "new");
   const action = allDone ? "Review" : partWay || started ? "Continue" : "Start Lesson";
   const href = !lesson || !lessonProgress ? "/learn" : allDone || lessonProgress.state === "new" ? `/learn/${lesson.id}` : lessonProgress.state === "updated" ? `/learn/${lesson.id}/${lessonProgress.updated[0].slug}?refresher=1` : `/learn/${lesson.id}/${lessonProgress.next.slug}`;
+  const ActivityIcon = activity.streak ? Flame : CalendarCheck;
+
+  // The path: each area this person sees, with its lessons taken together. The area holding the next lesson is lit.
+  const path = areas
+    .map((a) => {
+      const list = a.modules.flatMap((id) => mods.filter((m) => m.id === id));
+      const live = list.filter((m) => !m.pendingCapture);
+      const g = groupProgress(live.map((m) => progress.get(m.id)!));
+      const target = live.find((m) => progress.get(m.id)!.state !== "done") ?? live[0];
+      const state: LessonState = live.length ? g.state : "soon";
+      return {
+        ...a,
+        list,
+        lessons: list.length,
+        steps: live.reduce((n, m) => n + m.steps.length, 0),
+        minutes: live.reduce((n, m) => n + m.minutes, 0),
+        fraction: g.fraction,
+        state,
+        href: target ? moduleHref(target, progress.get(target.id)!) : null,
+        current: !allDone && Boolean(next && a.modules.includes(next.id)),
+      };
+    })
+    .filter((a) => a.list.length > 0);
+
+  const groups: LessonGroup[] = path.map((a) => ({
+    id: a.id,
+    title: a.title,
+    lessons: a.list.map((m) => {
+      const p = progress.get(m.id)!;
+      return {
+        id: m.id,
+        title: m.title,
+        summary: m.summary,
+        icon: m.icon,
+        steps: m.steps.length,
+        minutes: m.minutes,
+        state: cardState(m, p),
+        fraction: p.fraction,
+        href: m.pendingCapture ? null : moduleHref(m, p),
+        words: m.steps.map((s) => s.title).join(" "),
+        next: !allDone && m.id === next?.id,
+      };
+    }),
+  }));
 
   return (
     <>
       <PageHeader title="Learn" eyebrow="Training" route="/learn" intro="Short picture lessons. Follow the path or pick any lesson." />
 
-      <section aria-labelledby="training-title" data-guide="learn.progress" className="rise -mt-4 mb-10 rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 id="training-title" className="text-base">
-            Your Training
-          </h2>
-          {ctx.role === "studio_admin" ? (
-            <Link href="/settings/team#training" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-              Team Progress
-            </Link>
-          ) : null}
-        </div>
-        <div className="mt-5 grid items-center gap-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-8">
-          <div className="flex items-center gap-4">
-            <ProgressRing fraction={overall.fraction} />
-            <div>
-              <p className="text-base font-medium">
-                {overall.steps} of {overall.totalSteps} Steps
+      <section aria-labelledby="training-title" data-guide="learn.progress" className="rise -mt-4 mb-12 rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-0">
+          <div className="flex items-center gap-5 lg:pr-8">
+            <ProgressRing fraction={overall.fraction} parts={ready.map((m) => m.steps.length)} />
+            <div className="min-w-0">
+              <h2 id="training-title" className={sectionTitle}>
+                Your Training
+              </h2>
+              <p className="mt-2 text-[15px] font-medium">
+                <span className="tabular-nums">{overall.steps}</span> of <span className="tabular-nums">{overall.totalSteps}</span> steps
               </p>
-              <p className="mt-0.5 text-sm text-muted-foreground">{totalTime(ready.reduce((n, m) => n + m.minutes, 0))}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{totalTime(ready.reduce((n, m) => n + m.minutes, 0))} in total</p>
+              <p className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                <ActivityIcon aria-hidden className={cn("size-3.5 shrink-0", activity.streak && "text-clay")} />
+                {activity.text}
+              </p>
             </div>
           </div>
-          {lesson ? (
-            <Link href={href} className="group flex min-w-0 items-center gap-4 rounded-xl p-1.5 transition-colors hover:bg-muted/60 md:border-l md:border-border/70 md:pl-8">
-              <div className="w-28 shrink-0 sm:w-36">
-                <Shot shot={captured(lesson.steps[0].id)} alt="" icon={lesson.icon} markers={false} zoom priority className="rounded-lg shadow-none" />
+
+          {lesson && lessonProgress ? (
+            <div className="min-w-0 border-t border-border/70 pt-6 lg:border-l lg:border-t-0 lg:px-8 lg:pt-0">
+              <p className="text-[13px] font-medium text-muted-foreground">{allDone ? "All Done, Review Any Lesson" : lessonProgress.state === "updated" ? "Updated Since You Finished" : "Up Next"}</p>
+              <div className="mt-3 flex min-w-0 items-start gap-4">
+                <IconTile tone="brand" size="lg">
+                  <LearnIcon name={lesson.icon} strokeWidth={1.75} />
+                </IconTile>
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg font-semibold leading-snug tracking-tight">{lesson.title}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{lesson.summary}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className={chip}>
+                      <ListChecks aria-hidden className="size-3.5 text-muted-foreground" />
+                      {lesson.steps.length} Steps
+                    </span>
+                    <span className={chip}>
+                      <Clock aria-hidden className="size-3.5 text-muted-foreground" />
+                      {lesson.minutes} Minutes
+                    </span>
+                    {lessonProgress.state === "started" ? <LessonStateLabel state="started" label={`${lessonProgress.done} of ${lessonProgress.total} Done`} className="ml-1 text-xs" /> : null}
+                    {lessonProgress.state === "updated" ? <LessonStateLabel state="updated" label={`${lessonProgress.updated.length} Changed`} className="ml-1 text-xs" /> : null}
+                  </div>
+                  <ol aria-label={`Steps in ${lesson.title}`} className="mt-4 flex max-w-sm gap-1">
+                    {lesson.steps.map((s) => {
+                      const st = stepState(s, records.get(s.id));
+                      const current = !allDone && s.id === lessonProgress.next.id;
+                      return (
+                        <li key={s.id} title={s.title} className={cn("h-1.5 flex-1 rounded-full", st === "done" ? "bg-clay" : st === "updated" ? "bg-clay/45" : current ? "bg-foreground/35" : "bg-foreground/10")}>
+                          <span className="sr-only">
+                            {s.title}, {st === "done" ? "done" : st === "updated" ? "updated" : current ? "next" : "not started"}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-sm text-muted-foreground">{allDone ? "All Done" : started ? "Next Up" : "First Lesson"}</p>
-                <p className="font-semibold text-base leading-snug">{lesson.title}</p>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  {lesson.steps.length} Steps, {lesson.minutes} Minutes
-                </p>
-              </div>
-            </Link>
+            </div>
           ) : null}
+
           {lesson ? (
-            <Link href={href} className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-primary px-6 text-[15px] font-medium text-primary-foreground transition-colors hover:bg-primary/85">
-              {action}
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
+            <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col lg:pl-8">
+              <Link href={href} className={largePrimary}>
+                {action}
+                <ArrowRight aria-hidden />
+              </Link>
+              {ctx.role === "studio_admin" ? (
+                <Link href="/settings/team#training" className={largeAction}>
+                  <Users aria-hidden />
+                  Team Progress
+                </Link>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </section>
 
-      <section aria-labelledby="journey-title" className="rise rounded-2xl bg-card px-4 pb-8 pt-7 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-8">
-        <h2 id="journey-title" className="text-base">
-          The Journey of a Job
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">Twelve stops, from a new lead to the last invoice. Click a stop to learn it.</p>
-        <div className="mt-6">
-          <JourneyMap nodes={nodes} />
+      <section aria-labelledby="path-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h2 id="path-title" className={sectionTitle}>
+            Your Path
+          </h2>
+          <p className="text-sm text-muted-foreground">From your first lead to the last invoice, in the order you work.</p>
         </div>
-      </section>
-
-      <section aria-labelledby="modules-title" className="mt-14">
-        <h2 id="modules-title" className="text-base">
-          All Lessons
-        </h2>
-        <ul className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {mods.map((m, i) => {
-            const p = progress.get(m.id)!;
-            const first = m.steps[0];
+        <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {path.map((a, i) => {
+            const upNext = a.current && a.state === "new";
             const body = (
               <>
-                <Shot shot={captured(first.id)} alt="" icon={m.icon} markers={false} className="rounded-lg shadow-none" />
-                <div className="mt-4 flex items-baseline justify-between gap-3">
-                  <h3 className="text-base leading-snug">{m.title}</h3>
-                  <span className="shrink-0 text-xs text-muted-foreground">{i + 1}</span>
+                <div className="flex items-start justify-between gap-3">
+                  <IconTile tone={a.current ? "brand" : "neutral"}>
+                    <LearnIcon name={a.icon} strokeWidth={1.75} />
+                  </IconTile>
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">{i + 1}</span>
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">{m.summary}</p>
-                <div className="mt-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                  <span>
-                    {m.steps.length} Steps, {m.minutes} Minutes
-                  </span>
-                  <span className={cn(p.state === "updated" && "font-medium text-clay", p.state === "done" && "text-foreground")}>
-                    {m.pendingCapture ? "Coming Soon" : p.state === "updated" ? "Updated, 30 Second Refresher" : moduleStateLabel[p.state]}
-                  </span>
-                </div>
-                <div aria-hidden className="mt-2 h-1 overflow-hidden rounded-full bg-foreground/10">
-                  <div className="h-full rounded-full bg-clay" style={{ width: `${Math.round(p.fraction * 100)}%` }} />
+                <p className="mt-3 text-[15px] font-semibold leading-snug">{a.title}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {a.lessons} {a.lessons === 1 ? "Lesson" : "Lessons"}, {a.steps} Steps, {a.minutes} Min
+                </p>
+                <LessonBar fraction={a.fraction} className="mt-3" />
+                <div className="mt-2.5">
+                  <LessonStateLabel state={a.state} label={upNext ? "Up Next" : undefined} className={cn(upNext && "text-clay")} />
                 </div>
               </>
             );
-            const card = "flex h-full flex-col rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]";
+            const card = cn("flex h-full flex-col rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)]", a.current ? "ring-2 ring-clay/45" : "ring-1 ring-foreground/[0.06]");
             return (
-              <li key={m.id} className="rise" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-                {m.pendingCapture ? (
-                  <div className={cn(card, "opacity-70")}>{body}</div>
-                ) : (
-                  <Link href={p.state === "updated" ? `/learn/${m.id}/${p.updated[0].slug}?refresher=1` : `/learn/${m.id}`} className={cn(card, "card-link transition-shadow hover:shadow-[var(--shadow-lift)]")} data-guide={i === 0 ? "learn.module" : undefined}>
+              <li key={a.id} className="rise" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} aria-current={a.current ? "step" : undefined}>
+                {a.href ? (
+                  <Link href={a.href} className={cn(card, lift)}>
                     {body}
                   </Link>
+                ) : (
+                  <div className={cn(card, "opacity-70")}>{body}</div>
                 )}
               </li>
             );
           })}
-        </ul>
+        </ol>
+      </section>
+
+      <section aria-labelledby="modules-title" className="mt-14">
+        <h2 id="modules-title" className={sectionTitle}>
+          All Lessons
+        </h2>
+        <AllLessons groups={groups} />
       </section>
     </>
   );
