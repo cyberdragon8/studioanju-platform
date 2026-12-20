@@ -188,18 +188,34 @@ const plus = (s: string) =>
     .map(encodeURIComponent)
     .join("+");
 
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9\s/-]/g, " ")
+    .replace(/\//g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .join("-");
+
 /**
- * The realestate.com.au search for an address, opened by the designer in their own browser. It searches the
- * suburb, with the street as keywords so the home is near the top. Null when there is no address to search.
+ * The realestate.com.au page for an address, opened by the designer in their own browser. With a street number this
+ * is the home's own property page, which holds its past listing photos and floor plan even when it is not for sale.
+ * Without one it falls back to the sold search for the suburb. Null when there is no address to search.
  */
 export function realestateSearchUrl(raw: string | null | undefined): string | null {
   const a = parseAuAddress(raw);
   if (!a) return null;
-  const base = "https://www.realestate.com.au/buy/in-";
+  if (a.number && a.streetName && a.suburb && a.state && a.postcode) {
+    const words = a.streetName.split(/\s+/);
+    const last = STREET_TYPES[words[words.length - 1].toLowerCase().replace(/\.$/, "")];
+    if (last) words[words.length - 1] = last;
+    const street = `${a.unit ? `${a.unit} ` : ""}${a.number} ${words.join(" ")}`;
+    return `https://www.realestate.com.au/property/${slug(`${street} ${a.suburb} ${a.state} ${a.postcode}`)}/`;
+  }
+  const base = "https://www.realestate.com.au/sold/in-";
   if (a.suburb) {
     const where = `${plus(a.suburb)}${a.state ? `,+${plus([a.state, a.postcode].filter(Boolean).join(" "))}` : a.postcode ? `,+${a.postcode}` : ""}`;
-    const keywords = a.number && a.streetName ? `${a.number} ${a.streetName}` : null;
-    return `${base}${where}/list-1${keywords ? `?keywords=${encodeURIComponent(keywords)}` : ""}`;
+    return `${base}${where}/list-1`;
   }
   if (a.postcode) return `${base}${a.postcode}/list-1`;
   return `${base}${plus(a.label.replace(/,/g, " "))}/list-1`;

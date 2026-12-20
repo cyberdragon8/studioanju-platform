@@ -52,16 +52,16 @@ describe("streetKey", () => {
 
 describe("realestateSearchUrl", () => {
   it("searches the suburb with the street as keywords", () => {
-    expect(realestateSearchUrl("12 Smith Street, Paddington NSW 2021")).toBe("https://www.realestate.com.au/buy/in-paddington,+nsw+2021/list-1?keywords=12%20Smith%20Street");
+    expect(realestateSearchUrl("12 Smith Street, Paddington NSW 2021")).toBe("https://www.realestate.com.au/property/12-smith-st-paddington-nsw-2021/");
   });
 
   it("handles suburbs of more than one word, and no postcode", () => {
-    expect(realestateSearchUrl("5 Acland St St Kilda VIC")).toBe("https://www.realestate.com.au/buy/in-st+kilda,+vic/list-1?keywords=5%20Acland%20St");
+    expect(realestateSearchUrl("5 Acland St St Kilda VIC")).toBe("https://www.realestate.com.au/sold/in-st+kilda,+vic/list-1");
   });
 
   it("searches a suburb alone, or a postcode alone", () => {
-    expect(realestateSearchUrl("Paddington NSW")).toBe("https://www.realestate.com.au/buy/in-paddington,+nsw/list-1");
-    expect(realestateSearchUrl("2021")).toBe("https://www.realestate.com.au/buy/in-2021/list-1");
+    expect(realestateSearchUrl("Paddington NSW")).toBe("https://www.realestate.com.au/sold/in-paddington,+nsw/list-1");
+    expect(realestateSearchUrl("2021")).toBe("https://www.realestate.com.au/sold/in-2021/list-1");
   });
 
   it("is null without an address", () => {
