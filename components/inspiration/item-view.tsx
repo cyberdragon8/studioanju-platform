@@ -1,20 +1,23 @@
 "use client";
 
-import { Ellipsis, LayoutTemplate, Maximize2, RefreshCw, SwatchBook, Trash2, X } from "lucide-react";
+import { Ellipsis, LayoutTemplate, Maximize2, RefreshCw, ShoppingBag, SwatchBook, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { deleteItem, generateConcepts, updateItem } from "@/app/(app)/projects/inspiration-actions";
+import { ShopThisPhoto } from "@/components/pictures/shop-this-photo";
+import { smallAction, smallPrimary } from "@/components/projects/workspace/ui";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 /** The picture, large, opening full screen on click. */
 export function ImageViewer({ src, alt }: { src: string; alt: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[3px] bg-muted ring-1 ring-foreground/10">
+      <button type="button" onClick={() => dialog.current?.showModal()} className="group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10">
         {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
         <img src={src} alt={alt} className="block aspect-[4/3] w-full object-cover" />
         <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-card/90 px-2 py-1 text-[12px] font-medium opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -40,7 +43,10 @@ export function ImageViewer({ src, alt }: { src: string; alt: string }) {
 
 type Values = { note: string; roomId: string; onMoodboard: boolean };
 
-/** The picture's actions: use it in the style profile, move it to a room, make it again, or delete it. */
+/**
+ * The picture's actions as one row of compact buttons: Shop This Photo first and filled, then use it in the style
+ * profile, move it to a room, make it again, and More (delete).
+ */
 export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref, profileHref }: { projectId: string; itemId: string; rooms: { id: string; name: string }[]; values: Values; prompt: string | null; backHref: string; profileHref: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -77,13 +83,17 @@ export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Link href={profileHref} className="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted pointer-coarse:h-11">
-        <SwatchBook aria-hidden className="size-4" strokeWidth={1.7} />
+      <ShopThisPhoto projectId={projectId} source="inspiration" id={itemId} look={smallPrimary}>
+        <ShoppingBag aria-hidden strokeWidth={1.8} />
+        Shop This Photo
+      </ShopThisPhoto>
+      <Link href={profileHref} className={smallAction}>
+        <SwatchBook aria-hidden strokeWidth={1.8} />
         Use in Style Profile
       </Link>
       <DropdownMenu>
-        <DropdownMenuTrigger disabled={busy !== null} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11">
-          <LayoutTemplate aria-hidden className="size-4" strokeWidth={1.7} />
+        <DropdownMenuTrigger disabled={busy !== null} className={cn(smallAction, "cursor-pointer outline-none")}>
+          <LayoutTemplate aria-hidden strokeWidth={1.8} />
           {busy === "move" ? "Moving" : "Move to Room"}
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-auto min-w-56">
@@ -100,10 +110,10 @@ export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref
         </DropdownMenuContent>
       </DropdownMenu>
       {prompt ? (
-        <Button type="button" variant="outline" onClick={regenerate} disabled={busy !== null}>
-          <RefreshCw aria-hidden className="size-4" strokeWidth={1.7} />
+        <button type="button" onClick={regenerate} disabled={busy !== null} className={cn(smallAction, "cursor-pointer")}>
+          <RefreshCw aria-hidden strokeWidth={1.8} />
           {busy === "again" ? "Making" : "Regenerate"}
-        </Button>
+        </button>
       ) : null}
       {confirming ? (
         <span className="inline-flex items-center gap-2">
@@ -116,8 +126,8 @@ export function ItemActions({ projectId, itemId, rooms, values, prompt, backHref
         </span>
       ) : (
         <DropdownMenu>
-          <DropdownMenuTrigger aria-label="More Actions" className="inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:size-11">
-            <Ellipsis aria-hidden className="size-4" />
+          <DropdownMenuTrigger aria-label="More Actions" title="More Actions" className={cn(smallAction, "w-8 cursor-pointer px-0 outline-none pointer-coarse:w-10")}>
+            <Ellipsis aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-auto min-w-44">
             <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
