@@ -21,6 +21,9 @@ import { rooms, roomSlots } from "@/lib/db/schema";
 import { pieceToFind } from "@/lib/schemes/queries";
 import { cachedSupplierLogos } from "@/lib/suppliers/logo";
 import { startSearch } from "@/lib/catalogue/search";
+import { loadRoomContext, styleClosenessFor } from "@/lib/catalogue/room-context";
+import type { RoomRanking } from "@/lib/catalogue/room-fit";
+import { RoomContextBar } from "@/components/catalogue/room-context-bar";
 import { COST_SORTS, DEFAULT_PAGE_SIZE, hasSize, isAddedKey, isPageSize, isShape, isSortKey, parseCmField, parseView, VIEW_COOKIE, type SizeLimits, type SortKey } from "@/lib/catalogue/search-query";
 import { parseMoney } from "@/lib/pricing/money";
 import { catalogueMarginTargetBps } from "@/lib/pricing/guardrail";
@@ -60,6 +63,10 @@ type Search = {
   // From Browse the Catalogue on an item in Selections: the room and item to add products to.
   room?: string;
   slot?: string;
+  // Searching for a room from anywhere: ?project=&room=&item=, the item being optional.
+  item?: string;
+  // Show Only What Fits, when searching for a room.
+  fits?: string;
 };
 
 // Size fields are in centimetres in the address and millimetres in the query. A range typed backwards is swapped.
@@ -78,6 +85,38 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   const remembered = parseView(jar.get(VIEW_COOKIE)?.value);
   const allowed = (value: unknown): value is SortKey => isSortKey(value) && (showCosts || !COST_SORTS.includes(value));
   const supplierId = z.uuid().safeParse(search.supplier).success ? search.supplier : undefined;
+  // Came from Find a Product on a scheme: name the piece, and offer Use for This Piece on each product.
+  const uuid = z.uuid();
+  const pieceTarget =
+    can(actor, "projects.manage") && uuid.safeParse(search.piece).success && uuid.safeParse(search.scheme).success && uuid.safeParse(search.project).success
+      ? await pieceToFind(ctx.studio.id, search.project!, search.scheme!, search.piece!)
+      : null;
+  const forPiece = pieceTarget ? { projectId: search.project!, schemeId: search.scheme!, pieceId: search.piece!, pieceName: pieceTarget.name, roomName: pieceTarget.roomName } : null;
+  // Came from an item in Selections: the + on each product adds it to that item in one click. ?item= names it too.
+  const slotParam = search.slot ?? search.item;
+  const slotTarget =
+    !forPiece && can(actor, "projects.manage") && uuid.safeParse(slotParam).success && uuid.safeParse(search.room).success && uuid.safeParse(search.project).success
+      ? ((
+          await db
+            .select({ slotName: roomSlots.name, roomName: rooms.name })
+            .from(roomSlots)
+            .innerJoin(rooms, eq(roomSlots.roomId, rooms.id))
+            .where(and(eq(roomSlots.studioId, ctx.studio.id), eq(roomSlots.projectId, search.project!), eq(roomSlots.roomId, search.room!), eq(roomSlots.id, slotParam!)))
+            .limit(1)
+        )[0] ?? null)
+      : null;
+  const forSlot = slotTarget ? { projectId: search.project!, roomId: search.room!, slotId: slotParam!, roomName: slotTarget.roomName, slotName: slotTarget.slotName } : null;
+  // Searching for a room: from an item in Selections, a scheme piece, or ?project=&room=&item=. Each room is read
+  // with the studio's id, so another studio's room is never found.
+  const roomTarget = forSlot
+    ? { projectId: forSlot.projectId, roomId: forSlot.roomId, slotId: forSlot.slotId }
+    : forPiece && pieceTarget
+      ? { projectId: forPiece.projectId, roomId: pieceTarget.roomId, slotId: null, quantity: pieceTarget.quantity }
+      : can(actor, "projects.manage") && uuid.safeParse(search.project).success && uuid.safeParse(search.room).success
+        ? { projectId: search.project!, roomId: search.room!, slotId: null }
+        : null;
+  const roomContext = roomTarget ? await loadRoomContext(ctx.studio.id, roomTarget) : null;
+  const fitsOnly = Boolean(roomContext) && search.fits === "1";
   const q = search.q?.trim().slice(0, 100) ?? "";
   const filter = {
     supplierId,
@@ -92,11 +131,16 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     favouritesOnly: search.fav === "1",
     added: isAddedKey(search.added) ? search.added : null,
     updatedRecently: search.updated === "7d",
-    // With no order named: the closest matches for a search, otherwise the remembered order, or the newest products first.
-    sort: allowed(search.sort) ? search.sort : q ? ("best" as const) : allowed(remembered.sort) ? remembered.sort : ("newest" as const),
+    // With no order named: the closest matches for a search or for a room, otherwise the remembered order, or the newest products first.
+    sort: allowed(search.sort) ? search.sort : q || roomContext ? ("best" as const) : allowed(remembered.sort) ? remembered.sort : ("newest" as const),
     page: Math.max(1, Math.floor(Number(search.page)) || 1),
     pageSize: isPageSize(Number(search.per)) ? Number(search.per) : (remembered.per ?? DEFAULT_PAGE_SIZE),
   };
+  // For a room, the discount rules price each product for the budget, and the nearest looks to the room's style score
+  // its look. Both are read before the products, since Best Match orders by them.
+  const [roomRules, closeness] = roomContext ? await Promise.all([cachedRules(ctx.studio.id), styleClosenessFor(ctx.studio.id, roomContext.styleVector)]) : [[], new Map<string, number>()];
+  const room: RoomRanking | null = roomContext ? { size: roomContext.size, budget: roomContext.budget, policy: roomContext.policy, rules: roomRules, closeness, fitsOnly } : null;
+  const ranked = { ...filter, room };
   // The lists for the filters, the discount rules and the margin figure are cached per studio (lib/catalogue/cached.ts).
   // A search shows its text matches first, and blends in look-alike matches when the words' vector arrives.
   const [suppliers, categories, rules, marginSettings, found, logos] = await Promise.all([
@@ -105,7 +149,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     cachedRules(ctx.studio.id),
     // Margins are only shown to people who see costs, so only they need the studio's margin figure.
     showCosts ? cachedMarginSettings(ctx.studio.id) : Promise.resolve(null),
-    q ? startSearch(ctx.studio.id, { ...filter, q }) : listProducts(ctx.studio.id, filter).then((first) => ({ first: { ...first, parsed: null }, blended: null })),
+    q ? startSearch(ctx.studio.id, { ...ranked, q }) : listProducts(ctx.studio.id, ranked).then((first) => ({ first: { ...first, parsed: null }, blended: null })),
     // Each supplier's logo, a small tile beside its name on the cards. Null until logos are set up.
     cachedSupplierLogos(ctx.studio.id),
   ]);
@@ -121,26 +165,6 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     const query = params.toString();
     return query ? `/catalogue?${query}` : "/catalogue";
   })();
-  // Came from Find a Product on a scheme: name the piece, and offer Use for This Piece on each product.
-  const uuid = z.uuid();
-  const pieceTarget =
-    can(actor, "projects.manage") && uuid.safeParse(search.piece).success && uuid.safeParse(search.scheme).success && uuid.safeParse(search.project).success
-      ? await pieceToFind(ctx.studio.id, search.project!, search.scheme!, search.piece!)
-      : null;
-  const forPiece = pieceTarget ? { projectId: search.project!, schemeId: search.scheme!, pieceId: search.piece!, pieceName: pieceTarget.name, roomName: pieceTarget.roomName } : null;
-  // Came from an item in Selections: the + on each product adds it to that item in one click.
-  const slotTarget =
-    !forPiece && can(actor, "projects.manage") && uuid.safeParse(search.slot).success && uuid.safeParse(search.room).success && uuid.safeParse(search.project).success
-      ? ((
-          await db
-            .select({ slotName: roomSlots.name, roomName: rooms.name })
-            .from(roomSlots)
-            .innerJoin(rooms, eq(roomSlots.roomId, rooms.id))
-            .where(and(eq(roomSlots.studioId, ctx.studio.id), eq(roomSlots.projectId, search.project!), eq(roomSlots.roomId, search.room!), eq(roomSlots.id, search.slot!)))
-            .limit(1)
-        )[0] ?? null)
-      : null;
-  const forSlot = slotTarget ? { projectId: search.project!, roomId: search.room!, slotId: search.slot!, roomName: slotTarget.roomName, slotName: slotTarget.slotName } : null;
   const results: ResultsView = {
     q,
     pageSize: filter.pageSize,
@@ -156,7 +180,18 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     forPiece,
     forSlot,
     logos,
+    room,
   };
+  // The same address without the room, or with Show Only What Fits switched the other way, back on the first page.
+  const roomLinks = (() => {
+    if (!roomContext) return null;
+    const ROOM_KEYS = ["project", "room", "item", "slot", "piece", "scheme", "fits", "page"];
+    const keep = (drop: string[]) => new URLSearchParams(Object.entries(search).filter(([key, v]) => v && !drop.includes(key)) as [string, string][]);
+    const href = (params: URLSearchParams) => (params.toString() ? `/catalogue?${params}` : "/catalogue");
+    const fits = keep(["fits", "page"]);
+    if (!fitsOnly) fits.set("fits", "1");
+    return { clear: href(keep(ROOM_KEYS)), fits: href(fits) };
+  })();
   // Each search gets its own boundary, so a new search shows its text matches at once rather than waiting for the blend.
   const searchKey = JSON.stringify(search);
   const sizeNote = withoutSizes ? (
@@ -216,7 +251,17 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
               Favourites Only
             </Link>
           </CatalogueTabs>
-          <CatalogueFilters suppliers={supplierOptions} types={typeOptions} sort={filter.sort} canSeeCosts={showCosts} />
+          <CatalogueFilters
+            suppliers={supplierOptions}
+            types={typeOptions}
+            sort={filter.sort}
+            canSeeCosts={showCosts}
+            room={roomContext ? { size: roomContext.size, budget: roomContext.budget, policy: roomContext.policy } : null}
+            forSlot={forSlot}
+            forPiece={forPiece}
+            forRoom={roomContext && !forSlot && !forPiece ? { projectId: roomContext.projectId, roomId: roomContext.roomId, roomName: roomContext.roomName } : null}
+          />
+          {roomContext && roomLinks ? <RoomContextBar context={roomContext} fitsOnly={fitsOnly} clearHref={roomLinks.clear} fitsHref={roomLinks.fits} /> : null}
           {found.blended ? (
             <Suspense key={searchKey} fallback={<CatalogueResults result={found.first} view={results} refining />}>
               <BlendedResults blended={found.blended} first={found.first} view={results} />

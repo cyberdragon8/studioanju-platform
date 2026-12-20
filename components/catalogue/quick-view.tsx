@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { UseForPiece } from "@/components/schemes/scheme-forms";
 import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { AddToRoomPicker, useAddedToast } from "./add-to-room";
+import { SimilarRows } from "./similar-rows";
 import type { CatalogueCard, PieceTarget, SlotTarget } from "./product-grid";
 
 
@@ -152,6 +153,12 @@ export function QuickViewPanel({ card, canAddToRoom, forPiece = null, forSlot = 
                     </li>
                   ))}
                 </ul>
+
+                {product.alternatives.cheaper.length || product.alternatives.faster.length ? (
+                  <div className="mt-8">
+                    <SimilarRows alternatives={product.alternatives} canAddToRoom={canAddToRoom} forSlot={forSlot} forPiece={forPiece} narrow />
+                  </div>
+                ) : null}
 
                 {forPiece && !product.discontinued ? <UseForPiece target={forPiece} variants={product.variants.map((v) => ({ id: v.id, name: v.name, available: v.available }))} /> : null}
 

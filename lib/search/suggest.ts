@@ -16,6 +16,30 @@ export type Suggestion = {
   /** A small picture. Null shows an empty frame, undefined shows none. */
   image?: string | null;
   icon?: ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
+  /** A catalogue product's fuller row: price, cost, facts, availability, fit and the same product at another supplier. */
+  product?: ProductSuggestionDetail;
+  /** A row at the foot of the list, such as See All 214 Results. */
+  footer?: boolean;
+};
+
+export type ProductSuggestionDetail = {
+  /** What the client pays, such as "$491". */
+  price: string | null;
+  /** For people who see costs: "cost $393 · 20% margin". */
+  cost: string | null;
+  supplierName: string;
+  /** The supplier's small logo, once suppliers have one. */
+  supplierLogo: string | null;
+  /** Type, size and main colour or material, in that order. */
+  facts: string[];
+  /** "In stock", "8 weeks" or "Discontinued", when known. */
+  availability: { text: string; good: boolean } | null;
+  /** When searching for a room: "Fits the room", "Over budget by $200". */
+  fit: { text: string; good: boolean }[];
+  /** The same product from a second supplier. */
+  alsoAt: { id: string; supplierName: string; price: string | null } | null;
+  /** The product's type key, for naming a new item when it is quick added. */
+  productType: string | null;
 };
 
 const words = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);

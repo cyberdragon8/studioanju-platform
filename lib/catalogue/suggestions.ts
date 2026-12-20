@@ -1,5 +1,6 @@
 // Turns what the catalogue holds into suggestions for its search box. Pure, so it is unit tested.
-// Each suggestion's id says what choosing it does: "type:", "supplier:", "brand:", "colour:", "material:" or "product:".
+// Each suggestion's id says what choosing it does: "type:", "supplier:", "brand:", "colour:", "material:", "product:"
+// or "all:" (See All, searching for the words).
 
 import { formatMoney } from "@/lib/pricing/money";
 import { rankSuggestions, splitList, type Suggestion } from "@/lib/search/suggest";
@@ -11,8 +12,74 @@ export type SuggestionData = {
   brands: { value: string; n: number }[];
   colours: { value: string; n: number }[];
   materials: { value: string; n: number }[];
-  products: { id: string; name: string; image: string | null; supplierName: string; price: number | null }[];
+  products: SuggestedProduct[];
+  /** How many products the words find, for See All. */
+  total?: number;
 };
+
+export type SuggestedProduct = {
+  id: string;
+  name: string;
+  image: string | null;
+  supplierName: string;
+  /** What the client pays for one, in cents. */
+  price: number | null;
+  /** The supplier's picture address, for spotting the same product sold by two suppliers. */
+  imageUrl?: string | null;
+  widthMm?: number | null;
+  depthMm?: number | null;
+  heightMm?: number | null;
+  /** Type, size and main colour or material. */
+  facts?: string[];
+  availability?: { text: string; good: boolean } | null;
+  /** For people who see costs: "cost $393 · 20% margin". */
+  cost?: string | null;
+  fit?: { text: string; good: boolean }[];
+  productType?: string | null;
+};
+
+const normalName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const sizeOf = (p: SuggestedProduct) => (p.widthMm && p.depthMm && p.heightMm ? `${p.widthMm}x${p.depthMm}x${p.heightMm}` : null);
+
+/**
+ * The words in a picture's file name, less the supplier's own: "lightco-blacksmith1-obk.jpg" from Light Co gives
+ * blacksmith1 and obk. Two suppliers selling the same product often keep the maker's file name with their own prefix.
+ */
+function imageWords(url: string | null | undefined, supplierName: string): Set<string> {
+  const file = (url ?? "").split("?")[0].split("/").pop() ?? "";
+  const supplier = supplierName.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const words = file
+    .toLowerCase()
+    .replace(/\.[a-z0-9]+$/, "")
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 2 && !supplier.startsWith(w) && !["off", "on", "qn", "img", "image", "main", "large", "small", "jpg", "png", "webp"].includes(w));
+  return new Set(words);
+}
+
+/**
+ * Two rows are the same product sold by two suppliers: the same name, and a size that agrees when both are known,
+ * and pictures whose file names share at least two words (or the same file) when both have one.
+ */
+export function sameProduct(a: SuggestedProduct, b: SuggestedProduct): boolean {
+  if (a.supplierName === b.supplierName || normalName(a.name) !== normalName(b.name)) return false;
+  const [sa, sb] = [sizeOf(a), sizeOf(b)];
+  if (sa && sb && sa !== sb) return false;
+  if (!a.imageUrl || !b.imageUrl) return true;
+  const [wa, wb] = [imageWords(a.imageUrl, a.supplierName), imageWords(b.imageUrl, b.supplierName)];
+  const shared = [...wa].filter((w) => wb.has(w)).length;
+  return shared >= Math.min(2, wa.size, wb.size) && shared > 0 ? true : Boolean(sa && sb);
+}
+
+/** Each product once, with the same product from a second supplier carried as alsoAt. The first keeps its place. */
+export function mergeSameProduct(list: SuggestedProduct[]): (SuggestedProduct & { alsoAt: SuggestedProduct | null })[] {
+  const out: (SuggestedProduct & { alsoAt: SuggestedProduct | null })[] = [];
+  for (const p of list) {
+    const twin = out.find((o) => sameProduct(o, p));
+    if (twin) twin.alsoAt ??= p;
+    else out.push({ ...p, alsoAt: null });
+  }
+  return out;
+}
 
 const products = (n: number) => (n === 1 ? "1 product" : `${n.toLocaleString("en-AU")} products`);
 
@@ -28,7 +95,7 @@ function parts(rows: { value: string; n: number }[], query: string) {
   return rankSuggestions([...totals.values()].sort((a, b) => b.n - a.n), query, (p) => p.label, 4, { keepOrder: true });
 }
 
-export type ParsedSuggestion = { kind: "type" | "supplier" | "brand" | "colour" | "material" | "product"; value: string };
+export type ParsedSuggestion = { kind: "type" | "supplier" | "brand" | "colour" | "material" | "product" | "all"; value: string };
 
 /** What choosing a suggestion does, read from its id. */
 export function readSuggestion(id: string): ParsedSuggestion | null {
@@ -36,7 +103,7 @@ export function readSuggestion(id: string): ParsedSuggestion | null {
   const kind = id.slice(0, at);
   const value = id.slice(at + 1);
   if (at < 1 || !value) return null;
-  return ["type", "supplier", "brand", "colour", "material", "product"].includes(kind) ? { kind: kind as ParsedSuggestion["kind"], value } : null;
+  return ["type", "supplier", "brand", "colour", "material", "product", "all"].includes(kind) ? { kind: kind as ParsedSuggestion["kind"], value } : null;
 }
 
 export function buildCatalogueSuggestions(data: SuggestionData, query: string): Suggestion[] {
@@ -60,8 +127,29 @@ export function buildCatalogueSuggestions(data: SuggestionData, query: string): 
   ).map((b): Suggestion => ({ id: `brand:${b.value}`, label: b.value, group: "Brands", meta: products(Number(b.n)) }));
   const colours = parts(data.colours, query).map((c): Suggestion => ({ id: `colour:${c.label}`, label: c.label, group: "Colours", meta: products(c.n) }));
   const materials = parts(data.materials, query).map((m): Suggestion => ({ id: `material:${m.label}`, label: m.label, group: "Materials", meta: products(m.n) }));
-  const found = data.products.slice(0, 5).map(
-    (p): Suggestion => ({ id: `product:${p.id}`, label: p.name, group: "Products", image: p.image, detail: [p.supplierName, p.price != null ? formatMoney(p.price) : null].filter(Boolean).join(", ") }),
-  );
-  return [...types, ...suppliers, ...brands, ...colours, ...materials, ...found];
+  const found = mergeSameProduct(data.products)
+    .slice(0, 5)
+    .map(
+      (p): Suggestion => ({
+        id: `product:${p.id}`,
+        label: p.name,
+        group: "Products",
+        image: p.image,
+        detail: [p.supplierName, p.price != null ? formatMoney(p.price) : null].filter(Boolean).join(", "),
+        product: {
+          price: p.price != null ? formatMoney(p.price) : null,
+          cost: p.cost ?? null,
+          supplierName: p.supplierName,
+          supplierLogo: null,
+          facts: p.facts ?? [],
+          availability: p.availability ?? null,
+          fit: p.fit ?? [],
+          productType: p.productType ?? null,
+          alsoAt: p.alsoAt ? { id: p.alsoAt.id, supplierName: p.alsoAt.supplierName, price: p.alsoAt.price != null ? formatMoney(p.alsoAt.price) : null } : null,
+        },
+      }),
+    );
+  // See All, at the foot, when the words find more than the rows show.
+  const all: Suggestion[] = data.total && data.total > found.length ? [{ id: `all:${query}`, label: `See All ${data.total.toLocaleString("en-AU")} Results`, footer: true }] : [];
+  return [...types, ...suppliers, ...brands, ...colours, ...materials, ...found, ...all];
 }

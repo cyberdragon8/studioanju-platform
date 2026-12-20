@@ -28,6 +28,12 @@ type Props = Omit<ComponentProps<"input">, "value" | "onChange" | "onSelect" | "
   wrapperClassName?: string;
   /** Icons and buttons placed over the input, such as a search icon or a clear button. */
   children?: ReactNode;
+  /** Draws a suggestion's row in place of the usual picture, name and detail. Undefined keeps the usual row. */
+  renderOption?: (suggestion: Suggestion, state: { query: string; active: boolean }) => ReactNode;
+  /** Group headings in small spaced capitals (the default) or small Title Case. */
+  groupLabels?: "caps" | "title";
+  /** A key pressed while a suggestion is highlighted, such as A to quick add. Return true when it was used. */
+  onOptionKey?: (key: string, suggestion: Suggestion) => boolean;
 };
 
 /**
@@ -35,7 +41,7 @@ type Props = Omit<ComponentProps<"input">, "value" | "onChange" | "onSelect" | "
  * Escape closes the list, and a click or tap chooses one. With nothing highlighted, Enter searches as typed.
  * Works with suggestions from the page or fetched from the server, in light and dark mode.
  */
-export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestions, load, minLength, delay = 180, listLabel = "Suggestions", wrapperClassName, className, children, onKeyDown, onFocus, onBlur, ...input }: Props) {
+export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestions, load, minLength, delay = 180, listLabel = "Suggestions", wrapperClassName, className, children, renderOption, groupLabels = "caps", onOptionKey, onKeyDown, onFocus, onBlur, ...input }: Props) {
   const listId = useId();
   const optionId = (i: number) => `${listId}-o${i}`;
   const [focused, setFocused] = useState(false);
@@ -109,6 +115,8 @@ export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestion
       }
       setDismissed(true);
       onEnter?.(value);
+    } else if (current >= 0 && onOptionKey && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && onOptionKey(e.key, items[current])) {
+      e.preventDefault();
     } else if (e.key === "Tab") {
       if (current >= 0) pick(items[current]);
       else setDismissed(true);
@@ -167,7 +175,7 @@ export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestion
           ? groups.map(({ group, entries }, g) => (
               <div key={group || "all"} role="presentation">
                 {group ? (
-                  <div id={`${listId}-g${g}`} aria-hidden className="px-3 pb-1 pt-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  <div id={`${listId}-g${g}`} aria-hidden className={groupLabels === "title" ? "px-3 pb-1 pt-2.5 text-xs text-muted-foreground" : "px-3 pb-1 pt-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground"}>
                     {group}
                   </div>
                 ) : null}
@@ -182,35 +190,39 @@ export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestion
                       onPointerDown={(e) => e.preventDefault()}
                       onPointerMove={() => i !== current && setActive(i)}
                       onClick={() => pick(s)}
-                      className={cn("flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-md px-3 py-1.5 text-sm transition-colors", i === current ? "bg-muted" : "hover:bg-muted/60")}
+                      className={cn("flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-md px-3 py-1.5 text-sm transition-colors", s.footer && "mt-1 border-t border-border/70", i === current ? "bg-muted" : "hover:bg-muted/60")}
                     >
-                      {s.image !== undefined ? (
-                        s.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                          <img src={s.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-10 shrink-0 rounded-lg bg-white object-contain p-0.5 ring-1 ring-foreground/[0.06]" />
-                        ) : (
-                          <span aria-hidden className="size-10 shrink-0 rounded-lg bg-muted" />
-                        )
-                      ) : s.icon ? (
-                        <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background ring-1 ring-foreground/[0.06]">
-                          <s.icon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
-                        </span>
-                      ) : null}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">
-                          {highlightParts(s.label, query).map((part, k) =>
-                            part.match ? (
-                              <mark key={k} className="bg-transparent font-semibold text-foreground">
-                                {part.text}
-                              </mark>
+                      {renderOption?.(s, { query, active: i === current }) ?? (
+                        <>
+                          {s.image !== undefined ? (
+                            s.image ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                              <img src={s.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-10 shrink-0 rounded-lg bg-white object-contain p-0.5 ring-1 ring-foreground/[0.06]" />
                             ) : (
-                              <span key={k}>{part.text}</span>
-                            ),
-                          )}
-                        </span>
-                        {s.detail ? <span className="block truncate text-xs text-muted-foreground">{s.detail}</span> : null}
-                      </span>
-                      {s.meta ? <span className="shrink-0 text-xs text-muted-foreground">{s.meta}</span> : null}
+                              <span aria-hidden className="size-10 shrink-0 rounded-lg bg-muted" />
+                            )
+                          ) : s.icon ? (
+                            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background ring-1 ring-foreground/[0.06]">
+                              <s.icon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
+                            </span>
+                          ) : null}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">
+                              {highlightParts(s.label, query).map((part, k) =>
+                                part.match ? (
+                                  <mark key={k} className="bg-transparent font-semibold text-foreground">
+                                    {part.text}
+                                  </mark>
+                                ) : (
+                                  <span key={k}>{part.text}</span>
+                                ),
+                              )}
+                            </span>
+                            {s.detail ? <span className="block truncate text-xs text-muted-foreground">{s.detail}</span> : null}
+                          </span>
+                          {s.meta ? <span className="shrink-0 text-xs text-muted-foreground">{s.meta}</span> : null}
+                        </>
+                      )}
                       {i === current ? <CornerDownLeft aria-hidden className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden" /> : null}
                     </div>
                   ))}

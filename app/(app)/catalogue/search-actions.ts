@@ -9,6 +9,13 @@ import { requirePermission } from "@/lib/auth/session";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { catalogueSuggestionData, getProduct, listRules } from "@/lib/catalogue/queries";
 import { buildCatalogueSuggestions } from "@/lib/catalogue/suggestions";
+import { cachedRules } from "@/lib/catalogue/cached";
+import { leadTimeOf } from "@/lib/catalogue/alternatives";
+import { budgetFit, clientPrice, fitHint, fitLines, sizeFit, type RoomRanking } from "@/lib/catalogue/room-fit";
+import { formatDimensions } from "@/lib/catalogue/search-query";
+import { retailPolicy } from "@/lib/selection/figures";
+import { splitList } from "@/lib/search/suggest";
+import { findAlternatives, type Alternatives } from "@/lib/catalogue/alternatives-query";
 import type { Suggestion } from "@/lib/search/suggest";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
@@ -30,6 +37,8 @@ export type QuickView = {
   url: string | null;
   discontinued: boolean;
   variants: { id: string; name: string; sku: string | null; available: boolean; retail: string; cost: string | null; margin: string | null }[];
+  /** Similar for Less and Similar, Shorter Lead Time. */
+  alternatives: Alternatives;
 };
 
 // What the quick view slide-over shows. Trade cost and margin are only included for people allowed to see costs.
@@ -39,7 +48,7 @@ export async function getQuickView(productId: string) {
   if (!found) return fail("That product is no longer in the catalogue.");
   const { product, supplier, variants } = found;
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
-  const rules = showCosts ? await listRules(ctx.studio.id, supplier.id) : [];
+  const [rules, alternatives] = await Promise.all([showCosts ? listRules(ctx.studio.id, supplier.id) : Promise.resolve([]), findAlternatives(ctx.studio.id, product.id).catch(() => ({ cheaper: [], faster: [] }))]);
   const mm = (value: number | null, word: string) => (value ? `${value.toLocaleString("en-AU")} mm ${word}` : null);
   const size = [mm(product.widthMm, "wide"), mm(product.depthMm, "deep"), mm(product.heightMm, "high")].filter(Boolean).join(", ");
   const view: QuickView = {
@@ -57,6 +66,7 @@ export async function getQuickView(productId: string) {
     ].filter((f): f is { label: string; value: string } => f !== null),
     url: product.url,
     discontinued: Boolean(product.discontinuedAt),
+    alternatives,
     variants: variants.map((v) => {
       const cost = showCosts ? tradeCost({ retailCents: v.retailCents, tradeCents: v.tradeCents, brand: product.brand, category: product.category, supplierDiscountBps: supplier.defaultDiscountBps, rules }) : null;
       const margin = cost ? marginAtRetail(v.retailCents, cost.costCents) : null;
@@ -75,17 +85,72 @@ export async function getQuickView(productId: string) {
 }
 
 // Suggestions for the catalogue's search box as you type: product types with counts, suppliers, brands, colours,
-// materials and up to five products by name. With only, just colours or just materials, for those filter fields.
-export async function catalogueSuggestions(input: unknown, only?: unknown): Promise<Suggestion[]> {
+// materials and up to five products by name, each with its client price, facts and availability, and for people
+// who see costs, its cost and margin. With a room, each product also says whether it fits and is within budget.
+// With only, just colours or just materials, for those filter fields. One trip to the database either way.
+export async function catalogueSuggestions(input: unknown, only?: unknown, room?: unknown): Promise<Suggestion[]> {
   const ctx = await requirePermission("suppliers.manage");
   if (typeof input !== "string") return [];
   const query = input.replace(/\s+/g, " ").trim().slice(0, 60);
   if (query.length < 2) return [];
   const kind = only === "colour" || only === "material" ? only : undefined;
-  const data = await catalogueSuggestionData(ctx.studio.id, query, kind);
-  const all = buildCatalogueSuggestions({ ...data, products: data.products.map((p) => ({ ...p, image: productImageSrc(p) ?? null, price: p.price == null ? null : Number(p.price) })) }, query);
+  const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
+  const forRoom = suggestionRoomSchema.safeParse(room);
+  const [data, rules] = await Promise.all([catalogueSuggestionData(ctx.studio.id, query, kind), kind ? Promise.resolve([]) : cachedRules(ctx.studio.id)]);
+  const ranking: RoomRanking | null = forRoom.success && forRoom.data ? { ...forRoom.data, rules, closeness: new Map(), fitsOnly: false } : null;
+  const policy = ranking?.policy ?? retailPolicy;
+  const all = buildCatalogueSuggestions(
+    {
+      ...data,
+      products: data.products.map((p) => {
+        const own = rules.filter((r) => r.supplierId === p.supplierId);
+        const row = { ...p, minRetailCents: p.price == null ? null : Number(p.price), minTradeCents: p.minTradeCents == null ? null : Number(p.minTradeCents) };
+        const cost = tradeCost({ retailCents: row.minRetailCents, tradeCents: row.minTradeCents, brand: p.brand, category: p.category, supplierDiscountBps: p.supplierDiscountBps, rules: own }).costCents;
+        const sell = clientPrice(row, own, policy);
+        const margin = sell != null && cost != null && sell > 0 ? Math.round(((sell - cost) * 10000) / sell) : null;
+        const lead = leadTimeOf({ noted: p.notedLeadTime, supplierDays: p.supplierLeadDays });
+        const finish = splitList(p.colour)[0] ?? splitList(p.materials)[0] ?? null;
+        return {
+          id: p.id,
+          name: p.name,
+          image: productImageSrc(p) ?? null,
+          imageUrl: p.imageUrl,
+          supplierName: p.supplierName,
+          productType: p.productType,
+          price: sell,
+          widthMm: p.widthMm,
+          depthMm: p.depthMm,
+          heightMm: p.heightMm,
+          facts: [p.productType ? productTypeName(p.productType) : p.category, formatDimensions(p.widthMm, p.depthMm, p.heightMm), finish].filter((f): f is string => Boolean(f)),
+          availability: p.discontinued
+            ? { text: "Discontinued", good: false }
+            : !p.available
+              ? { text: "Out of stock", good: false }
+              : lead.inStock
+                ? { text: "In stock", good: true }
+                : lead.leadDays != null
+                  ? { text: `${Math.max(1, Math.ceil(lead.leadDays / 7))} ${Math.ceil(lead.leadDays / 7) === 1 ? "week" : "weeks"}`, good: true }
+                  : null,
+          cost: showCosts && cost != null ? `cost ${formatMoney(cost)}${margin != null ? ` · ${formatPercent(margin)} margin` : ""}` : null,
+          fit: ranking ? fitLines({ size: sizeFit(p, ranking.size, fitHint(p)), budget: budgetFit(sell, ranking.budget) }, formatMoney) : [],
+        };
+      }),
+    },
+    query,
+  );
   return kind ? all.filter((s) => s.id.startsWith(`${kind}:`)).map((s) => ({ ...s, group: undefined })) : all;
 }
+
+// The room the catalogue is searching for, as the page sent it to the browser: sizes, budget left and pricing.
+const mm = z.number().int().min(0).max(1_000_000).nullable();
+const suggestionRoomSchema = z
+  .object({
+    size: z.object({ lengthMm: mm, widthMm: mm, heightMm: mm }),
+    budget: z.object({ remainingCents: z.number().int().min(-1_000_000_000).max(1_000_000_000), includesGst: z.boolean(), quantity: z.number().int().min(1).max(200) }).nullable(),
+    policy: z.object({ policy: z.enum(["retail", "markup", "discount"]), adjustBps: z.number().int().min(0).max(100_000) }),
+  })
+  .nullable()
+  .optional();
 
 // Projects to add a product to, most recently worked on first.
 export async function listAddTargets() {

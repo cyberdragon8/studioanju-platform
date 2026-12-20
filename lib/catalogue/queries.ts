@@ -2,7 +2,10 @@ import "server-only";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, max, min, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
+import { fitScoreSql, fitsOnlySql } from "./room-context";
+import type { RoomRanking } from "./room-fit";
 import { DEFAULT_PAGE_SIZE, hasSize, shapeWords, type AddedKey, type Shape, type SizeLimits, type SortKey } from "./search-query";
+import { productClips } from "@/lib/db/schema";
 import { priceSnapshots, pricingRules, productFavourites, products, productVariants, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
 
 // Every query takes the studio id and filters on it.
@@ -97,6 +100,8 @@ export type CatalogueFilter = {
   page?: number;
   /** Cards per page. */
   pageSize?: number;
+  /** Searching for a room: Best Match puts what suits the room first, and Show Only What Fits leaves out the rest. */
+  room?: RoomRanking | null;
 };
 
 const like = (term: string) => `%${term.replace(/[%_\\]/g, "\\$&")}%`;
@@ -275,6 +280,7 @@ export async function listProducts(studioId: string, filter: CatalogueFilter) {
           skuContains(term),
         )
       : undefined,
+    filter.room?.fitsOnly ? fitsOnlySql(filter.room) : undefined,
   );
   const page = Math.max(1, filter.page ?? 1);
   const pageSize = filter.pageSize ?? CATALOGUE_PAGE_SIZE;
@@ -282,7 +288,8 @@ export async function listProducts(studioId: string, filter: CatalogueFilter) {
   const from = () => db.select({ id: products.id }).from(products).innerJoin(suppliers, eq(products.supplierId, suppliers.id)).where(where);
   // The page of ids is found first, from the products alone, so only one page of cards is ever joined to its options.
   const order: Record<Exclude<SortKey, "margin">, SQL[]> = {
-    best: [],
+    // For a room, what suits it comes first. Otherwise Best Match has nothing to go on without words.
+    best: filter.room ? [sql`${fitScoreSql(filter.room)} desc`] : [],
     newest: [desc(products.createdAt)],
     updated: [sql`${lastUpdated()} desc`],
     price_asc: [sql`${lowestRetail()} asc nulls last`],
@@ -366,50 +373,85 @@ export async function countSupplierProducts(studioId: string, supplierId: string
 }
 
 // What the catalogue's search box suggests while typing: types with counts, suppliers, brands, colours,
-// materials and the closest product names. Current products only. Cheap text matches, no AI.
+// materials, the closest product names with what their rows show, and how many products the words find. Current
+// products only. Cheap text matches, no AI, and every query goes in one batch: a single trip to the database.
 export async function catalogueSuggestionData(studioId: string, query: string, only?: "colour" | "material") {
   const term = like(query);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
   const current = and(eq(products.studioId, studioId), isNull(products.discontinuedAt));
-  const none = Promise.resolve([]);
-  const [types, supplierRows, brands, colours, materials, productRows] = await Promise.all([
-    only ? none : db.select({ type: products.productType, n: count() }).from(products).where(and(current, isNotNull(products.productType))).groupBy(products.productType),
-    only
-      ? none
-      : db
-          .select({ id: suppliers.id, name: suppliers.name, n: count(products.id) })
-          .from(suppliers)
-          .leftJoin(products, and(eq(products.supplierId, suppliers.id), isNull(products.discontinuedAt)))
-          .where(and(eq(suppliers.studioId, studioId), ilike(suppliers.name, term)))
-          .groupBy(suppliers.id)
-          .limit(20),
-    only ? none : db.select({ value: products.brand, n: count() }).from(products).where(and(current, ilike(products.brand, term))).groupBy(products.brand).orderBy(desc(count())).limit(20),
-    only === "material" ? none : db.select({ value: products.colour, n: count() }).from(products).where(and(current, ilike(products.colour, term))).groupBy(products.colour).orderBy(desc(count())).limit(60),
-    only === "colour" ? none : db.select({ value: products.materials, n: count() }).from(products).where(and(current, ilike(products.materials, term))).groupBy(products.materials).orderBy(desc(count())).limit(60),
-    only
-      ? none
-      : db
-          .select({ id: products.id, name: products.name, imageUrl: products.imageUrl, imageBlobPathname: products.imageBlobPathname, supplierName: suppliers.name, price: lowestRetail() })
-          .from(products)
-          .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
-          .where(
-            and(
-              current,
-              or(
-                and(...words.map((w) => ilike(products.name, like(w)))),
-                skuContains(query),
-              ),
-            ),
-          )
-          .orderBy(sql`nullif(strpos(lower(${products.name}), ${query.toLowerCase()}), 0) asc nulls last`, asc(sql`length(${products.name})`), asc(products.name))
-          .limit(5),
+  const colourQuery = db.select({ value: products.colour, n: count() }).from(products).where(and(current, ilike(products.colour, term))).groupBy(products.colour).orderBy(desc(count())).limit(60);
+  const materialQuery = db.select({ value: products.materials, n: count() }).from(products).where(and(current, ilike(products.materials, term))).groupBy(products.materials).orderBy(desc(count())).limit(60);
+  const values = (rows: { value: string | null; n: number }[]) => rows.filter((r): r is { value: string; n: number } => Boolean(r.value));
+  if (only) {
+    const [rows] = await db.batch([only === "colour" ? colourQuery : materialQuery]);
+    return { types: [], suppliers: [], brands: [], colours: only === "colour" ? values(rows) : [], materials: only === "material" ? values(rows) : [], products: [], total: 0 };
+  }
+  const wordsMatch = words.length ? and(...words.map((w) => wordContains(w))) : undefined;
+  const [types, supplierRows, brands, colours, materials, productRows, [found]] = await db.batch([
+    db.select({ type: products.productType, n: count() }).from(products).where(and(current, isNotNull(products.productType))).groupBy(products.productType),
+    db
+      .select({ id: suppliers.id, name: suppliers.name, n: count(products.id) })
+      .from(suppliers)
+      .leftJoin(products, and(eq(products.supplierId, suppliers.id), isNull(products.discontinuedAt)))
+      .where(and(eq(suppliers.studioId, studioId), ilike(suppliers.name, term)))
+      .groupBy(suppliers.id)
+      .limit(20),
+    db.select({ value: products.brand, n: count() }).from(products).where(and(current, ilike(products.brand, term))).groupBy(products.brand).orderBy(desc(count())).limit(20),
+    colourQuery,
+    materialQuery,
+    // Twice the rows shown, so the same product from two suppliers can be folded into one row and still leave five.
+    db
+      .select({
+        id: products.id,
+        name: products.name,
+        imageUrl: products.imageUrl,
+        imageBlobPathname: products.imageBlobPathname,
+        supplierId: products.supplierId,
+        supplierName: suppliers.name,
+        supplierDiscountBps: suppliers.defaultDiscountBps,
+        supplierLeadDays: suppliers.leadTimeDays,
+        notedLeadTime: productClips.leadTime,
+        price: lowestRetail(),
+        minTradeCents: lowestTrade(),
+        brand: products.brand,
+        category: products.category,
+        productType: products.productType,
+        colour: products.colour,
+        materials: products.materials,
+        widthMm: products.widthMm,
+        depthMm: products.depthMm,
+        heightMm: products.heightMm,
+        discontinued: sql<boolean>`${products.discontinuedAt} is not null`.mapWith(Boolean),
+        available: sql<boolean>`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.available)`.mapWith(Boolean),
+      })
+      .from(products)
+      .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
+      .leftJoin(productClips, eq(productClips.productId, products.id))
+      .where(
+        and(
+          current,
+          or(
+            and(...words.map((w) => ilike(products.name, like(w)))),
+            skuContains(query),
+          ),
+        ),
+      )
+      .orderBy(sql`nullif(strpos(lower(${products.name}), ${query.toLowerCase()}), 0) asc nulls last`, asc(sql`length(${products.name})`), asc(products.name))
+      .limit(10),
+    // How many products the words find by text, for See All.
+    db
+      .select({ n: count() })
+      .from(products)
+      .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
+      .where(and(current, eq(suppliers.active, true), hasRetail(), or(wordsMatch, skuContains(query)))),
   ]);
   return {
-    types: (types as { type: string | null; n: number }[]).filter((r): r is { type: string; n: number } => Boolean(r.type)),
-    suppliers: supplierRows as { id: string; name: string; n: number }[],
-    brands: (brands as { value: string | null; n: number }[]).filter((r): r is { value: string; n: number } => Boolean(r.value)),
-    colours: (colours as { value: string | null; n: number }[]).filter((r): r is { value: string; n: number } => Boolean(r.value)),
-    materials: (materials as { value: string | null; n: number }[]).filter((r): r is { value: string; n: number } => Boolean(r.value)),
-    products: productRows as { id: string; name: string; imageUrl: string | null; imageBlobPathname: string | null; supplierName: string; price: number | null }[],
+    types: types.filter((r): r is { type: string; n: number } => Boolean(r.type)),
+    suppliers: supplierRows,
+    brands: values(brands),
+    colours: values(colours),
+    materials: values(materials),
+    products: productRows,
+    total: Number(found?.n ?? 0),
   };
 }
