@@ -40,7 +40,7 @@ describe("project navigation", () => {
 
   it("puts the pages of an area in small sets, in the order the work is done", () => {
     const sets = (key: string) => pageSections(area(key).pages).map((s) => `${s.name}: ${s.pages.map((p) => p.label).join(", ")}`);
-    expect(sets("design")).toEqual(["Set Up: Brief, Rooms, Progress, Plans", "Ideas: Inspiration, Moodboard, Schemes", "Choose: Selections, Finishes, Samples, Fit Check", "Show: Renders, Photo Tour"]);
+    expect(sets("design")).toEqual(["Set Up: Brief, Rooms, Progress, Plans, Site Photos", "Ideas: Inspiration, Moodboard, Schemes", "Choose: Selections, Finishes, Samples, Fit Check", "Show: Renders, Photo Tour"]);
     expect(sets("client")).toEqual(["Present: Presentations, Approvals", "Talk: Portal, Messages, Meeting Notes"]);
     expect(sets("delivery")).toEqual(["Order: Orders, Supplier Mail, Price Alerts", "On Site: Deliveries, Site Visits"]);
     expect(pageSections(area("budget").pages)).toHaveLength(1);
