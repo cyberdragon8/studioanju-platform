@@ -7,7 +7,8 @@ import { owningPage, pageSections, projectNavigation, showsSetMenus } from "@/li
 // folder under the project needs a place in lib/projects/navigation.ts before this passes.
 
 const root = "app/(app)/projects/[projectId]";
-const folders = readdirSync(root).filter((name) => statSync(join(root, name)).isDirectory());
+// Slots such as @menurow draw part of a page and are not pages of their own.
+const folders = readdirSync(root).filter((name) => !name.startsWith("@") && statSync(join(root, name)).isDirectory());
 const counts = { showCosts: true, itemsToChoose: 12, itemsTotal: 66, unreadMessages: 1, unreadMail: 4, openAlerts: 5, overdueTasks: 6, approvalsWaiting: 3, rooms: { total: 14, rendered: 3 } };
 const groups = projectNavigation("/projects/p1", counts);
 const pages = groups.flatMap((g) => g.pages);
@@ -187,8 +188,8 @@ describe("project navigation", () => {
   it("matches menu names to page titles, and has no Settings page", () => {
     expect(pages.map((p) => p.label)).not.toContain("Settings");
     expect(pages.map((p) => p.label)).not.toContain("Supplier Mail");
-    expect(page("Project Mail").description).toBe("Email with the client, suppliers and trades.");
-    expect(page("Messages").description).toBe("Chat with the client in the portal.");
+    expect(page("Project Mail").description).toBe("Email with everyone on the project.");
+    expect(page("Messages").description).toBe("Chat in the portal.");
     expect(page("Site Visits").description).toBe("Measures, notes and checklists.");
     expect(page("Import").description).toBe("Bring in a proposal or specification.");
     expect(page("3D View").href).toBe("/projects/p1/3d");

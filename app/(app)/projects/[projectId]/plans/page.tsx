@@ -1,8 +1,9 @@
+import { Box } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NewPlan } from "@/components/plans/plan-forms";
 import { SectionHeader } from "@/components/shell/page-header";
-import { textAction } from "@/components/projects/workspace/ui";
+import { quietAction } from "@/components/projects/workspace/ui";
 import { Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listPlans } from "@/lib/plans/queries";
@@ -67,7 +68,8 @@ export default async function PlansPage({ params, searchParams }: PageProps<"/pr
                   </td>
                   <td className={cn(stackCell, "sm:text-right")}>
                     {plan.geometry.walls.length && plan.status !== "extracting" ? (
-                      <Link href={`/projects/${project.id}/plans/${plan.id}/view`} className={cn(textAction, "whitespace-nowrap max-sm:inline-flex max-sm:min-h-11 max-sm:items-center")}>
+                      <Link href={`/projects/${project.id}/plans/${plan.id}/view`} className={quietAction}>
+                        <Box aria-hidden />
                         View in 3D
                       </Link>
                     ) : null}

@@ -1,4 +1,6 @@
+import { ListTodo } from "lucide-react";
 import Link from "next/link";
+import { quietAction, smallAction } from "@/components/projects/workspace/ui";
 import { Panel, Pill } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listTasks } from "@/lib/tasks/queries";
@@ -8,7 +10,6 @@ import { brisbaneDate, weekLabel, weekStartOf } from "@/lib/weekly/week";
 import { formatDate } from "@/lib/format";
 import { SummariseButton } from "./summarise-button";
 
-const linkClass = "inline-flex min-h-11 items-center text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground pointer-fine:min-h-0";
 
 function SummaryBody({ summary, compact }: { summary: StoredSummary; compact?: boolean }) {
   const { content, facts } = summary;
@@ -34,7 +35,7 @@ function SummaryBody({ summary, compact }: { summary: StoredSummary; compact?: b
                 {action ? (
                   <>
                     {" "}
-                    <Link href={action.href} className="font-medium whitespace-nowrap underline underline-offset-4">
+                    <Link href={action.href} className={quietAction}>
                       {action.linkLabel}
                     </Link>
                   </>
@@ -106,7 +107,8 @@ export async function OpenTasksPanel({ studioId, projectId, compact }: { studioI
       title="Tasks"
       description={open.length ? `${open.length} ${open.length === 1 ? "task" : "tasks"} open.` : undefined}
       action={
-        <Link href={`${base}/tasks`} className={linkClass}>
+        <Link href={`${base}/tasks`} className={smallAction}>
+          <ListTodo aria-hidden />
           Open Tasks
         </Link>
       }

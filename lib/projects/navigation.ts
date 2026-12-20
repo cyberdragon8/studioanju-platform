@@ -151,7 +151,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           { key: "renders", label: "Renders", icon: "renders", description: "Pictures of each finished room.", href: `${base}/renders`, match: ["renders"] },
           ...(c.photoTour === false ? [] : [{ key: "tour", label: "Photo Tour", icon: "tour", description: "Walk through each room in 360.", href: `${base}/tour`, match: ["tour"] }]),
           // Opens the latest floor plan in 3D, or Floor Plans with a note when there is none to show yet.
-          { key: "view3d", label: "3D View", icon: "view3d", description: "Walk round the floor plan in 3D.", href: `${base}/3d`, match: ["3d", "plans/*/view"] },
+          { key: "view3d", label: "3D View", icon: "view3d", description: "The floor plan in 3D.", href: `${base}/3d`, match: ["3d", "plans/*/view"] },
         ]),
       ],
     },
@@ -164,7 +164,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
       pages: [
         ...section("Share", [
           { key: "presentations", label: "Presentations", icon: "presentations", description: "Show the client the design.", href: `${base}/presentations`, match: ["presentations"] },
-          { key: "proposal", label: "Proposal and Agreement", icon: "proposal", description: "The proposal and the signed agreement.", href: `${base}/proposal`, match: ["proposal"] },
+          { key: "proposal", label: "Proposal and Agreement", icon: "proposal", description: "Proposals and signed agreements.", href: `${base}/proposal`, match: ["proposal"] },
           {
             key: "approvals",
             label: "Approvals",
@@ -187,7 +187,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
             key: "messages",
             label: "Messages",
             icon: "messages",
-            description: "Chat with the client in the portal.",
+            description: "Chat in the portal.",
             href: `${base}/messages`,
             match: ["messages"],
             ...needs(c.unreadMessages, `${c.unreadMessages} unread`, plural(c.unreadMessages, "unread message", "unread messages"), "All read", "Client messages in the portal you have not read yet."),
@@ -196,7 +196,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
             key: "mail",
             label: "Project Mail",
             icon: "mail",
-            description: "Email with the client, suppliers and trades.",
+            description: "Email with everyone on the project.",
             href: `${base}/mail`,
             match: ["mail"],
             ...needs(c.unreadMail, `${c.unreadMail} unread`, plural(c.unreadMail, "unread conversation", "unread conversations"), "All read", "Email conversations about this project you have not opened yet."),
@@ -247,7 +247,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
         ]),
         ...section("On Site", [
           { key: "deliveries", label: "Deliveries", icon: "deliveries", description: "Tick off what arrives.", href: `${base}/receiving`, match: ["receiving"] },
-          { key: "calendar", label: "Calendar", icon: "calendar", description: "Deliveries, installs and trade bookings.", href: `${base}/calendar`, match: ["calendar"] },
+          { key: "calendar", label: "Calendar", icon: "calendar", description: "Deliveries, installs and trades.", href: `${base}/calendar`, match: ["calendar"] },
           { key: "visits", label: "Site Visits", icon: "visits", description: "Measures, notes and checklists.", href: `${base}/visits`, match: ["visits", "visit"] },
         ]),
       ],
@@ -270,7 +270,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           match: ["tasks"],
           ...needs(c.overdueTasks, `${plural(c.overdueTasks, "task", "tasks")} overdue`, plural(c.overdueTasks, "task overdue", "tasks overdue"), "No tasks overdue", "Open tasks past their due date."),
         },
-        { key: "timeline", label: "Timeline", icon: "timeline", description: "Phases and tasks across the calendar.", href: `${base}/timeline`, match: ["timeline"], ...planStatus(c.plan) },
+        { key: "timeline", label: "Timeline", icon: "timeline", description: "Phases and tasks by date.", href: `${base}/timeline`, match: ["timeline"], ...planStatus(c.plan) },
         { key: "documents", label: "Import", icon: "documents", description: "Bring in a proposal or specification.", href: `${base}/documents`, match: ["documents"] },
         { key: "team", label: "Team", icon: "team", description: "Who works on the project.", href: `${base}/team`, match: ["team"] },
         { key: "activity", label: "Activity", icon: "activity", description: "Everything that has happened.", href: `${base}/activity`, match: ["activity"] },

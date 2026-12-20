@@ -17,11 +17,13 @@ function files(dir: string, out: { path: string; text: string }[] = []) {
   return out;
 }
 
-// Signed in pages: every page.tsx under app/(app), with route groups left out.
+// Signed in pages: every page.tsx under app/(app), with route groups left out. A slot folder such as @menurow is part
+// of another page, not a page of its own, so it is skipped.
 function signedInRoutes(dir: string, route = ""): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
+    if (name.startsWith("@")) continue;
     if (statSync(full).isDirectory()) out.push(...signedInRoutes(full, name.startsWith("(") ? route : `${route}/${name}`));
     else if (name === "page.tsx") out.push(route || "/");
   }

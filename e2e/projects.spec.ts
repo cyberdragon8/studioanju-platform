@@ -160,11 +160,13 @@ test.describe("projects", () => {
     await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add Inspiration");
     await expect(next.getByRole("link", { name: "Add Inspiration" })).toHaveAttribute("href", /\/inspiration$/);
 
-    // Activity, newest first, in plain words, grouped under today.
-    const activity = page.locator("#activity").filter({ visible: true });
+    // Activity, behind its button in the menu row: newest first, in plain words, grouped under today.
+    await page.getByRole("button", { name: /^Activity/ }).filter({ visible: true }).click();
+    const activity = page.getByRole("dialog", { name: "Activity" });
     await expect(activity.getByRole("region", { name: "Today" })).toBeVisible();
     await expect(activity.getByRole("listitem")).toHaveText([/Parker updated the project details/, /Parker added a room/, /Parker created the project/]);
-    await expect(activity.getByRole("link", { name: "Show All" })).toHaveCount(0);
+    await expect(activity.getByRole("link", { name: "Show All" })).toBeVisible();
+    await page.keyboard.press("Escape");
 
     await page.goto(`${page.url()}/activity`);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Activity");

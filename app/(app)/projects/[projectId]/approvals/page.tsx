@@ -1,8 +1,9 @@
+import { ArrowRight } from "lucide-react";
 import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionHeader } from "@/components/shell/page-header";
-import { emptyLine, quiet, textAction } from "@/components/projects/workspace/ui";
+import { emptyLine, quiet, smallAction } from "@/components/projects/workspace/ui";
 import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { db } from "@/lib/db";
 import { variations } from "@/lib/db/schema";
@@ -51,7 +52,8 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ proj
           title="Presentation Items"
           description={items ? `${approved} approved, ${declined} declined and ${flow.approvals.waiting} waiting, out of ${items === 1 ? "1 item" : `${items} items`} shown to the client.` : undefined}
           action={
-            <Link href={`${base}/presentations`} className={textAction}>
+            <Link href={`${base}/presentations`} className={smallAction}>
+              <ArrowRight aria-hidden />
               Open Presentations
             </Link>
           }
@@ -77,7 +79,8 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ proj
         <Panel
           title="Proposal"
           action={
-            <Link href={`${base}/proposal`} className={textAction}>
+            <Link href={`${base}/proposal`} className={smallAction}>
+              <ArrowRight aria-hidden />
               Open Proposal
             </Link>
           }
@@ -110,7 +113,8 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ proj
           title="Variations"
           description={openChanges.length ? `${openChanges.length === 1 ? "1 change is" : `${openChanges.length} changes are`} waiting on the client.` : undefined}
           action={
-            <Link href={`${base}/variations`} className={textAction}>
+            <Link href={`${base}/variations`} className={smallAction}>
+              <ArrowRight aria-hidden />
               Open Variations
             </Link>
           }

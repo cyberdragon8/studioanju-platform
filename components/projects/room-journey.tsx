@@ -26,15 +26,15 @@ export function RoomJourneyStrip({ journey, big, showName = true, className }: {
                   href={step.pageHref}
                   aria-current={isNext ? "step" : undefined}
                   className={cn(
-                    "flex h-9 min-w-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] transition-colors pointer-coarse:h-10",
+                    "flex h-9 min-w-0 items-center gap-1.5 rounded-lg px-2 text-[12.5px] transition-colors pointer-coarse:h-10",
                     step.done && "bg-sage/12 text-foreground hover:bg-sage/20",
                     isNext && "bg-clay/10 font-semibold text-foreground ring-1 ring-inset ring-clay/40 hover:bg-clay/15",
                     !step.done && !isNext && "text-muted-foreground ring-1 ring-inset ring-border hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {step.done ? <Check aria-hidden className="size-3.5 shrink-0 text-sage" strokeWidth={2.6} /> : <Icon aria-hidden className={cn("size-3.5 shrink-0", isNext ? "text-clay" : "")} strokeWidth={1.8} />}
-                  <span className="truncate">{step.label}</span>
-                  {isNext ? <span className="ml-auto shrink-0 text-[11px] font-medium text-clay">Next</span> : null}
+                  <span className="whitespace-nowrap">{step.label}</span>
+                  {isNext ? <span className="ml-auto shrink-0 text-[11px] font-medium text-clay max-[420px]:hidden">Next</span> : null}
                   <span className="sr-only">{step.done ? ", done" : isNext ? ", next" : ", still to come"}</span>
                 </Link>
               </li>

@@ -1,11 +1,11 @@
-import { PackageCheck } from "lucide-react";
+import { ArrowRight, PackageCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LineDatesForm } from "@/components/deliveries/delivery-forms";
 import { ReceiveLine, RemoveReceiptButton } from "@/components/deliveries/receiving-forms";
 import { arrivalText, LineState } from "@/components/deliveries/receiving-parts";
 import { SectionHeader } from "@/components/shell/page-header";
-import { secondAction, textAction } from "@/components/projects/workspace/ui";
+import { secondAction, smallAction } from "@/components/projects/workspace/ui";
 import { EmptyState, Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { destinationLabel, destinations, windowText, type Destination } from "@/lib/deliveries/calendar";
@@ -162,8 +162,9 @@ export default async function ReceivingPage({ params, searchParams }: PageProps<
                     description={rollUpText(byOrder.get(order.id)!)}
                     action={
                       showCosts ? (
-                        <Link href={`${base}/orders/${order.id}`} className={cn(textAction, "inline-flex min-h-11 items-center pointer-fine:min-h-0")}>
-                          Open the Order
+                        <Link href={`${base}/orders/${order.id}`} className={smallAction}>
+                          <ArrowRight aria-hidden />
+                          Open Order
                         </Link>
                       ) : undefined
                     }
@@ -210,8 +211,9 @@ function ReceivingRow({ line, today, projectId, uploadPrefix, otherLines, histor
       {openClaim ? (
         <p className="text-sm">
           Held by a claim.{" "}
-          <Link href={`${base}/receiving/claims/${openClaim.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0">
-            Open the Claim
+          <Link href={`${base}/receiving/claims/${openClaim.id}`} className={cn(smallAction, "ml-2")}>
+            <ArrowRight aria-hidden />
+            Open Claim
           </Link>
         </p>
       ) : null}

@@ -1,6 +1,8 @@
+import { ArrowRight } from "lucide-react";
 import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { smallAction } from "@/components/projects/workspace/ui";
 import { BillRow, InvoiceRow, NewBill, NewInvoice, PayBills, RefreshMoney } from "@/components/accounting/money-forms";
 import { loadReminderRows, ReminderRows } from "@/components/finance/reminders-panel";
 import { HelpTip } from "@/components/help-tip";
@@ -131,7 +133,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
             as="div"
             title="Project P&L"
             description="This project's profit to date: invoices to the client less supplier bills, before GST."
-            action={pnl.belowTarget ? <Pill tone="warn">Below {formatMarginBps(project.targetMarginBps)} Target</Pill> : <Link href="/finance" className="underline underline-offset-4">All Projects in Finance</Link>}
+            action={pnl.belowTarget ? <Pill tone="warn">Below {formatMarginBps(project.targetMarginBps)} Target</Pill> : <Link href="/finance" className={smallAction}><ArrowRight aria-hidden />All Projects in Finance</Link>}
             flush
           >
             <dl className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-5">

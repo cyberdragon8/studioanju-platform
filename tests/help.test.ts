@@ -10,7 +10,8 @@ function pageRoutes(dir: string, route = ""): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (name === "api") continue;
+      // A slot such as @menurow is part of another page, not a page of its own.
+      if (name === "api" || name.startsWith("@")) continue;
       out.push(...pageRoutes(full, name.startsWith("(") ? route : `${route}/${name}`));
     } else if (name === "page.tsx") out.push(route || "/");
   }

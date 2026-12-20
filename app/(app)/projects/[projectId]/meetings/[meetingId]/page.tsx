@@ -1,5 +1,7 @@
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { smallAction } from "@/components/projects/workspace/ui";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { BriefChangeCard, MeetingRecordControls, MeetingWatcher, PendingMeeting, SummaryEditor, TaskCard } from "@/components/meetings/meeting-review";
@@ -119,7 +121,8 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
             description={draft.tasks.length ? "Check the owner and due date, then add each task to the project." : "No follow up tasks were picked up."}
             flush={draft.tasks.length > 0}
             action={
-              <Link href={`${base}/tasks`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0">
+              <Link href={`${base}/tasks`} className={smallAction}>
+                <ArrowRight aria-hidden />
                 Open Tasks
               </Link>
             }

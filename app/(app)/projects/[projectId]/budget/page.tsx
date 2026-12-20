@@ -1,9 +1,10 @@
+import { Plus, Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
 import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
 import { SectionHeader } from "@/components/shell/page-header";
-import { secondAction } from "@/components/projects/workspace/ui";
+import { secondAction, smallAction } from "@/components/projects/workspace/ui";
 import { EmptyState, Panel, PanelList, PanelRow, Stat, StatGrid } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { summariseBudget } from "@/lib/pricing/budget";
@@ -58,7 +59,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ project
           </div>
         </section>
       ) : (
-        <EmptyState title="No Budget Yet" action={<Link href={`${base}/edit`} className="underline underline-offset-4">Add the Client Budget</Link>}>
+        <EmptyState title="No Budget Yet" action={<Link href={`${base}/edit`} className={smallAction}><Plus aria-hidden />Add the Client Budget</Link>}>
           Add the budget to see GST, margin and how it splits across rooms.
         </EmptyState>
       )}
@@ -68,7 +69,8 @@ export default async function BudgetPage({ params }: { params: Promise<{ project
         title="By Room"
         description={rooms.length ? "Each room's budget and what its selections add up to." : undefined}
         action={
-          <Link href={`${base}/rooms`} className="text-sm font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+          <Link href={`${base}/rooms`} className={smallAction}>
+            <Pencil aria-hidden />
             Change Room Budgets
           </Link>
         }

@@ -15,7 +15,8 @@ const PUBLIC_PAGES = ["app/(auth)/sign-in/page.tsx", "app/privacy/page.tsx", "ap
 function pagesUnder(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return pagesUnder(path);
+    // A slot such as @menurow draws part of another page, which carries the title.
+    if (entry.isDirectory()) return entry.name.startsWith("@") ? [] : pagesUnder(path);
     return entry.name === "page.tsx" ? [path] : [];
   });
 }

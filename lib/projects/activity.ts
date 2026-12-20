@@ -1,5 +1,6 @@
 import "server-only";
 import { and, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { auditLog, bills, documents, invoices, presentations, proposals, rooms, supplierRequests, suppliers, users } from "@/lib/db/schema";
 import { describeActivity, type ActivityEntry, type ActivityItem } from "./activity-text";
@@ -60,3 +61,6 @@ export async function loadProjectActivity(studioId: string, projectId: string, o
   const ctx = { projectId, rooms: roomRows, labels, canSeeCosts: opts.canSeeCosts };
   return { items: rows.slice(0, opts.limit).map((row: ActivityEntry) => describeActivity(row, ctx)), more: rows.length > opts.limit };
 }
+
+/** The latest activity, read once per request, for the Activity panel in the Overview's menu row. */
+export const loadRecentActivity = cache((studioId: string, projectId: string, limit: number, canSeeCosts: boolean) => loadProjectActivity(studioId, projectId, { limit, canSeeCosts }));
