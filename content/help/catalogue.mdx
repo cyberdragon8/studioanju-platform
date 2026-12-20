@@ -3,7 +3,7 @@ The **Catalogue** is every product from every supplier in one place. Each produc
 ## Three Ways Products Get In
 
 <Compare
-  left={{ title: "Automatically", caption: "Best for suppliers with an online shop", points: ["Read from the supplier's website.", "Checked again on a schedule.", "See Importing Products From a Supplier's Website."] }}
+  left={{ title: "Automatically", caption: "Best for suppliers with an online shop", points: ["Read from the supplier's website.", "Updated each Sunday night.", "See Importing Products From a Supplier's Website."] }}
   right={{ title: "From a File or by Hand", caption: "Best for price lists and one off pieces", points: ["Upload the supplier's price list as a CSV file.", "Or choose Add Product and fill in what you know.", "Only the product name is required."] }}
 />
 
@@ -12,6 +12,21 @@ Guides: [Importing Products From a Supplier's Website](/help/importing-products)
 <Callout type="note" title="AI Looks at Every New Product">
 After a product is added, AI looks at its photo and notes what it is, its colours, materials and style. That is how room schemes match products to the look you want. A new product is not used in room schemes until this is done.
 </Callout>
+
+## The Update Banner
+
+A slim bar at the top of the Catalogue shows how the last supplier update went. Suppliers update each Sunday night, between 10 pm and 5 am.
+
+<ScreenMap label="What the update banner shows" items={[
+  { name: "Green", text: "Every supplier updated. It says when, and counts the new products, price changes and discontinued products.", icon: "circle-check" },
+  { name: "Clay", text: "At least one supplier failed. It names them. **Retry Failed** tries them again.", icon: "bell" },
+  { name: "Grey", text: "An update is running. It says how many are done, such as Updating 12 of 44 suppliers, 3 running.", icon: "refresh-cw" },
+  { name: "See Details", text: "Lists each supplier's last run: how it went, when, new products, price changes, discontinued, pages read, and any problem in plain words. **Retry** tries one again.", icon: "list-checks" },
+]} />
+
+Studio admins also see **Update All Suppliers**. It updates every supplier in use now, three at a time, with the same gentle pace as the Sunday night update. **Stop** cancels the suppliers still waiting. Any running already will finish. As each supplier finishes, its new and changed products are made ready for search and look-alikes.
+
+The **Price and Stock Alerts** tab shows how many alerts are open. See [Price and Stock Alerts](/help/price-alerts).
 
 ## Finding Products
 
