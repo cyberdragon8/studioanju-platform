@@ -337,6 +337,13 @@
       "when": 1797779009004,
       "tag": "0047_photo_tour_build",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797779484069,
+      "tag": "0048_trend_intelligence",
+      "breakpoints": true
     }
   ]
 }
