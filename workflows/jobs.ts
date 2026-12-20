@@ -1,4 +1,4 @@
-import { getStepMetadata } from "workflow";
+import { getStepMetadata, sleep } from "workflow";
 import { buildScheme, planBatch, type PieceNeed } from "@/lib/schemes/propose";
 import { renderScheme } from "@/lib/schemes/render";
 import { analyseItem } from "@/lib/inspiration/analysis";
@@ -7,7 +7,10 @@ import { listPendingItems } from "@/lib/inspiration/analysis";
 import { runPlanExtraction } from "@/lib/plans/queries";
 import { checkFinishedRender } from "@/lib/renders/checks";
 import { generateRender } from "@/lib/renders/generate";
+import { loadBuild, markBuild, placeFurnitureForBuild, queueRoomsForBuild, readPlanForBuild, roomsOutcome } from "@/lib/tour/build";
 import { generatePanorama, pendingTourRooms } from "@/lib/tour/generate";
+import { runTourBuild, type BuildMode } from "@/lib/tour/readiness";
+import type { TourBuild, TourBuildStepKey } from "@/lib/db/schema";
 import { draftVisit, listUntranscribed, transcribeItem } from "@/lib/site-visits/process";
 import { understandPictures, type PictureKey } from "@/lib/pictures/indexer";
 
@@ -89,6 +92,63 @@ export async function photoTourWorkflow(studioId: string, tourId: string, only: 
   "use workflow";
   const ids = await pendingTourRoomsStep(studioId, tourId, only);
   for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map((id) => panoramaStep(studioId, id)));
+  if (ids.length) await understandPicturesStep(studioId, ids.map((id) => ({ source: "tour_room" as const, id })));
+  return { rooms: ids.length };
+}
+
+async function loadBuildStep(studioId: string, tourId: string) {
+  "use step";
+  return loadBuild(studioId, tourId);
+}
+async function markBuildStepState(studioId: string, tourId: string, key: TourBuildStepKey, state: TourBuild["steps"][number]["state"], note?: string | null) {
+  "use step";
+  await markBuild(studioId, tourId, key, state, note);
+}
+async function readPlanForBuildStep(studioId: string, tourId: string) {
+  "use step";
+  return readPlanForBuild(studioId, tourId);
+}
+async function placeFurnitureForBuildStep(studioId: string, tourId: string) {
+  "use step";
+  return placeFurnitureForBuild(studioId, tourId);
+}
+async function queueRoomsStep(studioId: string, tourId: string, mode: BuildMode) {
+  "use step";
+  return queueRoomsForBuild(studioId, tourId, mode);
+}
+async function roomsOutcomeStep(studioId: string, ids: string[]) {
+  "use step";
+  return roomsOutcome(studioId, ids);
+}
+// Create the Photo Tour: reads the plan if it has not been read, places the furniture if any is unplaced, then makes
+// every room still missing, three at a time. Each step is marked on the tour as it goes, for the page's timeline.
+export async function buildTourWorkflow(studioId: string, tourId: string) {
+  "use workflow";
+  const build = await loadBuildStep(studioId, tourId);
+  if (!build) return { rooms: 0 };
+  let ids: string[] = [];
+  await runTourBuild(
+    build.steps,
+    async (key) => {
+      if (key === "read_plan") {
+        // A plan already being read by its own job is waited for, for up to five minutes.
+        for (let i = 0; i < 20; i++) {
+          const outcome = await readPlanForBuildStep(studioId, tourId);
+          if (outcome.state === "failed") throw new Error(outcome.note ?? "The plan could not be read.");
+          if (outcome.state === "done") return outcome.note;
+          await sleep("15s");
+        }
+        throw new Error("The plan is taking too long to read. Try again in a moment.");
+      }
+      if (key === "place_furniture") return (await placeFurnitureForBuildStep(studioId, tourId)).note;
+      ids = await queueRoomsStep(studioId, tourId, build.mode);
+      for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map((id) => panoramaStep(studioId, id)));
+      const outcome = await roomsOutcomeStep(studioId, ids);
+      if (outcome.state === "failed") throw new Error(outcome.note ?? "The rooms could not be made.");
+      return outcome.note;
+    },
+    (key, state, note) => markBuildStepState(studioId, tourId, key, state, note),
+  );
   if (ids.length) await understandPicturesStep(studioId, ids.map((id) => ({ source: "tour_room" as const, id })));
   return { rooms: ids.length };
 }

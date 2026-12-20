@@ -7,7 +7,7 @@ import { pictureSweepWorkflow, picturesWorkflow } from "@/workflows/pictures";
 import type { PictureKey } from "@/lib/pictures/indexer";
 import { productKnowledgeWorkflow } from "@/workflows/product-knowledge";
 import { meetingNotesWorkflow, weeklySummariesWorkflow } from "@/workflows/assistants";
-import { analyseImagesWorkflow, photoTourWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
+import { analyseImagesWorkflow, buildTourWorkflow, photoTourWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
 
 // Starts a durable background job. If the job system cannot be reached, the same work is run straight
 // after the response instead, so the person is never left waiting on something that did not start.
@@ -25,6 +25,8 @@ export const jobs = {
   readPlan: (studioId: string, planId: string) => launch(readPlanWorkflow, [studioId, planId]),
   render: (studioId: string, renderId: string) => launch(renderWorkflow, [studioId, renderId]),
   photoTour: (studioId: string, tourId: string, only: string[] | null) => launch(photoTourWorkflow, [studioId, tourId, only]),
+  // Create the Photo Tour: the steps are already saved on the tour's build.
+  buildTour: (studioId: string, tourId: string) => launch(buildTourWorkflow, [studioId, tourId]),
   analyseImages: (studioId: string, projectId: string) => launch(analyseImagesWorkflow, [studioId, projectId]),
   proposeSchemes: (studioId: string, batchId: string) => launch(proposeSchemesWorkflow, [studioId, batchId]),
   processSiteVisit: (studioId: string, visitId: string) => launch(siteVisitWorkflow, [studioId, visitId]),

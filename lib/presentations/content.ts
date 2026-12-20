@@ -70,8 +70,22 @@ export async function loadSections(studioId: string, projectId: string, presenta
     db.select().from(presentationDecisions).where(and(eq(presentationDecisions.studioId, studioId), eq(presentationDecisions.presentationId, presentationId))).orderBy(asc(presentationDecisions.createdAt)),
     sections.some((s) => s.kind === "items") ? loadSchedule(studioId, projectId) : null,
     sections.some((s) => s.kind === "moodboard") ? db.select().from(moodboardLayouts).where(and(eq(moodboardLayouts.studioId, studioId), eq(moodboardLayouts.projectId, projectId))) : [],
-    tourWanted ? loadTourView(studioId, projectId, (row) => `/api/present/${presentationId}/image?panorama=${row.id}&v=${row.version}`) : null,
+    tourWanted ? loadTourView(studioId, projectId, (row) => `/api/present/${presentationId}/image?panorama=${row.id}&v=${row.version}`, { products: true }) : null,
   ]);
+  // A tour section added from one room's card opens in that room.
+  const tourRooms =
+    tour && sections.some((s) => s.kind === "tour" && s.roomId)
+      ? await db
+          .select({ planRoomId: photoTourRooms.planRoomId, roomId: photoTourRooms.roomId })
+          .from(photoTourRooms)
+          .innerJoin(photoTours, eq(photoTourRooms.tourId, photoTours.id))
+          .where(and(eq(photoTourRooms.studioId, studioId), eq(photoTours.projectId, projectId)))
+      : [];
+  const tourFor = (roomId: string | null): TourView | null => {
+    if (!tour || !roomId) return tour;
+    const key = tourRooms.find((r) => r.roomId === roomId || r.planRoomId === `room:${roomId}`)?.planRoomId;
+    return key && tour.rooms.some((r) => r.id === key) ? { ...tour, startId: key } : tour;
+  };
   // The walkthrough, built only when the presentation has one, for a client: no product ids, pictures or prices.
   const walk = sections.some((s) => s.kind === WALKTHROUGH_KIND) ? await Promise.all([loadWalkLevels(studioId, projectId, "client"), sceneFinishes(studioId, projectId, "client")]) : null;
 
@@ -157,7 +171,7 @@ export async function loadSections(studioId: string, projectId: string, presenta
       });
       return { ...base, kind: "items", roomName: roomName(s.roomId), items, totalCents: items.reduce((sum, i) => sum + (i.totalCents ?? 0), 0), decision };
     }
-    if (s.kind === "tour") return { ...base, kind: "tour", tour, decision: null };
+    if (s.kind === "tour") return { ...base, kind: "tour", tour: tourFor(s.roomId), decision: null };
     if (s.kind === WALKTHROUGH_KIND) return { ...base, kind: "walkthrough", levels: walk?.[0].levels ?? [], finishes: walk?.[1] ?? [], decision: null };
     return { ...base, kind: "note", decision: null };
   });

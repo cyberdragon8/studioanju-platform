@@ -1,19 +1,20 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, max } from "drizzle-orm";
+import { retryPlanExtraction } from "./plan-actions";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { floorPlans, photoTourRooms, photoTours, rooms } from "@/lib/db/schema";
-import { sniffImage } from "@/lib/inspiration/image-type";
+import { floorPlans, photoTourRooms, photoTours, presentations, presentationSections, type TourBuild } from "@/lib/db/schema";
 import { removeStoredFile } from "@/lib/inspiration/store";
 import { jobs } from "@/lib/jobs/start";
 import type { PlanGeometry } from "@/lib/plans/geometry";
 import { getProject } from "@/lib/projects/queries";
-import { projectPrefix, readPrivateFile } from "@/lib/storage";
 import { insidePolygon, distanceToEdge, roomPolygon, WALL_CLEARANCE_MM } from "@/lib/tour/geometry";
-import { getTour, listTourRooms } from "@/lib/tour/queries";
+import { loadTourPage } from "@/lib/tour/page-data";
+import { getTour, listTourRooms, PHOTO_ROOM_PREFIX, projectRoomOf } from "@/lib/tour/queries";
+import { buildRunning, buildSteps, chooseMode } from "@/lib/tour/readiness";
 import { photoTourReady } from "@/lib/tour/ready";
 import { STALE_AFTER_MS } from "@/lib/tour/status";
 
@@ -36,23 +37,26 @@ async function planFor(studioId: string, projectId: string, planId: string) {
   return plan && plan.projectId === projectId ? { ...plan, geometry: plan.geometry as PlanGeometry } : null;
 }
 
-// The project room a plan space is linked to, if it still belongs to this project.
-async function linkedRooms(studioId: string, projectId: string, geometry: PlanGeometry) {
-  const ids = geometry.rooms.map((r) => r.roomId).filter((id): id is string => Boolean(id));
-  if (!ids.length) return new Set<string>();
-  const rows = await db.select({ id: rooms.id }).from(rooms).where(and(eq(rooms.studioId, studioId), eq(rooms.projectId, projectId), inArray(rooms.id, ids)));
-  return new Set(rows.map((r) => r.id));
-}
-
-// The project's tour, made on first use with the given plan. Choosing another plan starts the tour again, since
-// its rooms and pictures belong to the old plan.
-async function ensureTour(ctx: StudioContext, projectId: string, planId: string) {
+// The project's tour, made on first use with the given plan, or with no plan for a tour from site photos. Choosing
+// another plan starts the tour again, since its rooms and pictures belong to the old plan. A tour from site photos
+// that gains a plan keeps each room that is linked to a space on the plan.
+async function ensureTour(ctx: StudioContext, projectId: string, planId: string | null) {
   const existing = await getTour(ctx.studio.id, projectId);
-  if (existing?.planId === planId) return existing;
+  if (existing && existing.planId === planId) return existing;
+  if (existing && planId === null) return existing;
   if (existing) {
     const old = await listTourRooms(ctx.studio.id, existing.id);
-    await db.delete(photoTourRooms).where(and(eq(photoTourRooms.studioId, ctx.studio.id), eq(photoTourRooms.tourId, existing.id)));
-    for (const row of old) for (const path of [row.basePathname, row.resultPathname]) if (path) await removeStoredFile(path);
+    const plan = existing.planId === null && planId ? await planFor(ctx.studio.id, projectId, planId) : null;
+    for (const row of old) {
+      const roomId = projectRoomOf(row);
+      const space = plan && roomId ? plan.geometry.rooms.find((r) => r.roomId === roomId) : undefined;
+      if (space && !old.some((o) => o.planRoomId === space.id)) {
+        await db.update(photoTourRooms).set({ planRoomId: space.id, roomId, updatedAt: new Date() }).where(and(eq(photoTourRooms.studioId, ctx.studio.id), eq(photoTourRooms.id, row.id)));
+        continue;
+      }
+      await db.delete(photoTourRooms).where(and(eq(photoTourRooms.studioId, ctx.studio.id), eq(photoTourRooms.id, row.id)));
+      for (const path of [row.basePathname, row.resultPathname]) if (path) await removeStoredFile(path);
+    }
     const [updated] = await db.update(photoTours).set({ planId, startPlanRoomId: null, updatedAt: new Date() }).where(and(eq(photoTours.studioId, ctx.studio.id), eq(photoTours.id, existing.id))).returning();
     await log(ctx, "photo_tour.plan_changed", existing.id, { projectId, planId });
     return updated;
@@ -75,69 +79,109 @@ export async function choosePlan(projectId: string, planId: string) {
   return { ok: true as const };
 }
 
-const startSchema = z.object({
-  planId: z.uuid(),
-  rooms: z
-    .array(z.object({ planRoomId: z.string().min(1).max(40), basePathname: z.string().min(1).max(600), notes: z.string().trim().max(1000, "Keep the notes under 1,000 characters").optional() }))
-    .min(1, "Choose at least one room")
-    .max(80),
+const createSchema = z.object({ mode: z.enum(["plan", "photos"]).optional() });
+
+// Create the Photo Tour: works out what is still missing and starts one background job that does it all in order:
+// reads the plan, places the furniture, then makes every room still missing. Its timeline shows on the page.
+export async function createPhotoTour(projectId: string, input: unknown) {
+  const parsed = createSchema.safeParse(input ?? {});
+  if (!parsed.success) return fail("Choose how to build the tour.");
+  const s = await scope(projectId);
+  if (!s) return notOn;
+  const data = await loadTourPage(s.ctx.studio.id, projectId);
+  if (buildRunning(data.build)) return fail("The tour is already being created. This page updates by itself.");
+  const mode = chooseMode(data.readiness, parsed.data.mode);
+  if (!mode) return fail(parsed.data.mode === "photos" ? "Add site photos to at least one room first." : "Upload a floor plan or import the listing photos first.");
+  // From the plan: the plan Build Your Tour shows. From photos: the tour keeps any plan it already has.
+  const planId = mode === "plan" ? (data.readiness.plan?.id ?? null) : (data.tour?.planId ?? data.plan?.id ?? null);
+  const tour = await ensureTour(s.ctx, projectId, planId);
+  const build: TourBuild = { startedAt: new Date().toISOString(), finishedAt: null, mode, steps: buildSteps(data.readiness, mode) };
+  await db.update(photoTours).set({ build, updatedAt: new Date() }).where(and(eq(photoTours.studioId, s.ctx.studio.id), eq(photoTours.id, tour.id)));
+  await log(s.ctx, "photo_tour.build_started", tour.id, { projectId, mode });
+  await jobs.buildTour(s.ctx.studio.id, tour.id);
+  return { ok: true as const, mode };
+}
+
+const remakeSchema = z.object({
+  keys: z.array(z.string().min(1).max(60)).min(1, "Choose at least one room").max(80),
+  notes: z.string().trim().max(1000, "Keep the notes under 1,000 characters").optional(),
 });
 
-// Starts making the 360 degree picture of each room given. The browser has already captured each room's plain view
-// from the 3D model and uploaded it to the project's folder.
-export async function startPanoramas(projectId: string, input: unknown) {
-  const parsed = startSchema.safeParse(input);
+// Makes the given rooms again (or for the first time), each the way it was made before: from the plan or from its
+// site photos. Notes, when given, are kept on the room and used for this and later pictures.
+export async function remakeRooms(projectId: string, input: unknown) {
+  const parsed = remakeSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the rooms and try again.");
   const s = await scope(projectId);
   if (!s) return notOn;
-  const plan = await planFor(s.ctx.studio.id, projectId, parsed.data.planId);
-  if (!plan) return missing;
-  const tour = await ensureTour(s.ctx, projectId, plan.id);
+  const data = await loadTourPage(s.ctx.studio.id, projectId);
+  if (!data.rooms.length) return fail("Add a floor plan or site photos first.");
+  const tour = data.tour ?? (await ensureTour(s.ctx, projectId, data.plan?.id ?? null));
   const existing = await listTourRooms(s.ctx.studio.id, tour.id);
-  const linked = await linkedRooms(s.ctx.studio.id, projectId, plan.geometry);
-  const prefix = projectPrefix(s.ctx.studio.id, projectId);
-
   const started: string[] = [];
-  for (const request of parsed.data.rooms) {
-    const space = plan.geometry.rooms.find((r) => r.id === request.planRoomId);
-    const discard = () => removeStoredFile(request.basePathname);
-    if (!space || !request.basePathname.startsWith(prefix) || request.basePathname.includes("..")) {
-      if (request.basePathname.startsWith(prefix)) await discard();
-      continue;
-    }
-    const row = existing.find((r) => r.planRoomId === space.id);
-    // A room already being made is left to finish, unless it has stopped responding.
-    if (row?.status === "generating" && row.startedAt && Date.now() - row.startedAt.getTime() < STALE_AFTER_MS) {
-      await discard();
-      continue;
-    }
-    const bytes = await readPrivateFile(request.basePathname).catch(() => null);
-    const type = bytes ? sniffImage(bytes) : null;
-    if (!type || type.contentType !== "image/jpeg") {
-      await discard();
-      continue;
-    }
+  for (const key of parsed.data.keys) {
+    const card = data.rooms.find((r) => r.key === key);
+    if (!card) continue;
+    const row = existing.find((r) => r.planRoomId === key);
+    if (row?.status === "generating" && row.startedAt && Date.now() - row.startedAt.getTime() < STALE_AFTER_MS) continue;
+    const source = row?.source ?? (tour.planId && !key.startsWith(PHOTO_ROOM_PREFIX) ? "plan" : "photos");
+    if (source === "photos" && card.sitePhotos === 0) continue;
     const values = {
-      roomId: space.roomId && linked.has(space.roomId) ? space.roomId : null,
-      basePathname: request.basePathname,
+      roomId: card.projectRoomId,
+      source,
       status: "generating" as const,
+      stage: "queued" as const,
       startedAt: new Date(),
       error: null,
       updatedAt: new Date(),
-      ...(request.notes !== undefined ? { notes: request.notes || null } : {}),
+      ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes || null } : {}),
     };
     const [saved] = await db
       .insert(photoTourRooms)
-      .values({ studioId: s.ctx.studio.id, tourId: tour.id, planRoomId: space.id, createdBy: s.ctx.user.id, ...values })
+      .values({ studioId: s.ctx.studio.id, tourId: tour.id, planRoomId: key, createdBy: s.ctx.user.id, ...values })
       .onConflictDoUpdate({ target: [photoTourRooms.tourId, photoTourRooms.planRoomId], set: values })
       .returning({ id: photoTourRooms.id });
-    if (row?.basePathname && row.basePathname !== request.basePathname) await removeStoredFile(row.basePathname);
     started.push(saved.id);
   }
-  if (!started.length) return fail("Those rooms are already being made, or their views could not be saved. Try again in a moment.");
+  if (!started.length) return fail("Those rooms are already being made. Try again in a moment.");
   await log(s.ctx, "photo_tour.started", tour.id, { projectId, rooms: started.length });
   await jobs.photoTour(s.ctx.studio.id, tour.id, started);
   return { ok: true as const, started: started.length };
+}
+
+// Starts reading the plan again, from Build Your Tour.
+export async function readPlanAgain(projectId: string, planId: string) {
+  const s = await scope(projectId);
+  if (!s) return notOn;
+  return retryPlanExtraction(projectId, planId);
+}
+
+const addSchema = z.object({ presentationId: z.uuid(), key: z.string().min(1).max(60).nullable() });
+
+// Adds the photo tour to a presentation. From a room's card, the section opens in that room.
+export async function addTourToPresentation(projectId: string, input: unknown) {
+  const parsed = addSchema.safeParse(input);
+  if (!parsed.success) return fail("Choose a presentation.");
+  const s = await scope(projectId);
+  if (!s) return notOn;
+  const [deck] = await db.select({ id: presentations.id }).from(presentations).where(and(eq(presentations.studioId, s.ctx.studio.id), eq(presentations.projectId, projectId), eq(presentations.id, parsed.data.presentationId))).limit(1);
+  if (!deck) return fail("That presentation no longer exists.");
+  const data = await loadTourPage(s.ctx.studio.id, projectId);
+  if (!data.rooms.some((r) => r.imageSrc)) return fail("Make at least one room first.");
+  const card = parsed.data.key ? data.rooms.find((r) => r.key === parsed.data.key) : null;
+  if (parsed.data.key && (!card || !card.imageSrc)) return fail("Make this room first.");
+  const [{ last }] = await db.select({ last: max(presentationSections.sortOrder) }).from(presentationSections).where(eq(presentationSections.presentationId, deck.id));
+  await db.insert(presentationSections).values({
+    studioId: s.ctx.studio.id,
+    presentationId: deck.id,
+    kind: "tour",
+    title: card ? `${card.name}: Walk Through Your Home` : "Walk Through Your Home",
+    roomId: card?.projectRoomId ?? null,
+    sortOrder: (last ?? -1) + 1,
+  });
+  await db.update(presentations).set({ updatedAt: new Date() }).where(eq(presentations.id, deck.id));
+  await log(s.ctx, "photo_tour.added_to_presentation", deck.id, { projectId, key: parsed.data.key });
+  return { ok: true as const };
 }
 
 const pointSchema = z.object({ planId: z.uuid(), planRoomId: z.string().min(1).max(40), point: z.object({ x: z.number().int(), y: z.number().int() }).nullable() });
@@ -172,8 +216,9 @@ export async function setStartRoom(projectId: string, input: unknown) {
   const s = await scope(projectId);
   if (!s) return notOn;
   const tour = await getTour(s.ctx.studio.id, projectId);
-  const plan = tour ? await planFor(s.ctx.studio.id, projectId, tour.planId) : null;
-  if (!tour || !plan?.geometry.rooms.some((r) => r.id === parsed.data.planRoomId)) return missing;
+  const plan = tour?.planId ? await planFor(s.ctx.studio.id, projectId, tour.planId) : null;
+  const known = plan ? plan.geometry.rooms.some((r) => r.id === parsed.data.planRoomId) : tour ? (await listTourRooms(s.ctx.studio.id, tour.id)).some((r) => r.planRoomId === parsed.data.planRoomId) : false;
+  if (!tour || !known) return missing;
   await db.update(photoTours).set({ startPlanRoomId: parsed.data.planRoomId, updatedAt: new Date() }).where(and(eq(photoTours.studioId, s.ctx.studio.id), eq(photoTours.id, tour.id)));
   return { ok: true as const };
 }
