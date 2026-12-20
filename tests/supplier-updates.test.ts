@@ -81,13 +81,13 @@ describe("choosing runs to start", () => {
   ];
 
   it("fills up to three places, oldest first", () => {
-    expect(chooseRunsToStart(waiting, [], 0).map((r) => r.id)).toEqual(["r1", "r2", "r4"]);
-    expect(chooseRunsToStart(waiting, ["x"], 2).map((r) => r.id)).toEqual(["r1"]);
-    expect(chooseRunsToStart(waiting, ["x", "y", "z"], 3)).toEqual([]);
+    expect(chooseRunsToStart(waiting, [], 0, 3).map((r) => r.id)).toEqual(["r1", "r2", "r4"]);
+    expect(chooseRunsToStart(waiting, ["x"], 2, 3).map((r) => r.id)).toEqual(["r1"]);
+    expect(chooseRunsToStart(waiting, ["x", "y", "z"], 3, 3)).toEqual([]);
   });
 
   it("never starts a supplier that already has a run going", () => {
-    expect(chooseRunsToStart(waiting, ["a"], 1).map((r) => r.id)).toEqual(["r2", "r4"]);
+    expect(chooseRunsToStart(waiting, ["a"], 1, 3).map((r) => r.id)).toEqual(["r2", "r4"]);
   });
 });
 
