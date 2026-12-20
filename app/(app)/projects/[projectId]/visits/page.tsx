@@ -24,7 +24,7 @@ export default async function SiteVisitsPage({ params }: { params: Promise<{ pro
 
   return (
     <>
-      <SectionHeader title="Site Visits" intro="Capture photos, voice notes, notes and measurements on site. They are drafted into the brief and rooms for you to check." route="/projects/[projectId]/visits">
+      <SectionHeader title="Site Visits" intro="Capture measures, notes and checklists on site. They are drafted into the brief and rooms for you to check." route="/projects/[projectId]/visits">
         <StartVisitButton projectId={project.id} />
       </SectionHeader>
 

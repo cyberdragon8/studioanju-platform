@@ -127,7 +127,7 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   // Receiving: set a supplier date in the past, and the item is flagged late.
   await page.goto(projectUrl);
   await projectTab(page, "Deliveries").click();
-  await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Receiving");
+  await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Deliveries");
   await expect(text(page, "0 of 1 item received").first()).toBeVisible();
   await settled(page);
   await text(page, "Delivery Dates for Delivery Test Table").click();

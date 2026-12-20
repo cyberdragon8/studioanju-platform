@@ -22,7 +22,7 @@ test("floor plans: upload, AI redraw, check and correct, save, view in 3D, and p
   await page.getByRole("form", { name: "Add room" }).filter(shown).getByLabel("Room Name").fill("Living Room");
   await page.getByRole("form", { name: "Add room" }).filter(shown).getByRole("button", { name: "Add Room" }).click();
   await expect(button(page, "Edit Living Room")).toBeVisible();
-  await projectTab(page, "Plans").click();
+  await projectTab(page, "Floor Plans").click();
   await page.waitForURL(/\/plans$/);
 
   // Upload form validation, including a file that only pretends to be an image.

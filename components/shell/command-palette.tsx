@@ -249,7 +249,6 @@ export function CommandPalette({ pages = [], firstName = "", finance = false, le
       { id: "new-email", group: "Actions", label: "New Email", icon: PenLine, href: "/inbox/email?compose=new" },
       { id: "inbox-activity", group: "Actions", label: "Open Inbox Activity", icon: Inbox, href: "/inbox/activity" },
       { id: "settings", group: "Actions", label: "Open Settings", detail: "Team, templates, branding, proposals, email, accounting and the assistant", icon: Settings, href: "/settings" },
-      { id: "supplier-payments", group: "Actions", label: "Supplier Payments", detail: "What falls due for suppliers", icon: Truck, href: "/finance?tab=money-out&view=supplier-payments" },
       { id: "my-security", group: "Actions", label: "My Security", detail: "Passkeys and devices", icon: ShieldCheck, href: "/settings/security" },
       { id: "notifications", group: "Actions", label: "My Notifications", icon: Bell, href: "/settings/notifications" },
       ...(theme !== "light" ? [{ id: "theme-light", group: "Actions", label: "Switch to Light Theme", icon: Sun, run: () => setTheme("light") }] : []),

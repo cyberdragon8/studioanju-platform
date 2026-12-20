@@ -20,12 +20,18 @@ export const metadata: Metadata = { title: "Floor Plans" };
 const statusTone = { extracting: "plum", draft: "ochre", ready: "sage", failed: "warn" } as const;
 const statusText = { extracting: "Being read", draft: "Needs checking", ready: "Checked and saved", failed: "Could not be read" };
 
-export default async function PlansPage({ params }: { params: Promise<{ projectId: string }> }) {
-  const { ctx, project } = await loadProject(params);
+export default async function PlansPage({ params, searchParams }: PageProps<"/projects/[projectId]/plans">) {
+  const [{ ctx, project }, search] = await Promise.all([loadProject(params), searchParams]);
+  // 3D View in the menu lands here when there is no plan to show in 3D yet.
+  const from3d = search.from === "3d";
   const [plans, rooms, ready] = await Promise.all([listPlans(ctx.studio.id, project.id), listRooms(ctx.studio.id, project.id), listingsReady()]);
   return (
     <>
-      <SectionHeader title="Floor Plans" intro="Upload a plan to have it redrawn, check it, then see it in 3D." route="/projects/[projectId]/plans" />
+      <SectionHeader
+        title="Floor Plans"
+        intro={from3d ? "There is no plan to show in 3D yet. Add a floor plan below and check it, then open 3D View again." : "Upload a plan to have it redrawn, check it, then see it in 3D."}
+        route="/projects/[projectId]/plans"
+      />
       {plans.length ? (
         <Panel className="rise mb-5" flush data-guide="plans.list">
           <table className={stackTable}>

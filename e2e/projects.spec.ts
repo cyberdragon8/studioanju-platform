@@ -256,7 +256,7 @@ test.describe("projects", () => {
   test("uploaded file is checked, stored privately and read into a draft", async ({ page }) => {
     await createProject(page, "Upload Check", "50000");
     // Documents are imported on their own page, under Project.
-    await projectTab(page, "Documents").click();
+    await projectTab(page, "Import").click();
     await page.waitForURL(/\/documents$/);
     const panel = page.getByRole("form", { name: "Import a document" }).filter({ visible: true });
 
@@ -271,7 +271,7 @@ test.describe("projects", () => {
     await expect(page.getByText("Check this draft before applying it.").filter({ visible: true })).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: "Apply to Project" }).filter({ visible: true }).click();
     await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
-    await projectTab(page, "Documents").click();
+    await projectTab(page, "Import").click();
     await expect(page.getByRole("link", { name: "client brief.txt" }).filter({ visible: true })).toBeVisible();
     await projectTab(page, "Rooms").click();
     await expect(page.getByRole("button", { name: "Edit Dining Room" }).filter({ visible: true })).toBeVisible();
