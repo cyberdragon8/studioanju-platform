@@ -432,3 +432,19 @@ a:focus-visible {
   gap: 12px;
   margin-top: 12px;
 }
+
+/* The Allow page for the one click import opens in a tab, so it sits in the middle at a reading width. */
+body.page {
+  width: auto;
+  min-height: 100vh;
+}
+
+body.page .top,
+body.page main {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+body.page main {
+  padding-top: 32px;
+}

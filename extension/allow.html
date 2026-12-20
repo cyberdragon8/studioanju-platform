@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Allow One Click Import</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body class="page">
+    <header class="top">
+      <img class="logo logo-light" src="brand/studio-anju-logo.svg" alt="Studio Anju" />
+      <img class="logo logo-dark" src="brand/studio-anju-logo-white.svg" alt="Studio Anju" />
+      <span class="tag">Web Clipper</span>
+    </header>
+    <main>
+      <h1>Allow One Click Import</h1>
+      <p class="quiet">To bring a home's listing photos and floor plan into Studio Anju in one click, the Web Clipper needs to read realestate.com.au listings you open from Studio Anju, and download their photos in this browser.</p>
+      <p class="quiet">You only need to allow this once. It only runs when you choose Import Photos and Floor Plan in Studio Anju.</p>
+      <p class="alert" id="problem" role="alert" hidden></p>
+      <div class="actions">
+        <button class="button" type="button" id="allow">Allow and Continue</button>
+        <button class="link" type="button" id="cancel">Cancel</button>
+      </div>
+    </main>
+    <script type="module" src="allow.js"></script>
+  </body>
+</html>

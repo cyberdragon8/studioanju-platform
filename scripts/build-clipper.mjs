@@ -19,6 +19,9 @@ const FOLDER = "studio-anju-web-clipper";
 const LEFT_OUT = new Set(["README.md", "package.json", ".DS_Store"]);
 const LOGOS = ["studio-anju-logo.svg", "studio-anju-logo-white.svg"];
 export const LISTING_PICTURE_SERVERS = ["https://*.reastatic.net/*", "https://*.domainstatic.com.au/*", "https://*.domain.com.au/*"];
+// The one click import from The Property reads the realestate.com.au listing Studio Anju opened, once the designer
+// allows it on the extension's Allow page. Asked for, never required.
+export const LISTING_PAGES = ["https://www.realestate.com.au/*"];
 // The only pages that may message the extension, for one click Connect: Studio Anju itself, and local work.
 // Kept the same as CONNECT_MATCHES in lib/clipper/connect.ts (a unit test checks).
 export const CONNECT_MATCHES = ["https://app.studioanju.com.au/*", "http://localhost:3000/*"];
@@ -96,8 +99,9 @@ export function checkManifest(files) {
   const wanted = [manifest.action?.default_popup, manifest.background?.service_worker, ...Object.values(manifest.icons ?? {}), ...Object.values(manifest.action?.default_icon ?? {})];
   for (const name of wanted) if (!name || !names.has(name)) problems.push(`manifest names a file that is missing: ${name}`);
   if ((manifest.host_permissions ?? []).length) problems.push("the extension must not ask for host permissions");
-  // Asked for only when the designer sends a listing: the picture servers of realestate.com.au and domain.com.au.
-  const allowed = new Set(LISTING_PICTURE_SERVERS);
+  // Asked for only when the designer sends a listing or allows the one click import: the picture servers of
+  // realestate.com.au and domain.com.au, and realestate.com.au's listing pages.
+  const allowed = new Set([...LISTING_PICTURE_SERVERS, ...LISTING_PAGES]);
   for (const origin of manifest.optional_host_permissions ?? []) if (!allowed.has(origin)) problems.push(`optional host permission not allowed: ${origin}`);
   const connectable = manifest.externally_connectable;
   if (!connectable) problems.push("externally_connectable is missing, so one click Connect cannot reach the extension");
