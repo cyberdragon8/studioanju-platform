@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catalogueMarginTargetBps } from "@/lib/pricing/guardrail";
-import { leadTimeText, marginIsLow, redactMix, schemeFlags, stockFlags, supplierMix, type MixPiece } from "@/lib/schemes/supplier-mix";
+import { compactCostMargin, leadTimeText, marginIsLow, redactMix, schemeFlags, stockFlags, supplierMix, type MixPiece } from "@/lib/schemes/supplier-mix";
 import { supplierLocation } from "@/lib/suppliers/location";
 
 // Prices include GST. A 2,200 sale with a 1,100 cost keeps 1,000 before GST: 50% of the 2,000 sale before GST.
@@ -152,5 +152,23 @@ describe("supplier location", () => {
 
   it("shows the last part of an address outside Australia", () => {
     expect(supplierLocation("Bredgade 1, Copenhagen, Denmark")).toBe("Denmark");
+  });
+});
+
+describe("compact cost and margin", () => {
+  const money = (cents: number) => {
+    const dollars = Math.round(cents / 100);
+    return dollars < 1000 ? `$${dollars}` : `$${Number((dollars / 1000).toFixed(1))}k`;
+  };
+
+  it("fits a five figure cost and a margin in about ten characters", () => {
+    expect(compactCostMargin(1_234_567, 3551, money)).toBe("$12.3k · 36%");
+    expect(compactCostMargin(1_234_567, 3551, money).length).toBeLessThanOrEqual(12);
+  });
+
+  it("shows whichever is known", () => {
+    expect(compactCostMargin(45_000, null, money)).toBe("$450");
+    expect(compactCostMargin(null, 2500, money)).toBe("25%");
+    expect(compactCostMargin(null, null, money)).toBe("");
   });
 });

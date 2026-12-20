@@ -1,12 +1,12 @@
 "use client";
 
-import { AlertCircle, Bath, Bed, Check, ChevronDown, CircleDashed, Columns3, CookingPot, DoorOpen, LampDesk, LayoutTemplate, LoaderCircle, Sofa, Sparkles, Store, Tv, Utensils, type LucideIcon } from "lucide-react";
+import { AlertCircle, Bath, Bed, Check, ChevronDown, ChevronRight, CircleDashed, Columns3, CookingPot, DoorOpen, LampDesk, LayoutTemplate, LoaderCircle, Sofa, Sparkles, Store, Tv, Utensils, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
 import { proposeRoomSchemes } from "@/app/(app)/projects/scheme-actions";
-import { quietAction, smallAction, smallPrimary } from "@/components/projects/workspace/ui";
+import { smallAction, smallPrimary } from "@/components/projects/workspace/ui";
 import { Button } from "@/components/ui/button";
 import type { CatalogueCard } from "@/components/catalogue/product-grid";
 import { QuickViewPanel } from "@/components/catalogue/quick-view";
@@ -14,7 +14,7 @@ import { POA_LABEL } from "@/lib/pricing/poa";
 import type { Spot } from "@/lib/schemes/item-labels";
 import type { RoomSchemeSummary } from "@/lib/schemes/queries";
 import { ITEMS_SHOWN, type SchemeItem } from "@/lib/schemes/scheme-items";
-import { leadTimeText, marginIsLow, percentText, schemeFlags, stockFlags, type SupplierMix, type SupplierMixRow } from "@/lib/schemes/supplier-mix";
+import { compactCostMargin, leadTimeText, marginIsLow, percentText, schemeFlags, stockFlags, type SupplierMix, type SupplierMixRow } from "@/lib/schemes/supplier-mix";
 import { supplierInitials, type SupplierMark } from "@/lib/suppliers/logo-parse";
 import { cn } from "@/lib/utils";
 
@@ -86,8 +86,9 @@ function Budget({ low, high, budget }: { low: number; high: number; budget: numb
   const amount = low === high ? shortMoney(low) : `${shortMoney(low)} to ${shortMoney(high)}`;
   if (budget == null || budget <= 0) {
     return (
-      <p className="text-[13px]">
-        <span className="font-medium">{amount}</span> <span className="text-muted-foreground">, no room budget</span>
+      <p className="text-sm">
+        <span className="font-medium tabular-nums">{amount}</span>
+        <span className="text-muted-foreground">, no room budget</span>
       </p>
     );
   }
@@ -95,12 +96,12 @@ function Budget({ low, high, budget }: { low: number; high: number; budget: numb
   const fit = fitText(low, high, budget);
   return (
     <div className="grid gap-1.5">
-      <div className="flex items-baseline justify-between gap-3 text-[13px]">
-        <span className="min-w-0 truncate">
+      <div className="flex min-w-0 items-baseline justify-between gap-3 text-sm">
+        <span className="min-w-0 truncate tabular-nums">
           <span className="font-medium">{amount}</span>
           <span className="text-muted-foreground"> of {shortMoney(budget)}</span>
         </span>
-        <span className={cn("shrink-0 text-[12px] font-medium", toneText[fit.tone])}>{fit.text}</span>
+        <span className={cn("shrink-0 text-xs", toneText[fit.tone])}>{fit.text}</span>
       </div>
       <div aria-hidden className="relative h-1 overflow-hidden rounded-full bg-foreground/[0.08]">
         {high > low ? <span className={cn("absolute inset-y-0 left-0 rounded-full opacity-35", toneFill[toneOf(high, budget)])} style={{ width: width(high) }} /> : null}
@@ -123,7 +124,7 @@ function Status({ stage, failed }: { stage: Stage; failed?: boolean }) {
             ? [AlertCircle, "Not Made", "text-clay"]
             : [CircleDashed, "Not Started", "text-muted-foreground"];
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 text-[12px] font-medium", tone)}>
+    <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs", tone)}>
       <Icon aria-hidden className={cn("size-3.5", stage === "proposing" && "motion-safe:animate-spin")} strokeWidth={2.2} />
       {text}
     </span>
@@ -132,7 +133,7 @@ function Status({ stage, failed }: { stage: Stage; failed?: boolean }) {
 
 const card = "flex h-full w-full flex-col overflow-hidden rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.07]";
 const textLink = "font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground";
-const tag = "inline-flex h-5 items-center rounded px-1.5 text-[11px] font-medium leading-none";
+const tag = "inline-flex h-5 shrink-0 items-center rounded px-1.5 text-xs leading-none";
 
 /**
  * A strip of pictures 180px high: a large one on the left and two small ones stacked on the right, 4px apart. A
@@ -196,7 +197,7 @@ function PictureStrip({ room, roomPicture, products, busy, labels = [], hover = 
                   onMouseLeave={() => onHover?.(null)}
                   style={at}
                   className={cn(
-                    "absolute inline-flex h-5 min-w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold leading-none tabular-nums shadow-sm ring-1 transition",
+                    "absolute inline-flex h-5 min-w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1.5 text-xs font-semibold leading-none tabular-nums shadow-sm ring-1 transition",
                     hover === l.id ? "z-10 scale-110 bg-foreground text-background ring-foreground" : "bg-white/95 text-[#1f1d1a] ring-black/10",
                   )}
                 >
@@ -242,8 +243,8 @@ function Logo({ row, logos, size = 24 }: { row: Pick<SupplierMixRow, "supplierId
 function Figure({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
-      <dd className={cn("truncate text-[13.5px] font-medium tabular-nums", tone)}>{value}</dd>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={cn("truncate text-sm font-medium tabular-nums", tone)}>{value}</dd>
     </div>
   );
 }
@@ -253,7 +254,7 @@ function CostsRow({ mix, floor }: { mix: SupplierMix | undefined; floor: number 
   if (!mix) return null;
   const { costCents, marginBps, sellCents } = mix.totals;
   return (
-    <dl className="grid grid-cols-3 gap-2 rounded-lg bg-muted/45 px-3 py-2">
+    <dl className="grid grid-cols-3 gap-3 border-t border-border/60 pt-4">
       <Figure label="Cost" value={costCents != null ? shortMoney(costCents) : "Not known"} />
       <Figure label="Margin" value={marginBps != null ? percentText(marginBps) : "Not known"} tone={marginIsLow(marginBps, floor) ? "text-clay" : undefined} />
       <Figure label="Client" value={shortMoney(sellCents)} />
@@ -261,30 +262,60 @@ function CostsRow({ mix, floor }: { mix: SupplierMix | undefined; floor: number 
   );
 }
 
+// Show Costs is kept in this browser's storage, so it stays as each person left it. Every card follows one switch.
+const COSTS_KEY = "anju.schemes.showCosts";
+const costsListeners = new Set<() => void>();
+// Used when storage is blocked, so the switch still works until the page reloads.
+let costsMemory = false;
+function subscribeCosts(listener: () => void) {
+  costsListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    costsListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+function readCosts() {
+  try {
+    const stored = window.localStorage.getItem(COSTS_KEY);
+    return stored == null ? costsMemory : stored === "1";
+  } catch {
+    return costsMemory;
+  }
+}
+function writeCosts(on: boolean) {
+  costsMemory = on;
+  try {
+    window.localStorage.setItem(COSTS_KEY, on ? "1" : "0");
+  } catch {
+    // Storage can be blocked. The switch then lasts until the page reloads.
+  }
+  for (const listener of costsListeners) listener();
+}
+
+/** Trade cost and margin in a few characters for the 72px price column: "$4.5k · 30%". */
+const costAndMargin = (cost: number | null, margin: number | null) => compactCostMargin(cost, margin, shortMoney);
+
 /** The supplier lines of one mix: logo, name, place, items, lead time, cost and margin, stock problems, price. */
-function MixRows({ mix, suppliers }: { mix: SupplierMix; suppliers: SchemeSuppliers }) {
-  const { logos, showCosts, marginFloorBps: floor } = suppliers;
+function MixRows({ mix, suppliers, costsOn }: { mix: SupplierMix; suppliers: SchemeSuppliers; costsOn: boolean }) {
+  const { logos, marginFloorBps: floor } = suppliers;
   return (
-    <ul className="grid gap-2">
+    <ul className="grid gap-3">
       {mix.rows.map((r) => {
         const flags = stockFlags(r);
-        const facts = [r.location, r.items === 1 ? "1 item" : `${r.items} items`, r.leadTimeDays != null ? `${leadTimeText(r.leadTimeDays)} lead time` : null].filter(Boolean).join(", ");
+        const facts = [r.location, r.items === 1 ? "1 item" : `${r.items} items`, r.leadTimeDays != null ? `${leadTimeText(r.leadTimeDays)} lead time` : null].filter(Boolean).join(" · ");
         return (
-          <li key={r.supplierId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 text-[13px]">
+          <li key={r.supplierId} className="grid grid-cols-[20px_minmax(0,1fr)_72px] items-start gap-x-2">
             <Logo row={r} logos={logos} size={20} />
             <span className="min-w-0">
-              <span className="block truncate font-medium">{r.name}</span>
-              <span className="block text-[12px] text-muted-foreground">{facts}</span>
-              {showCosts && (r.costCents != null || r.marginBps != null) ? (
-                <span className="block text-[12px] text-muted-foreground">
-                  {r.costCents != null ? `Cost ${shortMoney(r.costCents)}` : ""}
-                  {r.costCents != null && r.marginBps != null ? ", " : ""}
-                  {r.marginBps != null ? <span className={cn(marginIsLow(r.marginBps, floor) && "font-medium text-clay")}>Margin {percentText(r.marginBps)}</span> : null}
-                </span>
-              ) : null}
-              {flags.length ? <span className="block text-[12px] font-medium text-clay">{flags.join(", ")}</span> : null}
+              <span className="block truncate text-sm">{r.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">{facts}</span>
+              {flags.length ? <span className="block text-xs text-clay">{flags.join(" · ")}</span> : null}
             </span>
-            <span className="font-medium tabular-nums">{shortMoney(r.sellCents)}</span>
+            <span className="text-right">
+              <span className="block text-sm font-medium tabular-nums">{shortMoney(r.sellCents)}</span>
+              {costsOn && (r.costCents != null || r.marginBps != null) ? <span className={cn("block truncate text-xs tabular-nums", marginIsLow(r.marginBps, floor) ? "text-clay" : "text-muted-foreground")}>{costAndMargin(r.costCents, r.marginBps)}</span> : null}
+            </span>
           </li>
         );
       })}
@@ -293,11 +324,11 @@ function MixRows({ mix, suppliers }: { mix: SupplierMix; suppliers: SchemeSuppli
 }
 
 /**
- * The suppliers row pinned to the foot of a card: up to five logos, how many suppliers and a clay chip for stock
- * problems, with a chevron that opens Where It Comes From in place. A room with schemes to compare lists each
+ * The suppliers row at the foot of a card: up to five overlapping logos, how many suppliers and a clay chip for
+ * stock problems, with a chevron that opens Where It Comes From in place. A room with schemes to compare lists each
  * scheme's suppliers under its name.
  */
-function SuppliersRow({ parts, suppliers, label }: { parts: { name: string | null; mix: SupplierMix }[]; suppliers: SchemeSuppliers; label: string }) {
+function SuppliersRow({ parts, suppliers, label, costsOn }: { parts: { name: string | null; mix: SupplierMix }[]; suppliers: SchemeSuppliers; label: string; costsOn: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const unique = new Map<string, SupplierMixRow>();
@@ -306,17 +337,19 @@ function SuppliersRow({ parts, suppliers, label }: { parts: { name: string | nul
   if (!rows.length) return null;
   const problems = parts.reduce((n, p) => n + p.mix.rows.reduce((m, r) => m + r.outOfStock + r.discontinued, 0), 0);
   return (
-    <div data-guide="schemes.supplier-mix" className="border-t border-border/70 pt-3">
-      <div className="flex items-center gap-2">
+    <div data-guide="schemes.supplier-mix" className="border-t border-border/60 pt-4">
+      <div className="flex min-w-0 items-center gap-2">
         {suppliers.logos ? (
-          <span className="flex shrink-0 -space-x-1.5">
+          <span className="flex shrink-0 -space-x-1">
             {rows.slice(0, 5).map((r) => (
-              <Logo key={r.supplierId} row={r} logos={suppliers.logos} size={24} />
+              <span key={r.supplierId} className="inline-flex rounded-full ring-2 ring-card">
+                <Logo row={r} logos={suppliers.logos} size={20} />
+              </span>
             ))}
           </span>
         ) : null}
-        <span className="min-w-0 truncate text-[12.5px] text-muted-foreground">{rows.length === 1 ? "1 supplier" : `${rows.length} suppliers`}</span>
-        {problems ? <span className={cn(tag, "shrink-0 bg-clay/12 text-clay")}>{problems === 1 ? "1 Stock Problem" : `${problems} Stock Problems`}</span> : null}
+        <span className="min-w-0 truncate text-xs text-muted-foreground">{rows.length === 1 ? "1 supplier" : `${rows.length} suppliers`}</span>
+        {problems ? <span className={cn(tag, "bg-clay/12 text-clay")}>{problems === 1 ? "1 Stock Problem" : `${problems} Stock Problems`}</span> : null}
         <button
           type="button"
           aria-expanded={open}
@@ -330,17 +363,19 @@ function SuppliersRow({ parts, suppliers, label }: { parts: { name: string | nul
         </button>
       </div>
       {open ? (
-        <div id={id} className="mt-3 grid gap-3 rounded-lg bg-muted/45 p-3">
-          <p className="text-[12px] font-medium text-muted-foreground">Where It Comes From</p>
+        <div id={id} className="mt-4 grid gap-4">
+          <p className="text-xs text-muted-foreground">Where It Comes From</p>
           {parts.map((p, i) => (
-            <div key={p.name ?? i} className="grid gap-2">
-              {p.name ? <p className="text-[12px] font-semibold">{p.name}</p> : null}
-              <MixRows mix={p.mix} suppliers={suppliers} />
-              <p className="border-t border-border/70 pt-2 text-[12px] text-muted-foreground">
-                {suppliers.showCosts && p.mix.totals.costCents != null ? `Cost ${shortMoney(p.mix.totals.costCents)}, ` : ""}Client {shortMoney(p.mix.totals.sellCents)}
-                {suppliers.showCosts && p.mix.totals.marginBps != null ? (
+            <div key={p.name ?? i} className="grid gap-3">
+              {p.name ? <p className="text-sm font-medium">{p.name}</p> : null}
+              <MixRows mix={p.mix} suppliers={suppliers} costsOn={costsOn} />
+              <p className="text-xs text-muted-foreground">
+                Client {shortMoney(p.mix.totals.sellCents)}
+                {costsOn && p.mix.totals.costCents != null ? ` · Cost ${shortMoney(p.mix.totals.costCents)}` : ""}
+                {costsOn && p.mix.totals.marginBps != null ? (
                   <>
-                    , <span className={cn(marginIsLow(p.mix.totals.marginBps, suppliers.marginFloorBps) && "font-medium text-clay")}>Margin {percentText(p.mix.totals.marginBps)}</span>
+                    {" · "}
+                    <span className={cn(marginIsLow(p.mix.totals.marginBps, suppliers.marginFloorBps) && "text-clay")}>Margin {percentText(p.mix.totals.marginBps)}</span>
                   </>
                 ) : null}
               </p>
@@ -352,21 +387,38 @@ function SuppliersRow({ parts, suppliers, label }: { parts: { name: string | nul
   );
 }
 
+/** A small switch for people who can see costs: shows cost and margin on every card. Remembered on this device. */
+function CostsSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-md text-xs text-muted-foreground transition-colors hover:text-foreground">
+      <span aria-hidden className={cn("relative inline-flex h-3.5 w-6 rounded-full transition-colors", on ? "bg-foreground" : "bg-foreground/20")}>
+        <span className={cn("absolute top-0.5 size-2.5 rounded-full bg-card transition-[left]", on ? "left-3" : "left-0.5")} />
+      </span>
+      Show Costs
+    </button>
+  );
+}
+
 /**
- * Every product in a scheme, one 36px row each: picture, name, supplier with its logo, how many, the client price
- * and, for the studio, cost and margin under it. Stock problems in clay. The first five show, then Show All. A row
- * opens the product's quick view, and resting on it lights its number on the room picture.
+ * Every product in a scheme, one calm 40px row each: picture, name, and a quiet line with the supplier and how many,
+ * then the client price in a fixed column that is never cut off. Cost and margin show under the price only with
+ * Show Costs on. The first five show, then Show All. A row opens the product's quick view, and resting on it lights
+ * its number on the room picture.
  */
-function ItemsList({ items, suppliers, numbered, hover, onHover, onOpen }: { items: SchemeItem[]; suppliers: SchemeSuppliers; numbered: boolean; hover: string | null; onHover: (id: string | null) => void; onOpen: (item: SchemeItem) => void }) {
+function ItemsList({ items, suppliers, costs, numbered, hover, onHover, onOpen }: { items: SchemeItem[]; suppliers: SchemeSuppliers; costs: CostsView; numbered: boolean; hover: string | null; onHover: (id: string | null) => void; onOpen: (item: SchemeItem) => void }) {
   const [all, setAll] = useState(false);
   if (!items.length) return null;
   const shown = all ? items : items.slice(0, ITEMS_SHOWN);
   return (
-    <div data-guide="schemes.items" className="grid gap-1">
-      <p className="text-[12px] font-medium text-muted-foreground">Items</p>
-      <ul className="-mx-1.5 grid">
+    <div data-guide="schemes.items" className="grid gap-2 border-t border-border/60 pt-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">{items.length === 1 ? "1 Item" : `${items.length} Items`}</p>
+        {suppliers.showCosts ? <CostsSwitch on={costs.on} onChange={costs.set} /> : null}
+      </div>
+      <ul className="-mx-2 grid">
         {shown.map((item, index) => {
           const stock = item.discontinued ? "Discontinued" : item.outOfStock ? "Out of stock" : null;
+          const meta = [item.supplierName, item.quantity > 1 ? `Qty ${item.quantity}` : null].filter(Boolean).join(" · ");
           return (
             <li key={item.id}>
               <button
@@ -376,32 +428,26 @@ function ItemsList({ items, suppliers, numbered, hover, onHover, onOpen }: { ite
                 onMouseLeave={() => onHover(null)}
                 onFocus={() => onHover(item.id)}
                 onBlur={() => onHover(null)}
-                className={cn("flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/70 pointer-coarse:min-h-11", hover === item.id && "bg-muted/70")}
+                className={cn("grid min-h-10 w-full cursor-pointer grid-cols-[32px_minmax(0,1fr)_72px] items-center gap-x-3 rounded-md px-2 py-1 text-left transition-colors hover:bg-muted/60 pointer-coarse:min-h-11", hover === item.id && "bg-muted/60")}
               >
-                <span aria-hidden className="block size-8 shrink-0 overflow-hidden rounded-[5px] bg-[#f6f4f0]">
+                <span aria-hidden className="relative block size-8 overflow-hidden rounded-md bg-[#f6f4f0]">
                   {item.thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element -- the product's small stored copy
                     <img src={item.thumb} alt="" loading="lazy" className="size-full object-contain p-0.5 mix-blend-multiply" />
                   ) : null}
+                  {numbered ? <span className={cn("absolute -left-0.5 -top-0.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[10px] font-semibold leading-none tabular-nums ring-1 ring-card", hover === item.id ? "bg-foreground text-background" : "bg-card text-foreground")}>{index + 1}</span> : null}
                 </span>
-                {numbered ? <span className={cn("inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-none tabular-nums", hover === item.id ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>{index + 1}</span> : null}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium leading-tight">{item.name}</span>
-                  <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11.5px] leading-tight text-muted-foreground">
-                    <Logo row={{ supplierId: item.supplierId, name: item.supplierName }} logos={suppliers.logos} size={16} />
-                    <span className="truncate">{item.supplierName}</span>
-                    {item.quantity > 1 ? <span className="shrink-0">, Qty {item.quantity}</span> : null}
-                    {stock ? <span className="shrink-0 font-medium text-clay">, {stock}</span> : null}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm leading-snug">{item.name}</span>
+                  <span className="block truncate text-xs leading-snug text-muted-foreground">
+                    {meta}
+                    {stock ? <span className="text-clay"> · {stock}</span> : null}
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
-                  <span className={cn("block text-[13px] leading-tight tabular-nums", item.sellCents == null ? "text-[11.5px] text-muted-foreground" : "font-medium")}>{item.sellCents == null ? POA_LABEL : shortMoney(item.sellCents)}</span>
-                  {suppliers.showCosts && (item.costCents != null || item.marginBps != null) ? (
-                    <span className="mt-0.5 block text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      {item.costCents != null ? shortMoney(item.costCents) : ""}
-                      {item.costCents != null && item.marginBps != null ? ", " : ""}
-                      {item.marginBps != null ? <span className={cn(marginIsLow(item.marginBps, suppliers.marginFloorBps) && "font-medium text-clay")}>{percentText(item.marginBps)}</span> : null}
-                    </span>
+                <span className="min-w-0 text-right">
+                  {item.sellCents == null ? <span className="block text-xs leading-tight text-muted-foreground">{POA_LABEL}</span> : <span className="block truncate text-sm font-medium leading-snug tabular-nums">{shortMoney(item.sellCents)}</span>}
+                  {costs.on && suppliers.showCosts && (item.costCents != null || item.marginBps != null) ? (
+                    <span className={cn("block truncate text-xs leading-snug tabular-nums", marginIsLow(item.marginBps, suppliers.marginFloorBps) ? "text-clay" : "text-muted-foreground")}>{costAndMargin(item.costCents, item.marginBps)}</span>
                   ) : null}
                 </span>
                 <span className="sr-only">, open quick view</span>
@@ -411,7 +457,7 @@ function ItemsList({ items, suppliers, numbered, hover, onHover, onOpen }: { ite
         })}
       </ul>
       {items.length > ITEMS_SHOWN ? (
-        <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="justify-self-start rounded-md text-[12.5px] font-medium text-foreground/80 underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+        <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="justify-self-start text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground">
           {all ? "Show Fewer" : `Show All ${items.length} Items`}
         </button>
       ) : null}
@@ -422,22 +468,29 @@ function ItemsList({ items, suppliers, numbered, hover, onHover, onOpen }: { ite
 /** The numbers to put on a room picture: each placed item, numbered as in the Items list. */
 const labelsFor = (items: SchemeItem[]) => items.flatMap((item, index) => (item.spot ? [{ id: item.id, number: index + 1, spot: item.spot }] : []));
 
-/** The top of a card's body: the room's name on the left and its status on the right. */
-function CardHead({ href, room, stage, failed }: { href: string; room: SchemeRoom; stage: Stage; failed?: boolean }) {
+/** Whether cost and margin show on the cards, and the way to change it. */
+type CostsView = { on: boolean; set: (on: boolean) => void };
+
+/** The top of a card's body: the room's name and its status, then one quiet line under it. */
+function CardHead({ href, room, stage, failed, children }: { href: string; room: SchemeRoom; stage: Stage; failed?: boolean; children?: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <Link href={href} className="min-w-0 truncate text-[15px] font-semibold underline-offset-4 hover:underline">
-        {room.name}
-      </Link>
-      <Status stage={stage} failed={failed} />
+    <div className="grid gap-1">
+      <div className="flex min-w-0 items-baseline justify-between gap-3">
+        <Link href={href} className="min-w-0 truncate text-base font-semibold underline-offset-4 hover:underline">
+          {room.name}
+        </Link>
+        <Status stage={stage} failed={failed} />
+      </div>
+      {children}
     </div>
   );
 }
 
-function RoomCard({ base, room, summary, need, suppliers, onOpen }: { base: string; room: SchemeRoom; summary?: RoomSchemeSummary; need: RoomNeed; suppliers: SchemeSuppliers; onOpen: (item: SchemeItem) => void }) {
+function RoomCard({ base, room, summary, need, suppliers, costs, onOpen }: { base: string; room: SchemeRoom; summary?: RoomSchemeSummary; need: RoomNeed; suppliers: SchemeSuppliers; costs: CostsView; onOpen: (item: SchemeItem) => void }) {
   const href = `${base}/rooms/${room.id}/schemes`;
   const stage = stageOf(summary);
-  const body = "flex flex-1 flex-col gap-3 p-4";
+  const body = "flex min-w-0 flex-1 flex-col gap-4 p-4";
+  const costsOn = suppliers.showCosts && costs.on;
   // The item a pointer rests on, lit in the list and on the picture, and the scheme whose items show.
   const [hover, setHover] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -456,48 +509,42 @@ function RoomCard({ base, room, summary, need, suppliers, onOpen }: { base: stri
       <article className={card}>
         <PictureStrip room={room} roomPicture={active.roomPicture} products={active.pictures} labels={labels} hover={hover} onHover={setHover} />
         <div className={body}>
-          <div className="grid gap-0.5">
-            <CardHead href={href} room={room} stage="ready" />
-            <p className="text-[13px] text-muted-foreground">{summary.ready === 1 ? "1 Scheme to Review" : `${summary.ready} Schemes to Compare`}</p>
-          </div>
+          <CardHead href={href} room={room} stage="ready">
+            <p className="text-sm text-muted-foreground">{summary.ready === 1 ? "1 Scheme to Review" : `${summary.ready} Schemes to Compare`}</p>
+          </CardHead>
           <Budget low={Math.min(...prices)} high={Math.max(...prices)} budget={room.budgetCents} />
-          <div role="tablist" aria-label={`${room.name} schemes`} className="-my-1 divide-y divide-border/60">
+          <div role="tablist" aria-label={`${room.name} schemes`} className="-mx-2 grid border-t border-border/60 pt-3">
             {schemes.map((s) => {
               const mix = suppliers.mixes[s.id];
               const over = room.budgetCents != null && s.againstBudgetCents > room.budgetCents;
-              const cost = suppliers.showCosts ? mix?.totals.costCents : null;
-              const margin = suppliers.showCosts ? mix?.totals.marginBps : null;
               const on = s.id === active.id;
+              const flag = flags[s.id]?.[0];
+              const costLine = costsOn && mix ? costAndMargin(mix.totals.costCents, mix.totals.marginBps) : "";
               return (
-                <div key={s.id} className="relative flex min-h-10 items-center gap-2 py-1.5">
-                  {on ? <span aria-hidden className="absolute inset-y-1.5 -left-4 w-0.5 rounded-full bg-foreground" /> : null}
-                  <button type="button" role="tab" aria-selected={on} onClick={() => setPicked(s.id)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
-                    <span className="min-w-0 flex-1">
-                      <span className={cn("block truncate text-[13px] leading-tight", on ? "font-semibold" : "font-medium text-foreground/80")}>{s.name}</span>
-                      <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-tight text-muted-foreground">
-                        {cost != null ? <span className="tabular-nums">Cost {shortMoney(cost)}</span> : null}
-                        {margin != null ? <span className={cn("tabular-nums", marginIsLow(margin, suppliers.marginFloorBps) && "font-medium text-clay")}>{percentText(margin)}</span> : null}
-                        {flags[s.id]?.map((f) => (
-                          <span key={f} className={cn(tag, "h-4 bg-sage/12 px-1 text-[10.5px] text-sage")}>
-                            {f}
-                          </span>
-                        ))}
-                      </span>
+                <div key={s.id} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 rounded-md pr-1 transition-colors", on ? "bg-muted/60" : "hover:bg-muted/40")}>
+                  <button type="button" role="tab" aria-selected={on} onClick={() => setPicked(s.id)} className="grid min-h-10 min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_72px] items-center gap-x-3 py-1.5 pl-2 text-left">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className={cn("min-w-0 truncate text-sm", on ? "font-medium" : "text-foreground/85")}>{s.name}</span>
+                      {flag ? <span className={cn(tag, "bg-sage/12 text-sage")}>{flag}</span> : null}
                     </span>
-                    <span className={cn("shrink-0 text-[13px] font-medium tabular-nums", over ? "text-clay" : "text-foreground")}>{shortMoney(s.againstBudgetCents)}</span>
+                    <span className="min-w-0 text-right">
+                      <span className={cn("block truncate text-sm font-medium tabular-nums", over && "text-clay")}>{shortMoney(s.againstBudgetCents)}</span>
+                      {costLine ? <span className={cn("block truncate text-xs tabular-nums", marginIsLow(mix?.totals.marginBps ?? null, suppliers.marginFloorBps) ? "text-clay" : "text-muted-foreground")}>{costLine}</span> : null}
+                    </span>
                   </button>
-                  <Link href={`${href}?view=compare`} className={quietAction}>
-                    Compare<span className="sr-only"> {s.name} with the other {room.name} schemes</span>
+                  <Link href={`${href}?view=compare`} title="Compare" className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-10">
+                    <ChevronRight aria-hidden className="size-4" strokeWidth={2} />
+                    <span className="sr-only">Compare {s.name} with the other {room.name} schemes</span>
                   </Link>
                 </div>
               );
             })}
           </div>
           <div role="tabpanel" aria-label={`${active.name} items`}>
-            <ItemsList key={active.id} items={items} suppliers={suppliers} numbered={labels.length > 0} hover={hover} onHover={setHover} onOpen={onOpen} />
+            <ItemsList key={active.id} items={items} suppliers={suppliers} costs={costs} numbered={labels.length > 0} hover={hover} onHover={setHover} onOpen={onOpen} />
           </div>
           <div className="mt-auto">
-            <SuppliersRow parts={schemes.flatMap((s) => (suppliers.mixes[s.id] ? [{ name: s.name, mix: suppliers.mixes[s.id] }] : []))} suppliers={suppliers} label={room.name} />
+            <SuppliersRow parts={schemes.flatMap((s) => (suppliers.mixes[s.id] ? [{ name: s.name, mix: suppliers.mixes[s.id] }] : []))} suppliers={suppliers} label={room.name} costsOn={costsOn} />
           </div>
         </div>
       </article>
@@ -514,19 +561,18 @@ function RoomCard({ base, room, summary, need, suppliers, onOpen }: { base: stri
       <article className={card}>
         <PictureStrip room={room} roomPicture={scheme?.roomPicture} products={scheme?.pictures ?? []} labels={labels} hover={hover} onHover={setHover} />
         <div className={body}>
-          <div className="grid gap-0.5">
-            <CardHead href={href} room={room} stage="chosen" />
-            <div className="flex items-baseline justify-between gap-3 text-[13px]">
-              <span className="min-w-0 truncate text-muted-foreground">{summary.chosen.name}</span>
-              <Link href={href} className={cn("shrink-0 text-[12.5px]", textLink)}>
+          <CardHead href={href} room={room} stage="chosen">
+            <div className="flex min-w-0 items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate text-sm text-muted-foreground">{summary.chosen.name}</span>
+              <Link href={href} className={cn("shrink-0 text-xs", textLink)}>
                 Change<span className="sr-only"> the {room.name} scheme</span>
               </Link>
             </div>
-          </div>
+          </CardHead>
           <Budget low={spent} high={spent} budget={room.budgetCents} />
-          {suppliers.showCosts ? <CostsRow mix={mix} floor={suppliers.marginFloorBps} /> : null}
-          <ItemsList items={items} suppliers={suppliers} numbered={labels.length > 0} hover={hover} onHover={setHover} onOpen={onOpen} />
-          <div className="mt-auto">{mix ? <SuppliersRow parts={[{ name: null, mix }]} suppliers={suppliers} label={room.name} /> : null}</div>
+          {costsOn ? <CostsRow mix={mix} floor={suppliers.marginFloorBps} /> : null}
+          <ItemsList items={items} suppliers={suppliers} costs={costs} numbered={labels.length > 0} hover={hover} onHover={setHover} onOpen={onOpen} />
+          <div className="mt-auto">{mix ? <SuppliersRow parts={[{ name: null, mix }]} suppliers={suppliers} label={room.name} costsOn={costsOn} /> : null}</div>
         </div>
       </article>
     );
@@ -537,12 +583,11 @@ function RoomCard({ base, room, summary, need, suppliers, onOpen }: { base: stri
       <article className={card} aria-busy>
         <PictureStrip room={room} products={[]} busy />
         <div className={body}>
-          <div className="grid gap-0.5">
-            <CardHead href={href} room={room} stage="proposing" />
-            <p role="status" className="text-[13px] text-muted-foreground">
+          <CardHead href={href} room={room} stage="proposing">
+            <p role="status" className="text-sm text-muted-foreground">
               Creating, about a few minutes
             </p>
-          </div>
+          </CardHead>
           <div className="mt-auto">
             <Link href={href} className={cn(smallAction, "w-full")}>
               View Progress
@@ -558,21 +603,20 @@ function RoomCard({ base, room, summary, need, suppliers, onOpen }: { base: stri
     <article className={card}>
       <PictureStrip room={room} products={[]} />
       <div className={body}>
-        <div className="grid gap-0.5">
-          <CardHead href={href} room={room} stage="none" failed={failed} />
+        <CardHead href={href} room={room} stage="none" failed={failed}>
           {failed ? (
-            <p className="text-[13px] text-clay">The last try was not made.</p>
+            <p className="text-sm text-clay">The last try was not made.</p>
           ) : need ? (
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {need.text}.{" "}
               <Link href={need.href} className={cn("text-foreground", textLink)}>
                 {need.action}
               </Link>
             </p>
           ) : (
-            <p className="text-[13px] text-muted-foreground">Ready for schemes.</p>
+            <p className="text-sm text-muted-foreground">Ready for schemes.</p>
           )}
-        </div>
+        </CardHead>
         <div className="mt-auto">
           <Link href={href} className={cn(smallAction, "w-full")}>
             {failed ? "Try Again" : "Create Schemes"}
@@ -697,6 +741,9 @@ export function RoomSchemeList({ base, projectId, rooms, summaries, needs = {}, 
   // The product whose quick view is open, from a row in a card's Items list.
   const [viewing, setViewing] = useState<CatalogueCard | null>(null);
   const openItem = (item: SchemeItem) => setViewing(quickViewCard(item, suppliers));
+  // Show Costs on the cards: off until someone turns it on, then remembered on this device.
+  const costsOn = useSyncExternalStore(subscribeCosts, readCosts, () => false);
+  const costs: CostsView = { on: costsOn, set: writeCosts };
 
   const stage = (r: SchemeRoom) => stageOf(summaries[r.id]);
   const sorted = [...rooms].sort((a, b) => order.indexOf(stage(a)) - order.indexOf(stage(b)));
@@ -807,7 +854,7 @@ export function RoomSchemeList({ base, projectId, rooms, summaries, needs = {}, 
         <ul aria-label="Room schemes" className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((r) => (
             <li key={r.id} className="flex">
-              <RoomCard base={base} room={r} summary={summaries[r.id]} need={needs[r.id] ?? null} suppliers={suppliers} onOpen={openItem} />
+              <RoomCard base={base} room={r} summary={summaries[r.id]} need={needs[r.id] ?? null} suppliers={suppliers} costs={costs} onOpen={openItem} />
             </li>
           ))}
         </ul>

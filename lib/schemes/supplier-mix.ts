@@ -132,3 +132,11 @@ export function leadTimeText(days: number) {
 export function stockFlags(row: Pick<SupplierMixRow, "outOfStock" | "discontinued">): string[] {
   return [row.outOfStock ? `${row.outOfStock} out of stock` : null, row.discontinued ? `${row.discontinued} discontinued` : null].filter((f): f is string => f != null);
 }
+
+/**
+ * Cost and margin short enough for a narrow price column: "$4.5k · 30%". The margin is a whole percent here, so the
+ * pair stays about ten characters even for a five figure cost. money formats the cost, such as "$12.3k".
+ */
+export function compactCostMargin(costCents: number | null, marginBps: number | null, money: (cents: number) => string): string {
+  return [costCents != null ? money(costCents) : null, marginBps != null ? `${Math.round(marginBps / 100)}%` : null].filter(Boolean).join(" · ");
+}
