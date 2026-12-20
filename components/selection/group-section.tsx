@@ -630,7 +630,7 @@ export function GroupSection({
     >
       <header className={cn("sticky z-[3] flex flex-wrap items-center gap-x-4 gap-y-1.5 bg-[color-mix(in_oklab,var(--card),var(--foreground)_3%)] py-2 pr-3 pl-2 sm:pl-3", !collapsed && "border-b border-border/70", stickTop)}>
         <div className="flex min-w-0 items-center gap-x-3">
-          <h2 className="min-w-0 font-heading text-[1.2rem] leading-tight">
+          <h2 className="min-w-0 font-sans text-[15px] font-semibold leading-tight tracking-normal">
             <button
               type="button"
               aria-expanded={!collapsed}

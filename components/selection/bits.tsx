@@ -52,11 +52,10 @@ export function Thumb({ src, item, className }: { src: string | null; item?: Ico
   );
 }
 
-/** Nothing to show in a figure: one small, quiet dot rather than a dash, read out as none. */
+/** Nothing to show in a figure: left blank, read out as none. */
 export function NoFigure() {
   return (
     <>
-      <span aria-hidden className="inline-block size-[3px] rounded-full bg-muted-foreground/40 align-middle" />
       <span className="sr-only">None</span>
     </>
   );
