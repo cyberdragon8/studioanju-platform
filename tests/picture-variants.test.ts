@@ -217,3 +217,25 @@ describe("the picture route", () => {
     expect(blobGet).not.toHaveBeenCalled();
   });
 });
+
+describe("grouping a backfill batch", () => {
+  it("reads each stored picture once, with the ids of every product holding it, and skips recent tries", async () => {
+    const { groupMainPictures } = await import("@/lib/catalogue/picture-store");
+    const now = Date.UTC(2026, 11, 21);
+    const groups = groupMainPictures(
+      [
+        { id: "a", pathname: "p1", thumb: null, checked: null },
+        { id: "b", pathname: "p1", thumb: null, checked: null },
+        { id: "c", pathname: "p2", thumb: "done", checked: null },
+        { id: "d", pathname: "p3", thumb: null, checked: new Date(now - 60_000) },
+        { id: "e", pathname: "p4", thumb: null, checked: new Date(now - 8 * 24 * 60 * 60 * 1000) },
+        { id: "f", pathname: null, thumb: null, checked: null },
+      ],
+      now,
+    );
+    expect(groups).toEqual([
+      { pathname: "p1", ids: ["a", "b"] },
+      { pathname: "p4", ids: ["e"] },
+    ]);
+  });
+});

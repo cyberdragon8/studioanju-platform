@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
 import { indexingEnabled, indexRecords } from "@/lib/knowledge/indexer";
 import { catalogueTypesChanged } from "./cached";
-import { anyMissing, batchWhere, BATCH_SIZE, driveIngest, missing, missingOutputWhere, scopeWhere, SHOWN_STAGES, type BatchResult, type IngestScope, type IngestStage, type IngestTotals, type PendingCounts } from "./ingest-plan";
+import { anyMissing, batchWhere, BATCH_SIZE, driveIngest, settleBatch, missing, missingOutputWhere, scopeWhere, SHOWN_STAGES, type BatchResult, type IngestScope, type IngestStage, type IngestTotals, type PendingCounts } from "./ingest-plan";
 import { describeLookBatch } from "./looks";
 import { makeVariantsWhere } from "./picture-store";
 import { refreshProductRollups } from "./rollups";
@@ -115,7 +115,7 @@ export async function ingestProducts(studioId: string, scope: IngestScope | stri
   const s: IngestScope = Array.isArray(scope) ? { productIds: scope } : scope;
   return driveIngest(s, {
     pending: () => countPending(studioId, s),
-    batch: (stage, after) => runIngestBatch(studioId, s, stage, after),
+    batch: (stage, after) => settleBatch(stage, () => runIngestBatch(studioId, s, stage, after), { lastAttempt: true }),
     finish: (totals) => finishIngest(studioId, s, totals),
   });
 }

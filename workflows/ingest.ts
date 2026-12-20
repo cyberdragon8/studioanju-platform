@@ -1,4 +1,5 @@
-import { driveIngest, type IngestScope, type IngestStage, type IngestTotals } from "@/lib/catalogue/ingest-driver";
+import { getStepMetadata } from "workflow";
+import { driveIngest, settleBatch, type IngestScope, type IngestStage, type IngestTotals } from "@/lib/catalogue/ingest-driver";
 import { countPending, finishIngest, runIngestBatch } from "@/lib/catalogue/ingest";
 
 // The ingest pipeline as a durable job: stored search figures, stored pictures, style matching vectors and the
@@ -12,10 +13,13 @@ async function pendingStep(studioId: string, scope: IngestScope) {
 
 async function batchStep(studioId: string, scope: IngestScope, stage: IngestStage, after: string | null) {
   "use step";
-  return runIngestBatch(studioId, scope, stage, after);
+  // On the last try, or straight away for small picture copies, a failure is logged and the batch skipped instead of
+  // failing the step, so the stages after it (vectors and looks) always run.
+  const { attempt, maxAttempts } = getStepMetadata();
+  return settleBatch(stage, () => runIngestBatch(studioId, scope, stage, after), { lastAttempt: attempt >= maxAttempts });
 }
-// A failed batch is usually the AI or a supplier's site being busy. Two more tries, then the run moves on and the
-// nightly safety net picks the products up again.
+// A failed batch is usually the AI or a supplier's site being busy. Two more tries, then the run moves on to the
+// next stage and the nightly safety net picks the products up again.
 batchStep.maxRetries = 2;
 
 async function finishStep(studioId: string, scope: IngestScope, totals: IngestTotals) {
