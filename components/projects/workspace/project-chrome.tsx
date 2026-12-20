@@ -8,7 +8,6 @@ import {
   CalendarDays,
   Camera,
   ChartGantt,
-  ArrowRight,
   Check,
   ChevronDown,
   ClipboardCheck,
@@ -51,10 +50,9 @@ import {
 import { Menu } from "@base-ui/react/menu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { owningPage, pageSections, showsSetMenus } from "@/lib/projects/navigation";
 import { cn } from "@/lib/utils";
 
@@ -64,8 +62,8 @@ import { cn } from "@/lib/utils";
  * something on the page is waiting on the studio: it shows as words that say what is counted, such as "54 of 66 items
  * chosen", `countText` is read out in full by screen readers, `countHint` is a one sentence tooltip on what is
  * counted, and `countTab` is a shorter form for the area's tab. `section` names the small set the page belongs to
- * within its area, such as "The Look": the menu shows the name before the set's pages, and the hover panel and the
- * area's page show it as a small heading. `ownLine` keeps a page's words out of the area's total, for words that count
+ * within its area, such as "The Look": the menu shows it as a dropdown button, and the area's page shows it as a
+ * small heading. `ownLine` keeps a page's words out of the area's total, for words that count
  * something else, such as rooms rendered.
  */
 export type ProjectTab = {
@@ -89,7 +87,7 @@ export type ProjectTab = {
 /**
  * A named set of project pages, such as Design. `href` is the area's own landing page, which shows its pages as
  * tiles; `match` names its folder. `primary` is set when the area has one main page, such as Budget: the area's tab
- * opens it straight away, and the landing page is linked from the hover panel. A group with one page is a plain link.
+ * opens it straight away, and the landing page is still at its own address. A group with one page is a plain link.
  */
 export type ProjectGroup = { key: string; label: string; icon: string; href: string; primary?: string; match: string[]; pages: ProjectTab[] };
 
@@ -251,77 +249,58 @@ const herePill = "bg-foreground font-medium text-background";
 // nothing moves between areas.
 const rowHeight = "flex min-h-11 items-center py-1";
 
-// Each small set keeps one soft colour, used only for its pages' small icon tiles and the 2px line along its top, so
-// the sets read apart at a glance. Areas with no sets use slate. Whole class names, so Tailwind finds them.
-type SetLook = { tile: string; line: string };
-const setLooks: Record<string, SetLook> = {
-  "The Space": { tile: "bg-slate/12 text-slate", line: "bg-slate" },
-  "The Look": { tile: "bg-plum/12 text-plum", line: "bg-plum" },
-  "The Products": { tile: "bg-ochre/12 text-ochre", line: "bg-ochre" },
-  "See It": { tile: "bg-olive/12 text-olive", line: "bg-olive" },
-  Share: { tile: "bg-sage/12 text-sage", line: "bg-sage" },
-  Talk: { tile: "bg-clay/12 text-clay", line: "bg-clay" },
-  Order: { tile: "bg-ochre/12 text-ochre", line: "bg-ochre" },
-  "On Site": { tile: "bg-olive/12 text-olive", line: "bg-olive" },
+// Each small set keeps one soft colour, used only for its pages' small icon tiles in its dropdown, so the sets read
+// apart at a glance. Areas with no sets use slate. Whole class names, so Tailwind finds them.
+const setTiles: Record<string, string> = {
+  "The Space": "bg-slate/12 text-slate",
+  "The Look": "bg-plum/12 text-plum",
+  "The Products": "bg-ochre/12 text-ochre",
+  "See It": "bg-olive/12 text-olive",
+  Share: "bg-sage/12 text-sage",
+  Talk: "bg-clay/12 text-clay",
+  Order: "bg-ochre/12 text-ochre",
+  "On Site": "bg-olive/12 text-olive",
 };
-const plainLook: SetLook = { tile: "bg-slate/12 text-slate", line: "bg-slate" };
-const lookFor = (name?: string) => (name && setLooks[name]) || plainLook;
+const tileFor = (name?: string) => (name && setTiles[name]) || "bg-slate/12 text-slate";
 
 /**
- * One page as a compact 36px row: its icon in a 24px tile in its set's soft colour, its name, and right after it what
- * is waiting on it in small clay words. What the page is for is in the tooltip. The same row is used in a set's
- * dropdown and in the area's panel, so both read alike.
+ * One page in a set's dropdown as a 36px row: its icon in a small tile in its set's soft colour, its name, what is
+ * waiting on it in small clay words on the right, and a tick on the current page. What the page is for is in the
+ * tooltip.
  */
-const pageRowClass = "grid h-9 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2";
-
 function PageLine({ tab, here, needs }: { tab: ProjectTab; here: boolean; needs: NeedsWords }) {
-  const look = lookFor(tab.section);
   return (
     <>
-      <span aria-hidden className={cn("flex size-6 items-center justify-center rounded-md", here ? "bg-foreground text-background" : look.tile)}>
+      <span aria-hidden className={cn("flex size-6 items-center justify-center rounded-md", here ? "bg-foreground text-background" : tileFor(tab.section))}>
         <ProjectIcon name={tab.icon} className="size-3.5" />
       </span>
-      <span className="flex min-w-0 items-baseline gap-2" title={`${tab.label}. ${needs.text ?? tab.clearText ?? tab.description}${tab.countHint ? ` ${tab.countHint}` : ""}`}>
-        <span className={cn("shrink-0 text-[14px] leading-tight text-foreground", here && "font-medium")}>{tab.label}</span>
-        <Needs short={needs.short} text={needs.text} className="min-w-0 truncate font-medium text-clay" />
+      <span className={cn("min-w-0 truncate text-[14px] leading-tight text-foreground", here && "font-medium")} title={`${tab.label}. ${needs.text ?? tab.clearText ?? tab.description}${tab.countHint ? ` ${tab.countHint}` : ""}`}>
+        {tab.label}
       </span>
+      <Needs short={needs.short} text={needs.text} className="max-w-40 truncate text-right font-medium text-clay" />
       {here ? <Check aria-hidden className="size-3.5 text-foreground/70" strokeWidth={2} /> : <span aria-hidden />}
     </>
-  );
-}
-
-// A set's or column's small heading: its name in 12px quiet words and how many pages it has.
-function SetHeading({ name, count }: { name: string; count: number }) {
-  return (
-    <span className="flex items-baseline gap-1.5 text-[12px] font-medium text-muted-foreground">
-      {name}
-      <span aria-hidden className="font-normal text-muted-foreground/70">{count}</span>
-      <span className="sr-only">, {count} pages</span>
-    </span>
   );
 }
 
 type RowProps = { isActive: (t: ProjectTab) => boolean; current: (t: ProjectTab) => "page" | "true" | undefined; needsFor: (t: ProjectTab) => NeedsWords };
 
 /**
- * One small set of pages, such as The Look, as a one line button as wide as its words, that opens a dropdown of its
- * pages on hover (after a short wait), click or keyboard. It shows the set's name and how many pages it has, or, when
- * the current page is in the set, that page's name ("The Space · Brief") on a filled button. What needs attention in
- * another set shows after its name, such as "54 of 66 items chosen". The full list of pages is in the tooltip.
+ * One small set of pages, such as The Look, as a one line button as wide as its words. A click, or Enter, Space or
+ * the Down arrow, opens a plain dropdown of the set's pages; choosing a page, Escape or a click outside closes it.
+ * When the current page is in the set the button is filled and shows that page's name ("The Space · Brief").
+ * Otherwise what needs attention in the set shows after its name, such as "54 of 66 items chosen", only when
+ * something does.
  */
-function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps & { name: string; pages: ProjectTab[]; needs: NeedsWords }) {
+function SetMenu({ name, pages, needs, open, onOpenChange, isActive, current, needsFor }: RowProps & { name: string; pages: ProjectTab[]; needs: NeedsWords; open: boolean; onOpenChange: (open: boolean) => void }) {
   const here = pages.find(isActive);
   const icon = (here ?? pages[0])?.icon ?? "design";
-  const list = pages.map((p) => p.label).join(", ");
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
       <DropdownMenuTrigger
-        openOnHover
-        delay={150}
-        closeDelay={150}
         data-set-opener
         data-current-set={here ? "" : undefined}
-        title={`${name}: ${list}`}
+        title={`${name}: ${pages.map((p) => p.label).join(", ")}`}
         className={cn(pill, "max-w-full gap-2", focusRing, here ? herePill : quietPill)}
       >
         <ProjectIcon name={icon} className={cn("size-4 shrink-0", here ? "opacity-90" : "opacity-80")} />
@@ -332,156 +311,55 @@ function SetMenu({ name, pages, needs, isActive, current, needsFor }: RowProps &
             {here.label}
           </span>
         ) : (
-          <>
-            <span aria-hidden className="text-[12px] text-muted-foreground/80">{pages.length}</span>
-            <span className="sr-only">, {pages.length} pages</span>
-            <Needs short={needs.short} text={needs.text} hint={needs.hint} className="min-w-0 truncate font-medium text-clay" />
-          </>
+          <Needs short={needs.short} text={needs.text} hint={needs.hint} className="min-w-0 truncate font-medium text-clay" />
         )}
-        <ChevronDown aria-hidden className="size-3.5 shrink-0 opacity-70" strokeWidth={2} />
+        <ChevronDown aria-hidden className={cn("size-3.5 shrink-0 opacity-70 transition-transform", open && "rotate-180")} strokeWidth={2} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={6} className="w-auto min-w-56 max-w-[min(20rem,calc(100vw-1.5rem))] p-1.5">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2 pb-1 pt-1">
-            <SetHeading name={name} count={pages.length} />
-          </DropdownMenuLabel>
-          {pages.map((tab) => (
-            <Menu.LinkItem
-              key={tab.key}
-              closeOnClick
-              render={<Link href={tab.href} scroll={false} aria-current={current(tab)} />}
-              className={cn(pageRowClass, "outline-none transition-colors hover:bg-muted focus:bg-muted", isActive(tab) && "bg-muted/70")}
-            >
-              <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
-            </Menu.LinkItem>
-          ))}
-        </DropdownMenuGroup>
+      <DropdownMenuContent align="start" sideOffset={6} aria-label={`${name} pages`} className="w-auto min-w-56 max-w-[min(22rem,calc(100vw-1.5rem))] p-1">
+        {pages.map((tab) => (
+          <Menu.LinkItem
+            key={tab.key}
+            closeOnClick
+            render={<Link href={tab.href} scroll={false} aria-current={current(tab)} />}
+            className={cn("grid h-9 grid-cols-[1.5rem_minmax(0,1fr)_auto_0.875rem] items-center gap-2.5 rounded-md px-2 outline-none transition-colors hover:bg-muted focus:bg-muted pointer-coarse:h-10", isActive(tab) && "bg-muted/70")}
+          >
+            <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
+          </Menu.LinkItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-// The panel lays an area out in 200px columns split by thin lines: one for each small set, or, for an area with no
-// sets, its pages spread over two or three. It is never wider than 880px; when the window is too narrow for every
-// column, they go two (then one) across.
-const panelColumn = 200;
-const panelPad = 16;
-const panelMax = 880;
-type PanelColumn = { name?: string; pages: ProjectTab[] };
-type PanelSize = { cols: number; width: number };
-
-function panelColumns(group: ProjectGroup): PanelColumn[] {
-  const sets = pageSections(group.pages);
-  if (sets.length > 1) return sets;
-  const per = Math.ceil(group.pages.length / (group.pages.length <= 4 ? 2 : 3));
-  return Array.from({ length: Math.ceil(group.pages.length / per) }, (_, i) => ({ pages: group.pages.slice(i * per, (i + 1) * per) }));
-}
-
-/** How many columns go across and how wide the panel is, kept 16px inside each side of the window. */
-function panelSize(group: ProjectGroup, viewport: number): PanelSize {
-  const room = Math.min(viewport - 32, panelMax);
-  let cols = panelColumns(group).length;
-  const across = (n: number) => n * panelColumn + 2 * panelPad;
-  while (cols > 1 && across(cols) > room) cols = cols > 2 ? 2 : 1;
-  return { cols, width: Math.min(across(cols), room) };
-}
-
-/**
- * The area's panel: every page of an area at a glance. Each small set is a 200px column with a thin line between
- * columns, a 2px line in its colour along the top, its name and page count, then its pages as compact rows. The header
- * has the area's name and a small button to open the area's own page of picture tiles. Opened by hovering an area's
- * tab, or on a touch screen by All Pages at the end of the second row.
- */
-function AreaPanel({ group, size, onLanding, onPick, title, isActive, current, needsFor }: RowProps & { group: ProjectGroup; size: PanelSize; onLanding: boolean; onPick: () => void; title?: ReactNode }) {
-  const columns = panelColumns(group);
-  const named = columns.some((c) => c.name);
-  return (
-    <div className="grid gap-2.5">
-      <div className="flex h-7 items-center justify-between gap-3">
-        {title ?? <p className="min-w-0 truncate text-[13px] font-medium">{group.label}</p>}
-        <Link
-          href={group.href}
-          scroll={false}
-          onClick={onPick}
-          aria-current={onLanding ? "page" : undefined}
-          className={cn("inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[12px] font-medium text-muted-foreground ring-1 ring-inset ring-border transition-colors hover:bg-muted hover:text-foreground", focusRing)}
-        >
-          {group.primary ? `All ${group.label} Pages` : `Open the ${group.label} Page`}
-          <ArrowRight aria-hidden className="size-3" strokeWidth={1.8} />
-        </Link>
-      </div>
-      <div className="grid gap-y-3" style={{ gridTemplateColumns: `repeat(${size.cols}, minmax(0, 1fr))` }}>
-        {columns.map((column, i) => {
-          const look = lookFor(column.name);
-          return (
-            <section
-              key={column.name ?? i}
-              aria-label={column.name ?? `${group.label} pages`}
-              className={cn("min-w-0 px-1.5", i % size.cols ? "border-l border-border/70" : "")}
-            >
-              {named ? (
-                <div className="mb-1 grid gap-1.5 px-2">
-                  <span aria-hidden className={cn("block h-0.5 w-8 rounded-full", look.line)} />
-                  <SetHeading name={column.name ?? group.label} count={column.pages.length} />
-                </div>
-              ) : null}
-              <ul className="grid grid-cols-[minmax(0,1fr)]">
-                {column.pages.map((tab) => (
-                  <li key={tab.key} className="flex min-w-0">
-                    <Link
-                      href={tab.href}
-                      scroll={false}
-                      aria-current={current(tab)}
-                      onClick={onPick}
-                      className={cn(pageRowClass, "min-w-0 flex-1 transition-colors hover:bg-muted", focusRing, isActive(tab) && "bg-muted/70")}
-                    >
-                      <PageLine tab={tab} here={isActive(tab)} needs={needsFor(tab)} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** All Pages at the end of the second row, for touch screens, where an area's tab cannot be hovered. */
-function AllPages({ group, onLanding, ...row }: RowProps & { group: ProjectGroup; onLanding: boolean }) {
-  const [size, setSize] = useState<PanelSize | null>(null);
-  return (
-    <Popover open={!!size} onOpenChange={(open) => setSize(open ? panelSize(group, document.documentElement.clientWidth) : null)}>
-      <PopoverTrigger data-guide="project.all-pages" className={cn(pill, focusRing, quietPill)}>
-        <LayoutGrid aria-hidden className="size-3.5 opacity-80" strokeWidth={1.7} />
-        All Pages
-      </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} style={{ width: size?.width }} className="max-h-(--available-height) max-w-none overflow-y-auto overflow-x-hidden p-4">
-        {size ? <AreaPanel group={group} size={size} onLanding={onLanding} onPick={() => setSize(null)} title={<PopoverTitle className="min-w-0 truncate text-[13px] font-medium">{group.label}: All Pages</PopoverTitle>} {...row} /> : null}
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 /**
  * The second row: the current area's pages, left aligned with 8px between buttons. An area with small sets, such as
- * Design, shows each set as a compact dropdown button (The Space, The Look, The Products, See It). An area with one
- * set, or four pages or fewer, shows its pages as buttons of the same height. All Pages sits at the end on touch
- * screens. Nothing scrolls sideways: on a phone the buttons go onto a second line.
+ * Design, shows each set as a compact dropdown button (The Space, The Look, The Products, See It), and only one
+ * dropdown is open at a time. An area with one set, or four pages or fewer, shows its pages as buttons of the same
+ * height. Nothing scrolls sideways: on a phone the buttons go onto a second line.
  */
-function PageRow({ group, onLanding, setNeeds, ...row }: RowProps & { group: ProjectGroup; onLanding: boolean; setNeeds: (pages: ProjectTab[]) => NeedsWords }) {
+function PageRow({ group, setNeeds, ...row }: RowProps & { group: ProjectGroup; setNeeds: (pages: ProjectTab[]) => NeedsWords }) {
   const sets = pageSections(group.pages);
   const asMenus = showsSetMenus(group.pages);
+  const [openSet, setOpenSet] = useState<string | null>(null);
   return (
     <div data-page-row data-guide="project.page-menu" className={cn(rowHeight, "flex-wrap gap-2")}>
       <ul aria-label={`${group.label} pages`} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         {asMenus
-          ? sets.map((set) => (
-              <li key={set.name ?? "pages"} className="flex min-w-0 max-w-full">
-                <SetMenu name={set.name ?? group.label} pages={set.pages} needs={setNeeds(set.pages)} {...row} />
-              </li>
-            ))
+          ? sets.map((set) => {
+              const name = set.name ?? group.label;
+              return (
+                <li key={name} className="flex min-w-0 max-w-full">
+                  <SetMenu
+                    name={name}
+                    pages={set.pages}
+                    needs={setNeeds(set.pages)}
+                    open={openSet === name}
+                    onOpenChange={(open) => setOpenSet((was) => (open ? name : was === name ? null : was))}
+                    {...row}
+                  />
+                </li>
+              );
+            })
           : group.pages.map((tab) => {
               const here = row.isActive(tab);
               const needs = row.needsFor(tab);
@@ -496,10 +374,6 @@ function PageRow({ group, onLanding, setNeeds, ...row }: RowProps & { group: Pro
               );
             })}
       </ul>
-      {/* A mouse opens the same panel by hovering the area's tab, so All Pages is only for touch screens. */}
-      <div className="flex pointer-fine:hidden">
-        <AllPages group={group} onLanding={onLanding} {...row} />
-      </div>
     </div>
   );
 }
@@ -509,8 +383,8 @@ function PageRow({ group, onLanding, setNeeds, ...row }: RowProps & { group: Pro
  *
  * The first row has the project's areas as single tabs, each with an icon and what is waiting in it. The current area
  * has a filled background, and the row scrolls sideways on a phone. The second row holds the current area's pages:
- * each small set as a dropdown button, or the pages themselves when the area is small, then All Pages, which opens
- * every page of the area in one compact panel. On the Overview it holds `overviewRow`, the next step and Activity, which
+ * each small set as a button that opens a dropdown of its pages when clicked, or the pages themselves when the area
+ * is small. Nothing opens on hover. On the Overview it holds `overviewRow`, the next step and Activity, which
  * the layout gets from its @menurow slot so it is drawn on the server with the page.
  * The second row never scrolls sideways.
  */
@@ -562,73 +436,6 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
   // On an area with one page, such as Overview, it holds the project's next step.
   const rowGroup = activeGroup.pages.length > 1 ? activeGroup : null;
 
-  // The panel of an area's pages, opened by resting the mouse on its tab or by the Down arrow on it. It sits under
-  // the tab, inside the bar, so it is never cut off by the row of tabs scrolling sideways on a narrow window.
-  const [panel, setPanel] = useState<{ key: string; left: number; top: number; arrow: number; size: PanelSize } | null>(null);
-  const panelBox = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wait = (ms: number, then: () => void) => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(then, ms);
-  };
-  const stopWaiting = () => void (timer.current && clearTimeout(timer.current));
-  const closePanel = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    setPanel(null);
-  }, []);
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
-  // The panel lines up with the left edge of the hovered tab, moving left only as far as it must to stay 16px inside
-  // the window. A small arrow points up at the tab it belongs to.
-  const openPanel = (key: string, tab: HTMLElement) => {
-    const nav = bar.current;
-    const group = groups.find((g) => g.key === key);
-    if (!nav || !group) return;
-    const viewport = document.documentElement.clientWidth;
-    const size = panelSize(group, viewport);
-    const from = nav.getBoundingClientRect();
-    const at = tab.getBoundingClientRect();
-    const left = Math.max(16, Math.min(at.left, viewport - 16 - size.width));
-    const arrow = Math.max(20, Math.min(at.left + at.width / 2 - left, size.width - 20));
-    setPanel({ key, left: left - from.left, top: at.bottom - from.top, arrow, size });
-  };
-  // A new window size would need the panel placed again, so it closes instead.
-  useEffect(() => {
-    if (!panel) return;
-    window.addEventListener("resize", closePanel);
-    return () => window.removeEventListener("resize", closePanel);
-  }, [panel, closePanel]);
-  // A click anywhere else, or Escape, closes the panel. Escape hands focus back to the area's tab.
-  useEffect(() => {
-    if (!panel) return;
-    const onDown = (e: PointerEvent) => {
-      const inside = e.target instanceof Node && (panelBox.current?.contains(e.target) || bar.current?.querySelector(`[data-area="${panel.key}"]`)?.contains(e.target));
-      if (!inside) closePanel();
-    };
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      const tab = bar.current?.querySelector<HTMLElement>(`[data-area="${panel.key}"]`);
-      if (panelBox.current?.contains(document.activeElement) || tab === document.activeElement) tab?.focus();
-      closePanel();
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [panel, closePanel]);
-  // Arrow keys move through the panel's pages. Down from an area's tab goes into its panel.
-  const onPanelKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-    const links = [...e.currentTarget.querySelectorAll<HTMLElement>("a")];
-    if (!links.length) return;
-    e.preventDefault();
-    const at = links.indexOf(document.activeElement as HTMLElement);
-    const next = e.key === "Home" ? 0 : e.key === "End" ? links.length - 1 : e.key === "ArrowDown" ? (at + 1) % links.length : (at - 1 + links.length) % links.length;
-    links[next].focus();
-  };
-  const panelGroup = panel ? groups.find((g) => g.key === panel.key) : undefined;
-
   // Moving between pages must not make the bar jump. The links do not scroll the page; here, when the bar is
   // pinned to the top, the page is put where the bar first pins, so the new page starts from its beginning
   // with the bar exactly where it was. When the header is still in view nothing moves at all.
@@ -636,7 +443,6 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
   useEffect(() => {
     if (lastPath.current === pathname) return;
     lastPath.current = pathname;
-    setPanel(null);
     const nav = bar.current;
     const mark = nav?.previousElementSibling as HTMLElement | null;
     if (!nav || !mark) return;
@@ -661,8 +467,7 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
       data-guide="project.menu"
       className="sticky top-(--tabs-top) z-20 -mx-5 mb-6 mt-4 border-b border-border/80 bg-background/90 px-5 backdrop-blur-md supports-[backdrop-filter]:bg-background/85 sm:-mx-10 sm:px-10 xl:-mx-14 xl:px-14"
     >
-      {/* The areas, one tab each. A tab opens its area's own page, and the row under it shows the area's pages.
-          Resting the mouse on a tab, or Down on it, opens the panel of the area's pages. */}
+      {/* The areas, one tab each. A tab opens its area's own page, and the row under it shows the area's pages. */}
       <ScrollRow label="Project areas" className="h-13" listClassName="gap-1">
         {groups.map((group) => {
           const active = group === activeGroup;
@@ -670,44 +475,13 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
           // An area with a main page, such as Budget, opens it from its tab, and the tab is the current page there.
           const tabHref = group.pages.length === 1 ? group.pages[0].href : (group.primary ?? group.href);
           const here = active && (group.pages.length === 1 ? isActive(group.pages[0]) : group.primary ? pathname === group.primary : onLanding);
-          const hasPanel = group.pages.length > 1;
-          const shown = panel?.key === group.key;
           return (
-            <li
-              key={group.key}
-              className="flex shrink-0"
-              onPointerEnter={(e) => {
-                if (e.pointerType !== "mouse") return;
-                const tab = e.currentTarget;
-                if (!hasPanel) return panel ? wait(150, closePanel) : stopWaiting();
-                // Once a panel is open, moving along the tabs swaps it straight away.
-                if (panel) {
-                  stopWaiting();
-                  if (!shown) openPanel(group.key, tab);
-                } else wait(150, () => openPanel(group.key, tab));
-              }}
-              onPointerLeave={(e) => {
-                if (e.pointerType !== "mouse") return;
-                // A short grace time lets the mouse cross from the tab into the panel.
-                if (panel) wait(200, closePanel);
-                else stopWaiting();
-              }}
-            >
+            <li key={group.key} className="flex shrink-0">
               <Link
                 href={tabHref}
                 scroll={false}
                 aria-current={here ? "page" : active ? "true" : undefined}
-                aria-expanded={hasPanel ? shown : undefined}
-                aria-controls={shown ? "project-area-panel" : undefined}
-                data-area={group.key}
                 data-guide={`project.menu.${group.key}`}
-                onClick={closePanel}
-                onKeyDown={(e) => {
-                  if (e.key !== "ArrowDown" || !hasPanel) return;
-                  e.preventDefault();
-                  openPanel(group.key, e.currentTarget);
-                  requestAnimationFrame(() => panelBox.current?.querySelector<HTMLElement>("a")?.focus());
-                }}
                 className={areaClass(active)}
               >
                 <ProjectIcon name={group.icon} />
@@ -719,33 +493,9 @@ export function ProjectTabs({ base, groups, overviewRow }: { base: string; group
         })}
       </ScrollRow>
 
-      {panelGroup && panel ? (
-        <div
-          ref={panelBox}
-          id="project-area-panel"
-          role="region"
-          aria-label={`${panelGroup.label} pages`}
-          onKeyDown={onPanelKey}
-          onPointerEnter={stopWaiting}
-          onPointerLeave={(e) => e.pointerType === "mouse" && wait(200, closePanel)}
-          onBlur={(e) => {
-            const to = e.relatedTarget as Node | null;
-            if (!to || (!e.currentTarget.contains(to) && !bar.current?.querySelector(`[data-area="${panel.key}"]`)?.contains(to))) closePanel();
-          }}
-          style={{ left: panel.left, top: panel.top, width: panel.size.width }}
-          // The clear band along its top keeps the mouse inside while it moves down from the tab.
-          className="absolute z-30 pt-2 duration-100 animate-in fade-in-0 slide-in-from-top-1"
-        >
-          <span aria-hidden style={{ left: panel.arrow - 6 }} className="absolute top-[3px] z-10 size-3 rotate-45 rounded-tl-[3px] border-l border-t border-foreground/10 bg-popover" />
-          <div className="max-h-[calc(100dvh-var(--tabs-top,0px)-7rem)] overflow-y-auto overflow-x-hidden rounded-xl bg-popover p-4 text-popover-foreground shadow-lg ring-1 ring-foreground/10">
-            <AreaPanel group={panelGroup} size={panel.size} onLanding={panelGroup === activeGroup && onLanding} onPick={closePanel} isActive={isActive} current={current} needsFor={needsFor} />
-          </div>
-        </div>
-      ) : null}
-
       {/* The current area's pages in their sets, or the next step on the overview. */}
       <div className="border-t border-border/60">
-        {rowGroup ? <PageRow key={rowGroup.key} group={rowGroup} onLanding={onLanding} setNeeds={setNeeds} isActive={isActive} current={current} needsFor={needsFor} /> : (
+        {rowGroup ? <PageRow key={rowGroup.key} group={rowGroup} setNeeds={setNeeds} isActive={isActive} current={current} needsFor={needsFor} /> : (
           <div data-page-row data-guide="project.page-menu" className={rowHeight}>
             {overviewRow}
           </div>
