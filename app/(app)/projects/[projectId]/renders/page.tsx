@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NewRender, RenderWatcher } from "@/components/renders/render-forms";
+import { NewRender, RenderCardActions, RenderWatcher } from "@/components/renders/render-forms";
+import { imageCardHost } from "@/components/ui/image-card-actions";
 import { SectionHeader } from "@/components/shell/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
@@ -55,7 +56,16 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
       ) : (
         <>
           <Panel title="Make a Render" className="rise" data-guide="renders.new">
-            <NewRender projectId={project.id} rooms={rooms} defaultRoomId={defaultRoom} defaultBase={rooms.find((r) => r.id === defaultRoom)?.photos.some((p) => p.id === `site:${requestedPhoto}`) ? `site:${requestedPhoto}` : ""} />
+            <NewRender
+              projectId={project.id}
+              rooms={rooms}
+              defaultRoomId={defaultRoom}
+              defaultBase={(() => {
+                // From a site photo (site:id) or a room photo in Inspiration (its own id).
+                const photos = rooms.find((r) => r.id === defaultRoom)?.photos ?? [];
+                return photos.find((p) => p.id === `site:${requestedPhoto}` || p.id === requestedPhoto)?.id ?? "";
+              })()}
+            />
           </Panel>
 
           {rooms.map((room) => {
@@ -68,7 +78,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
                 </h2>
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-3 xl:grid-cols-4">
                   {mine.map((render, i) => (
-                    <li key={render.id}>
+                    <li key={render.id} className={imageCardHost}>
                       <Link href={`/projects/${project.id}/renders/${render.id}`} className="group block">
                         <span className="block overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10 transition-shadow duration-300 group-hover:shadow-[var(--shadow-lift)]">
                           {render.status === "ready" ? (
@@ -83,6 +93,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
                           {render.editOfPathname ? "One item changed" : baseText[render.baseKind]}, {formatTimestamp(render.createdAt)}
                         </span>
                       </Link>
+                      {render.status !== "generating" ? <RenderCardActions projectId={project.id} renderId={render.id} name={`${room.name} Render, Version ${mine.length - i}`} ready={render.status === "ready"} /> : null}
                     </li>
                   ))}
                 </ul>

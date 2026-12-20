@@ -255,6 +255,14 @@ export function OptionsDrawer({ room, item, finding, notice, tab, removing, onTa
                 </Button>
               </div>
               <OptionSearch projectId={projectId} slotId={item.id} />
+              {room ? (
+                <p className="text-sm text-muted-foreground">
+                  Want to look through everything?{" "}
+                  <Link href={`/catalogue?project=${projectId}&room=${room.id}&slot=${item.id}`} data-guide="schedule.browse-catalogue" className="font-medium text-foreground underline underline-offset-4" aria-label={`Browse the catalogue for ${item.name}`}>
+                    Browse the Catalogue
+                  </Link>
+                </p>
+              ) : null}
               <p className="text-sm text-muted-foreground">
                 Found it on a supplier&apos;s website?{" "}
                 <Link href={`/catalogue/add-from-link?project=${projectId}&slot=${item.id}`} className="font-medium text-foreground underline underline-offset-4" aria-label={`Add a product from a link for ${item.name}`}>

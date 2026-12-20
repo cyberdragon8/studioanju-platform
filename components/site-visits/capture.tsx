@@ -321,7 +321,7 @@ export function VisitCapture({ projectId, visitId, uploadPrefix, rooms, items }:
           ))}
           {[...items].reverse().map((item) => (
             <li key={item.id} className="grid gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/[0.06]">
-              <VisitItemBody item={item} />
+              <VisitItemBody item={item} canDelete />
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <RetagSelect item={item} rooms={rooms} extraNames={extraNames} />
                 {item.kind === "photo" ? <PhotoToInspiration itemId={item.id} done={item.inInspiration} /> : null}

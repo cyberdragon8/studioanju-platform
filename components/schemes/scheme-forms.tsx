@@ -9,6 +9,7 @@ import { chooseRoomScheme, proposeRoomSchemes, removeSchemePiece, renderSchemeAg
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
+import { ImageCardActions, type ImageCardAction } from "@/components/ui/image-card-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { pollDelay, RENDERING, STARTING, stateSignature, stillWorking, worthWatching, type SchemeState } from "@/lib/schemes/compare";
@@ -392,6 +393,30 @@ export function RemovePiece({ projectId, schemeId, pieceId, name }: { projectId:
       {busy ? "Removing" : "Remove From Scheme"}
     </Button>
   );
+}
+
+/** The quick buttons over a scheme product photo: View opens the product, and Remove From Scheme once the scheme is settled. */
+export function SchemePieceActions({ projectId, schemeId, pieceId, name, productId, canRemove }: { projectId: string; schemeId: string; pieceId: string; name: string; productId: string; canRemove: boolean }) {
+  const router = useRouter();
+  const actions: ImageCardAction[] = [{ kind: "view", label: "View Product", href: `/catalogue/${productId}` }];
+  if (canRemove) {
+    actions.push({
+      kind: "delete",
+      label: "Remove From Scheme",
+      confirm: {
+        message: `Remove ${name} from this scheme?`,
+        confirmLabel: "Remove",
+        onConfirm: async () => {
+          const result = await removeSchemePiece(projectId, schemeId, pieceId).catch(() => null);
+          const message = errorOf(result);
+          if (message) return void toast.error(message);
+          toast.success(result && result.ok && "wasChosen" in result && result.wasChosen ? `${name} removed. Choose the scheme again to update the selections.` : `${name} removed`);
+          router.refresh();
+        },
+      },
+    });
+  }
+  return <ImageCardActions context="schemeProduct" name={name} actions={actions} tone="light" className="right-1.5 top-1.5 gap-1" />;
 }
 
 /** On the catalogue, uses the product being looked at for the scheme piece the designer came to find one for. */

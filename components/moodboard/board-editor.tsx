@@ -3,6 +3,7 @@
 import { ArrowDownToLine, BringToFront, Download, Grid3x3, Minus, Plus, Redo2, SendToBack, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { saveMoodboard } from "@/app/(app)/projects/moodboard-actions";
+import { ImageCardActions, imageCardHost } from "@/components/ui/image-card-actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -531,7 +532,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
               tray.images.length ? (
                 <ul className="grid grid-cols-3 gap-2">
                   {tray.images.map((img) => (
-                    <li key={img.id}>
+                    <li key={img.id} className={imageCardHost}>
                       <button type="button" disabled={full} onClick={() => addPicture("inspiration", img.id)} aria-label={`Add image: ${img.alt}`} className="block aspect-square w-full overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/10 hover:ring-foreground/40 disabled:opacity-50">
                         {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
                         <img
@@ -545,6 +546,15 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
                           }}
                         />
                       </button>
+                      <ImageCardActions
+                        context="moodboard"
+                        name={img.alt}
+                        className="right-1 top-1 gap-1"
+                        actions={[
+                          { kind: "view", image: { src: images[img.id] ?? "", alt: img.alt } },
+                          { kind: "edit", href: `/projects/${projectId}/inspiration/${img.id}` },
+                        ]}
+                      />
                     </li>
                   ))}
                 </ul>

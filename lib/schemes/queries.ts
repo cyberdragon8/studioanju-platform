@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { projects, renders, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
+import { projects, renders, rooms, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
 import { againstBudget, type OptionFigures } from "@/lib/selection/figures";
 import { checkPending, loadChecks, type RenderCheckView } from "@/lib/renders/checks";
 import { candidatesByVariant, loadPricingRules, type Pricing, type SchemeCandidate } from "./candidates";
@@ -213,11 +213,12 @@ export async function projectSchemeSummaries(studioId: string, projectId: string
 }
 
 /** The scheme piece a designer is finding a product for, named on the catalogue page. Null when it is not theirs. */
-export async function pieceToFind(studioId: string, projectId: string, schemeId: string, pieceId: string): Promise<{ name: string; productType: string; schemeName: string } | null> {
+export async function pieceToFind(studioId: string, projectId: string, schemeId: string, pieceId: string): Promise<{ name: string; productType: string; schemeName: string; roomName: string } | null> {
   const [row] = await db
-    .select({ name: schemePieces.name, productType: schemePieces.productType, schemeName: roomSchemes.name })
+    .select({ name: schemePieces.name, productType: schemePieces.productType, schemeName: roomSchemes.name, roomName: rooms.name })
     .from(schemePieces)
     .innerJoin(roomSchemes, eq(schemePieces.schemeId, roomSchemes.id))
+    .innerJoin(rooms, eq(roomSchemes.roomId, rooms.id))
     .where(and(eq(schemePieces.studioId, studioId), eq(schemePieces.id, pieceId), eq(roomSchemes.id, schemeId), eq(roomSchemes.projectId, projectId)))
     .limit(1);
   return row ?? null;

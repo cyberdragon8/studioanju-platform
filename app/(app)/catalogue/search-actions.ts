@@ -1,8 +1,9 @@
 "use server";
 
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
-import { addOption, saveSlot } from "@/app/(app)/projects/selection-actions";
+import { chooseProductForPiece } from "@/app/(app)/projects/scheme-actions";
+import { addOption, deleteSlot, removeOption, saveSlot, setSlotQuantity } from "@/app/(app)/projects/selection-actions";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { productTypeName } from "@/lib/catalogue/product-types";
@@ -11,7 +12,7 @@ import { buildCatalogueSuggestions } from "@/lib/catalogue/suggestions";
 import type { Suggestion } from "@/lib/search/suggest";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
-import { projects, rooms, roomSlots } from "@/lib/db/schema";
+import { products, productVariants, projects, rooms, roomSlots, slotOptions } from "@/lib/db/schema";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 
@@ -109,12 +110,12 @@ export async function listProjectRooms(projectId: string) {
     .orderBy(asc(rooms.sortOrder), asc(rooms.createdAt));
   const slots = roomRows.length
     ? await db
-        .select({ id: roomSlots.id, roomId: roomSlots.roomId, name: roomSlots.name })
+        .select({ id: roomSlots.id, roomId: roomSlots.roomId, name: roomSlots.name, category: roomSlots.category })
         .from(roomSlots)
         .where(and(eq(roomSlots.studioId, ctx.studio.id), eq(roomSlots.projectId, projectId)))
         .orderBy(asc(roomSlots.sortOrder), asc(roomSlots.createdAt))
     : [];
-  return { ok: true as const, rooms: roomRows.map((r) => ({ ...r, slots: slots.filter((s) => s.roomId === r.id).map(({ id, name }) => ({ id, name })) })) };
+  return { ok: true as const, rooms: roomRows.map((r) => ({ ...r, slots: slots.filter((s) => s.roomId === r.id).map(({ id, name, category }) => ({ id, name, category })) })) };
 }
 
 const addToRoomSchema = z
@@ -154,4 +155,94 @@ export async function addToRoom(input: unknown) {
   const added = await addOption(projectId, slotId, variantId);
   if (!added.ok) return added;
   return { ok: true as const, slotId };
+}
+
+// The option to add when none was picked: one in stock with a price first, then in stock, then any.
+async function defaultVariant(studioId: string, productId: string) {
+  const [row] = await db
+    .select({ id: productVariants.id, name: products.name })
+    .from(productVariants)
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .where(and(eq(productVariants.studioId, studioId), eq(productVariants.productId, productId)))
+    .orderBy(desc(productVariants.available), sql`${productVariants.retailCents} is null`, asc(productVariants.updatedAt))
+    .limit(1);
+  return row ?? null;
+}
+
+const quickAddSchema = z
+  .object({
+    projectId: z.uuid("Choose a project"),
+    roomId: z.uuid("Choose a room"),
+    productId: z.uuid(),
+    variantId: z.union([z.uuid(), z.literal("")]),
+    slotId: z.union([z.uuid(), z.literal("")]),
+    newItemName: z.string().trim().max(80, "Keep the name under 80 characters"),
+    quantity: z.coerce.number().int().min(1, "Enter a quantity of 1 or more").max(200, "Enter a quantity up to 200"),
+  })
+  .refine((v) => v.slotId || v.newItemName.length >= 2, { path: ["newItemName"], message: "Enter what is needed, like Armchair" });
+
+/**
+ * Adds a product to a room in one go, from the catalogue's quick add, Quick View and the product page. The same
+ * steps as Add to Room: a new item is made first when needed, then the product is added to it as an option.
+ * The quantity is how many the item needs: it is set on a new item, and on an existing item when more than one.
+ * Returns what Undo needs to take the add back.
+ */
+export async function quickAddToRoom(input: unknown) {
+  const parsed = quickAddSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
+  const ctx = await requirePermission("projects.manage");
+  const { projectId, roomId, productId, quantity } = parsed.data;
+  const [room] = await db
+    .select({ id: rooms.id, name: rooms.name })
+    .from(rooms)
+    .where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.projectId, projectId), eq(rooms.id, roomId)))
+    .limit(1);
+  if (!room) return fail("That room is no longer in this project.");
+  const variant = parsed.data.variantId ? { id: parsed.data.variantId } : await defaultVariant(ctx.studio.id, productId);
+  if (!variant) return fail("That product is no longer in the catalogue.");
+
+  let slotId = parsed.data.slotId;
+  let createdSlot = false;
+  if (!slotId) {
+    const created = await saveSlot(projectId, roomId, null, { name: parsed.data.newItemName, searchTerms: "", quantity: String(quantity), notes: "", clientPrice: "" });
+    if (!created.ok && "marginWarning" in created) return fail("The item could not be added. Try again.");
+    if (!created.ok) return "fieldErrors" in created ? { ok: false as const, fieldErrors: { newItemName: created.fieldErrors.name } } : created;
+    if (!("id" in created) || !created.id) return fail("The item could not be added. Try again.");
+    slotId = created.id;
+    createdSlot = true;
+  } else {
+    const [slot] = await db
+      .select({ id: roomSlots.id })
+      .from(roomSlots)
+      .where(and(eq(roomSlots.studioId, ctx.studio.id), eq(roomSlots.projectId, projectId), eq(roomSlots.roomId, roomId), eq(roomSlots.id, slotId)))
+      .limit(1);
+    if (!slot) return fail("That item is no longer in this room.");
+    if (quantity > 1) {
+      const set = await setSlotQuantity(projectId, slotId, quantity);
+      if (!set.ok) return set;
+    }
+  }
+  const option = () => db.select({ id: slotOptions.id }).from(slotOptions).where(and(eq(slotOptions.studioId, ctx.studio.id), eq(slotOptions.slotId, slotId), eq(slotOptions.variantId, variant.id))).limit(1);
+  const [already] = await option();
+  const added = await addOption(projectId, slotId, variant.id);
+  if (!added.ok) return added;
+  const [made] = already ? [null] : await option();
+  return { ok: true as const, roomName: room.name, slotId, createdSlot, optionId: made?.id ?? null };
+}
+
+/** Takes back a quick add: removes the item it made, or the option it added to an existing item. */
+export async function undoQuickAdd(input: { projectId: string; slotId: string; createdSlot: boolean; optionId: string | null }) {
+  if (!uuid.safeParse(input.projectId).success || !uuid.safeParse(input.slotId).success) return fail("That add can no longer be undone.");
+  if (input.createdSlot) return deleteSlot(input.projectId, input.slotId);
+  if (input.optionId && uuid.safeParse(input.optionId).success) return removeOption(input.projectId, input.slotId, input.optionId);
+  return { ok: true as const };
+}
+
+/** One click from Find a Product on a scheme: uses this product's usual option for the piece. */
+export async function chooseCatalogueProductForPiece(target: { projectId: string; schemeId: string; pieceId: string }, productId: string) {
+  const ctx = await requirePermission("projects.manage");
+  if (!uuid.safeParse(productId).success) return fail("That product is no longer in the catalogue.");
+  const variant = await defaultVariant(ctx.studio.id, productId);
+  if (!variant) return fail("That product is no longer in the catalogue.");
+  return chooseProductForPiece(target.projectId, target.schemeId, target.pieceId, variant.id);
 }

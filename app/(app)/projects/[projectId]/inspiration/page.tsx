@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AddInspiration } from "@/components/inspiration/add-inspiration";
 import { BoardsList } from "@/components/inspiration/boards-list";
+import { InspirationCardActions } from "@/components/inspiration/card-actions";
 import { StoredImage } from "@/components/inspiration/image";
 import { PendingWatcher, RetryAnalysisButton } from "@/components/inspiration/item-form";
 import { StyleProfileForm } from "@/components/inspiration/style-profile-form";
 import { SectionHeader } from "@/components/shell/page-header";
 import { RoomJourneyStrip } from "@/components/projects/room-journey";
 import { RoomFilter } from "@/components/projects/workspace/room-filter";
-import { emptyLine, imageGrid, imageTile, quiet, secondAction } from "@/components/projects/workspace/ui";
+import { emptyLine, imageGrid, imageTile, secondAction } from "@/components/projects/workspace/ui";
+import { imageCardHost } from "@/components/ui/image-card-actions";
 import { Panel, Pill } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
+import { itemTitle, titleCase } from "@/lib/inspiration/display";
 import { getStyleProfile, listBoards, listInspiration } from "@/lib/inspiration/queries";
 import { domainApiEnabled } from "@/lib/listings/domain-api";
 import { listingsReady } from "@/lib/listings/ready";
@@ -27,22 +30,39 @@ export const metadata: Metadata = { title: "Inspiration" };
 
 type Item = Awaited<ReturnType<typeof listInspiration>>[number];
 
-function ItemGrid({ list, base }: { list: Item[]; base: string }) {
+function ItemGrid({ list, base, projectId, rooms }: { list: Item[]; base: string; projectId: string; rooms: { id: string; name: string }[] }) {
   return (
     <ul className={cn(imageGrid, "gap-y-5 xl:grid-cols-5")}>
-      {list.map((item) => (
-        <li key={item.id}>
-          <Link href={`${base}/${item.id}`} className="group block">
-            <span className={cn(imageTile, "block transition-shadow duration-300 group-hover:shadow-[var(--shadow-lift)]")}>
-              <StoredImage itemId={item.id} alt={item.analysis?.description ?? item.title ?? "Inspiration image"} className="aspect-[4/5] w-full transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
-            </span>
-            <span className="mt-2 block truncate text-sm font-medium group-hover:underline group-hover:underline-offset-4">{item.title ?? sourceLabels[item.source]}</span>
-            <span className={cn(quiet, "block truncate")}>
-              {item.status === "pending" ? <Pill>Being looked at</Pill> : item.status === "failed" ? <Pill tone="warn">Could not be analysed</Pill> : (item.analysis?.styleTags.slice(0, 3).join(", ") ?? "")}
-            </span>
-          </Link>
-        </li>
-      ))}
+      {list.map((item) => {
+        const room = rooms.find((r) => r.id === item.roomId)?.name ?? null;
+        const name = itemTitle(item, room, sourceLabels[item.source]);
+        const tags = item.analysis?.styleTags.slice(0, 3) ?? [];
+        return (
+          <li key={item.id} className={imageCardHost}>
+            <Link href={`${base}/${item.id}`} className="group block">
+              <span className={cn(imageTile, "block transition-shadow duration-300 group-hover:shadow-[var(--shadow-lift)]")}>
+                <StoredImage itemId={item.id} alt={item.analysis?.description ?? name} className="aspect-[4/5] w-full transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+              </span>
+              <span className="mt-2 block truncate text-sm font-medium group-hover:underline group-hover:underline-offset-4">{name}</span>
+              <span className="mt-1 flex flex-wrap gap-1">
+                <span className="inline-flex h-5 items-center rounded bg-muted px-1.5 text-[11.5px] font-medium text-foreground">{titleCase(sourceLabels[item.source])}</span>
+                {item.status === "pending" ? (
+                  <Pill>Being looked at</Pill>
+                ) : item.status === "failed" ? (
+                  <Pill tone="warn">Could not be analysed</Pill>
+                ) : (
+                  tags.map((t) => (
+                    <span key={t} className="inline-flex h-5 max-w-full items-center truncate rounded px-1.5 text-[11.5px] text-muted-foreground ring-1 ring-inset ring-foreground/12">
+                      {titleCase(t)}
+                    </span>
+                  ))
+                )}
+              </span>
+            </Link>
+            <InspirationCardActions projectId={projectId} item={{ id: item.id, roomId: item.roomId, note: item.note, onMoodboard: item.onMoodboard, source: item.source, contentType: item.contentType }} name={name} rooms={rooms} />
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -62,6 +82,7 @@ export default async function InspirationPage({ params, searchParams }: { params
   const failed = items.filter((i) => i.status === "failed").length;
   const roomName = (id: string | null) => rooms.find((r) => r.id === id)?.name ?? "Whole Project";
   const base = `/projects/${project.id}/inspiration`;
+  const roomList = rooms.map((r) => ({ id: r.id, name: r.name }));
 
   return (
     <>
@@ -102,7 +123,7 @@ export default async function InspirationPage({ params, searchParams }: { params
         <h2 className="mb-3 text-xl leading-tight">
           {room ? `${room.name} Inspiration` : "All Inspiration"} <span className="font-sans text-sm text-muted-foreground">({inspiration.length})</span>
         </h2>
-        {inspiration.length ? <ItemGrid list={inspiration} base={base} /> : <p className={emptyLine}>Nothing here yet. Add a link, upload images, link a Pinterest board or describe a look above.</p>}
+        {inspiration.length ? <ItemGrid list={inspiration} base={base} projectId={project.id} rooms={roomList} /> : <p className={emptyLine}>Nothing here yet. Add a link, upload images, link a Pinterest board or describe a look above.</p>}
       </section>
 
       {photos.length ? (
@@ -110,7 +131,7 @@ export default async function InspirationPage({ params, searchParams }: { params
           <h2 className="mb-3 text-xl leading-tight">
             Room Photos <span className="font-sans text-sm text-muted-foreground">({photos.length})</span>
           </h2>
-          <ItemGrid list={photos} base={base} />
+          <ItemGrid list={photos} base={base} projectId={project.id} rooms={roomList} />
         </section>
       ) : null}
 
