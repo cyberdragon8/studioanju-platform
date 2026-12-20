@@ -240,6 +240,25 @@ export async function countOpenAlerts(studioId: string, projectId: string): Prom
   return Number(row?.n ?? 0);
 }
 
+/** How many alerts are waiting across the studio, for the Price and Stock Alerts tab in the Catalogue. */
+export async function countOpenAlertsForStudio(studioId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(sourcingAlerts)
+    .innerJoin(projects, and(eq(sourcingAlerts.projectId, projects.id), eq(projects.studioId, studioId)))
+    .where(and(eq(sourcingAlerts.studioId, studioId), eq(sourcingAlerts.status, "open")));
+  return Number(row?.n ?? 0);
+}
+
+/** How many price changes on a project's chosen products are waiting to be checked, for the Selections status line. */
+export async function countOpenPriceChanges(studioId: string, projectId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(sourcingAlerts)
+    .where(and(eq(sourcingAlerts.studioId, studioId), eq(sourcingAlerts.projectId, projectId), eq(sourcingAlerts.status, "open"), eq(sourcingAlerts.kind, "price")));
+  return Number(row?.n ?? 0);
+}
+
 /** Open alerts as inbox rows, newest first. */
 export function openAlertsForInbox(studioId: string, limit: number) {
   return db

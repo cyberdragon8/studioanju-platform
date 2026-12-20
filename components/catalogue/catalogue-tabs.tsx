@@ -12,8 +12,11 @@ const views = [
 
 export type CatalogueView = (typeof views)[number]["key"];
 
-/** The catalogue's views as one tab bar, the same on each of its pages. Anything passed in sits at the end. */
-export function CatalogueTabs({ current, children }: { current: CatalogueView; children?: ReactNode }) {
+/**
+ * The catalogue's views as one tab bar, the same on each of its pages. Anything passed in sits at the end.
+ * `alerts` is how many price and stock alerts are open, shown as a small count on their tab when there are any.
+ */
+export function CatalogueTabs({ current, alerts, children }: { current: CatalogueView; alerts?: number; children?: ReactNode }) {
   return (
     <div className="rise mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-border">
       <nav aria-label="Catalogue views" data-guide="catalogue.views" className="-mb-px flex flex-wrap gap-x-6 text-sm">
@@ -27,6 +30,12 @@ export function CatalogueTabs({ current, children }: { current: CatalogueView; c
           >
             <Icon aria-hidden className="size-4" strokeWidth={1.7} />
             {label}
+            {key === "alerts" && alerts ? (
+              <span data-guide="catalogue.alert-count" title={`${alerts} open ${alerts === 1 ? "alert" : "alerts"} to check`} className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-clay/12 px-1.5 text-[12px] font-medium leading-none text-clay">
+                {alerts > 99 ? "99+" : alerts}
+                <span className="sr-only"> open</span>
+              </span>
+            ) : null}
           </Link>
         ))}
       </nav>
