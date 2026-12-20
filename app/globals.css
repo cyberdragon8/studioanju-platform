@@ -611,3 +611,13 @@ select option { color: var(--foreground); background: var(--popover); }
   .learn-pulse, .learn-in, .learn-pop, .learn-fade { animation: none; }
   .learn-draw { animation: none; stroke-dashoffset: 0; }
 }
+
+/* The loading screen: the wordmark breathes and a thin bar sweeps under it. */
+@keyframes loader-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes loader-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.loader-breathe { animation: loader-breathe 1.8s ease-in-out infinite; }
+.loader-sweep { animation: loader-sweep 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .loader-breathe, .loader-sweep { animation: none; }
+  .loader-sweep { left: 33%; }
+}
