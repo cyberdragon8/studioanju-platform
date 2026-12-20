@@ -98,7 +98,7 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 4,
     steps: [
-      { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.menu", caption: "Each project has its own menu of pages along the top.", help: "projects", capture: still("Hero project overview", { scroll: "top", phone: true }) },
+      { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.menu", markers: ["project.page-menu"], caption: "Pick an area along the top, then a page in the row below.", help: "projects", version: 2, changed: "2026-12-20", capture: still("Hero project overview", { scroll: "top", phone: true }) },
       { slug: "brief", title: "The Brief", route: "/projects/[projectId]", target: "project.brief", caption: "The brief holds what the client wants, in their own words.", help: "projects", capture: still("Hero project overview, brief in view") },
       { slug: "documents", title: "Read a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Upload a client document and AI drafts the brief for you.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents") },
       { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, then place furniture at its true size.", help: "floor-plans", capture: still("Hero project plans") },
