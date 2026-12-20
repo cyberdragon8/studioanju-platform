@@ -154,7 +154,7 @@ export default async function MemberPage({ params }: { params: Promise<{ userId:
           </SettingsCard>
 
           {isClient ? (
-            <SettingsCard title="Client Access" line="Clients are added to and removed from each project on its Presentations page." />
+            <SettingsCard title="Client Access" line="Clients are added to and removed from each project on its Portal page." />
           ) : (
             <DangerZone description="Removing someone ends their access to the studio straight away. Their past work, such as projects and proposals, is kept.">
               <RemoveFromStudio membershipId={member.membershipId} name={member.name} blocked={blocked} />

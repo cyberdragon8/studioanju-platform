@@ -18,7 +18,7 @@ const when = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", 
  * A project's conversation between the client and the studio, oldest at the top, with a box to write a new
  * message under it. Whatever the other side wrote is marked as read once it has been shown here.
  */
-export function MessageThread({ projectId, side, messages, emptyText, className, compact }: { projectId: string; side: MessageSide; messages: ThreadMessage[]; emptyText: string; className?: string; /** The tighter look used inside a project. */ compact?: boolean }) {
+export function MessageThread({ projectId, side, messages, emptyText, className, compact, preview }: { projectId: string; side: MessageSide; messages: ThreadMessage[]; emptyText: string; className?: string; /** The tighter look used inside a project. */ compact?: boolean; /** Shown to the studio as the client would see it, so nothing is marked as read. */ preview?: boolean }) {
   const router = useRouter();
   const id = useId();
   const list = useRef<HTMLOListElement>(null);
@@ -34,8 +34,8 @@ export function MessageThread({ projectId, side, messages, emptyText, className,
   }, [newest]);
 
   useEffect(() => {
-    if (hasUnread) void markMessagesRead(projectId).catch(() => undefined);
-  }, [hasUnread, projectId, newest]);
+    if (hasUnread && !preview) void markMessagesRead(projectId).catch(() => undefined);
+  }, [hasUnread, projectId, newest, preview]);
 
   const mine = (m: ThreadMessage) => (side === "studio") === m.fromStudio;
 

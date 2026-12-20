@@ -81,6 +81,8 @@ const doneToThem: Record<string, string> = {
   "security.passkey_removed": "removed one of their passkeys",
   "security.sessions_revoked": "signed them out everywhere",
   "security.session_revoked": "signed out one of their devices",
+  "security.passkeys_removed": "removed all their passkeys",
+  "team.client_access_removed": "removed all their portal access",
 };
 const doneToSelf: Record<string, string> = {
   "team.name_changed": "changed their name",
@@ -99,6 +101,8 @@ const doneToOthers: Record<string, string> = {
   "security.passkey_removed": "removed a team member's passkey",
   "security.sessions_revoked": "signed a team member out everywhere",
   "security.session_revoked": "signed out a team member's device",
+  "security.passkeys_removed": "removed all of a client's passkeys",
+  "team.client_access_removed": "removed a client's portal access",
 };
 
 /** One change as a short line about the person whose row is open, such as "Ada changed their role to Designer". */

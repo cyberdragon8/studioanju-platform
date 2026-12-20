@@ -110,6 +110,8 @@ export const teamActivityLabels: Record<string, string> = {
   "security.passkey_removed": "removed a passkey for",
   "security.sessions_revoked": "signed out",
   "security.session_revoked": "signed out a device for",
+  "security.passkeys_removed": "removed every passkey for",
+  "team.client_access_removed": "removed all portal access for",
 };
 
 /** Team and security changes in the studio, newest first, with each person's name and email today if they still exist. */

@@ -83,7 +83,7 @@ function Hero({ name, picture }: { name: string; picture: NonNullable<Home["curr
  * The client's home: their project at a glance, what is waiting on them, the latest pictures, presentations,
  * invoices and a conversation with the studio. Used on /portal and on the dashboard for clients.
  */
-export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioContext; projectId?: string | null; basePath: string }) {
+export async function ClientHome({ ctx, projectId, basePath, preview }: { ctx: StudioContext; projectId?: string | null; basePath: string; /** Shown to the studio as this client sees it: nothing is marked as read. */ preview?: boolean }) {
   const home = await loadClientHome(ctx, projectId);
   const now = new Date();
   const today = todayIn(now);
@@ -309,7 +309,7 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
           ) : undefined
         }
       >
-        <MessageThread projectId={current.id} side="client" messages={current.messages} emptyText="No messages yet. Write to your designer below. They will reply here, and we will email you when they do." />
+        <MessageThread projectId={current.id} side="client" preview={preview} messages={current.messages} emptyText="No messages yet. Write to your designer below. They will reply here, and we will email you when they do." />
       </Panel>
 
       {approved.length ? (

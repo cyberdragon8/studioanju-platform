@@ -2,8 +2,10 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { appOrigin } from "@/lib/presentations/notify";
-import { sendEmail } from "@/lib/email";
+import { platformFrom, sendEmail } from "@/lib/email";
+import { studioIdentity } from "@/lib/email/identity";
 import { portalInviteEmail } from "@/lib/email/templates";
+import { buildInvitePreview, type InvitePreview } from "./invite-preview";
 import { recordConsent } from "@/lib/email/preferences";
 import { memberships, users } from "@/lib/db/schema";
 
@@ -43,4 +45,18 @@ export async function emailPortalWelcome(input: { studioId: string; to: string; 
     console.error("Portal welcome email failed", error);
     return false;
   }
+}
+
+// The portal invite as one person would get it, for the Portal page's live preview. Pictures load from this app.
+export async function invitePreviewFor(studio: { id: string; name: string }, projectNames: string[], name: string, origin?: string): Promise<InvitePreview> {
+  const found = await studioIdentity(studio.id).catch(() => null);
+  return buildInvitePreview({
+    name,
+    studioName: found?.studioName ?? studio.name,
+    projectNames,
+    origin: origin ?? (await appOrigin()),
+    identity: found?.identity ?? { name: studio.name },
+    platformFrom,
+    localAssets: true,
+  });
 }
