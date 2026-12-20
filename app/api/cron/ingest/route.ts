@@ -3,7 +3,8 @@ import { queueIngest } from "@/lib/catalogue/ingest-queue";
 import { fetchMissingLogos } from "@/lib/suppliers/logo";
 
 // Runs nightly: the safety net for the ingest pipeline. Any supplier with products still missing stored search
-// figures, a stored picture (where there is a picture to copy), a style matching vector or a look has a job queued
+// figures, a stored picture (where there is a picture to copy), the small copies of its pictures, a style matching
+// vector or a look has a job queued
 // for it. A supplier already being prepared is left to the run that has it. The work is durable, so this returns at once.
 // It also looks for a logo for suppliers that have none, a few sites at a time, one after another.
 // Room for the logo fetches, which wait on supplier websites.

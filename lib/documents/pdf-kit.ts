@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Font } from "@react-pdf/renderer";
 import { eq } from "drizzle-orm";
+import sharp from "sharp";
 import { db } from "@/lib/db";
 import { studioBranding } from "@/lib/db/schema";
 import { safeFetch } from "@/lib/net/safe-fetch";
@@ -42,9 +43,24 @@ export async function storedPdfImage(pathname: string | null, contentType: strin
   }
 }
 
-// A product's picture: our stored copy where there is one, otherwise the supplier's address, fetched with the
-// same private address checks as any other outside link. Gives up quickly so one slow supplier cannot stall a PDF.
-export async function productPdfImage(p: { imageBlobPathname: string | null; imageContentType: string | null; imageUrl: string | null }): Promise<PdfImage | null> {
+// A product's medium WebP copy (1600 pixels wide), turned into a high quality JPG on white because PDFs cannot hold
+// WebP. Sharp in print, and it works for originals that were WebP or GIF too.
+async function mediumPdfImage(pathname: string | null | undefined): Promise<PdfImage | null> {
+  if (!pathname) return null;
+  try {
+    const data = await sharp(await readPrivateFile(pathname)).flatten({ background: "#ffffff" }).withIccProfile("srgb").jpeg({ quality: 90, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
+    return { data, format: "jpg" };
+  } catch {
+    return null;
+  }
+}
+
+// A product's picture: its medium copy when made, otherwise our stored copy, otherwise the supplier's address,
+// fetched with the same private address checks as any other outside link. Gives up quickly so one slow supplier
+// cannot stall a PDF.
+export async function productPdfImage(p: { imageBlobPathname: string | null; imageContentType: string | null; imageUrl: string | null; imageMediumPathname?: string | null }): Promise<PdfImage | null> {
+  const medium = await mediumPdfImage(p.imageMediumPathname);
+  if (medium) return medium;
   const stored = await storedPdfImage(p.imageBlobPathname, p.imageContentType);
   if (stored || !p.imageUrl) return stored;
   try {

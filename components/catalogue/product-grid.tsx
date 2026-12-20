@@ -9,15 +9,18 @@ import { quickAddToRoom, chooseCatalogueProductForPiece } from "@/app/(app)/cata
 import { genericFailure } from "@/components/form/field";
 import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { ImageCardActions, imageCardHost, type ImageCardAction } from "@/components/ui/image-card-actions";
+import type { ShownPicture } from "@/lib/catalogue/picture-src";
 import type { SupplierMark } from "@/lib/suppliers/logo-parse";
 import { cn } from "@/lib/utils";
 import { AddToRoomPicker, useAddedToast } from "./add-to-room";
+import { CataloguePicture } from "./catalogue-picture";
 import { QuickViewPanel } from "./quick-view";
 
 export type CatalogueCard = {
   id: string;
   name: string;
-  image: string | null;
+  /** The thumbnail: a signed link to the small copy with its size and preview, or a plain address before one is made. */
+  image: ShownPicture | string | null;
   /** Supplier and type, for the small line under the name. */
   detail: string;
   /** The supplier's logo tile, shown before that line. Null before logos are set up. */
@@ -58,13 +61,13 @@ export function ProductGrid({ cards, canAddToRoom, forPiece = null, forSlot = nu
   return (
     <>
       <ul data-guide="catalogue.grid" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
-        {cards.map((p) => (
+        {cards.map((p, index) => (
           <li key={p.id} className={cn(imageCardHost, "flex flex-col")}>
             <Link href={`/catalogue/${p.id}`} className="group flex w-full flex-1 flex-col rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               <span className="block overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] transition duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_18px_40px_-20px_rgb(20_19_17/0.35)]">
                 {p.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                  <img src={p.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full object-contain p-4" />
+                  // The first row (four across on the widest screens) is fetched straight away; the rest as they scroll near.
+                  <CataloguePicture picture={p.image} alt="" priority={index < 4} className="aspect-square w-full object-contain p-4" />
                 ) : (
                   <span className="flex aspect-square w-full items-center justify-center bg-muted text-sm text-muted-foreground">No image</span>
                 )}

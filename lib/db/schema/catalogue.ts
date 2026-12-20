@@ -129,6 +129,19 @@ export const products = pgTable(
     imageContentType: text("image_content_type"),
     // When we last tried to copy the image, so one that cannot be fetched is not retried on every run.
     imageCheckedAt: stamp("image_checked_at"),
+    // Resized WebP copies of the stored picture for fast pages (lib/catalogue/picture-variants.ts): a thumbnail for
+    // grids and lists, medium and large for the product page, presentations and PDFs. Named after the picture's
+    // content, so the same picture always has the same names. Null until made; the original is shown meanwhile.
+    imageThumbPathname: text("image_thumb_pathname"),
+    imageMediumPathname: text("image_medium_pathname"),
+    imageLargePathname: text("image_large_pathname"),
+    // The stored picture's own size (after turning it upright), a tiny blurred preview and its main colour, shown while it loads.
+    imageWidth: integer("image_width"),
+    imageHeight: integer("image_height"),
+    imageBlur: text("image_blur"),
+    imageColour: text("image_colour"),
+    // When making the small copies was last tried, so a picture that cannot be read is only tried again after a week.
+    imageVariantsCheckedAt: stamp("image_variants_checked_at"),
     // When the product's own page was last read looking for its sizes, so pages without any are not read on every import.
     sizeCheckedAt: stamp("size_checked_at"),
     widthMm: integer("width_mm"),

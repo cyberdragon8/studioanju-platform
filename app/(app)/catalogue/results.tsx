@@ -7,7 +7,7 @@ import { productDates } from "@/lib/catalogue/dates";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { describeSize, formatDimensions, hasSize, shapeLabel, type SizeLimits } from "@/lib/catalogue/search-query";
 import type { SmartSearchResult } from "@/lib/catalogue/search";
-import { productImageSrc } from "@/lib/catalogue/upsert";
+import { productPicture } from "@/lib/catalogue/picture-src";
 import { budgetFit, clientPrice, fitHint, fitLines, sizeFit, type RoomRanking } from "@/lib/catalogue/room-fit";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
@@ -118,7 +118,7 @@ export function CatalogueResults({ result, view, sizeNote, refining = false }: {
               return {
                 id: p.id,
                 name: p.name,
-                image: productImageSrc(p) ?? null,
+                image: productPicture(p, "tile"),
                 detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
                 supplier: view.logos && p.supplierName ? { name: p.supplierName, mark: view.logos[p.supplierId] ?? { src: null, background: null } } : null,
                 size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),

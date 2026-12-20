@@ -9,11 +9,13 @@ import { toast } from "sonner";
 import { createCollection, deleteCollection } from "@/app/(app)/catalogue/favourite-actions";
 import { applyServerErrors, FormError, genericFailure, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
+import { CataloguePicture } from "@/components/catalogue/catalogue-picture";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
+import type { ShownPicture } from "@/lib/catalogue/picture-src";
 import { collectionSchema, type CollectionInput } from "@/lib/validation/sourcing";
 import { CollectionPicker, FavouriteButton } from "./favourite-button";
 
-export type FavouriteCard = { id: string; name: string; image: string | null; detail: string; size: string | null; price: string | null; discontinued: boolean; collectionIds: string[] };
+export type FavouriteCard = { id: string; name: string; image: ShownPicture | string | null; detail: string; size: string | null; price: string | null; discontinued: boolean; collectionIds: string[] };
 
 const chip = "inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background aria-[current]:ring-foreground pointer-coarse:h-11";
 
@@ -106,13 +108,12 @@ export function FavouritesBoard({ cards, collections, current }: { cards: Favour
 
       {cards.length ? (
         <ul aria-label={current ? `${current.name} products` : "Favourite products"} className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
-          {cards.map((p) => (
+          {cards.map((p, index) => (
             <li key={p.id} className="relative flex flex-col">
               <Link href={`/catalogue/${p.id}`} className="group flex flex-col rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 <span className="block overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
                   {p.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                    <img src={p.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full object-contain p-4" />
+                    <CataloguePicture picture={p.image} alt="" priority={index < 4} className="aspect-square w-full object-contain p-4" />
                   ) : (
                     <span className="flex aspect-square w-full items-center justify-center bg-muted text-sm text-muted-foreground">No image</span>
                   )}

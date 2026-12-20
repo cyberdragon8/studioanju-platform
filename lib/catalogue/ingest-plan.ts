@@ -1,5 +1,5 @@
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
-import { products } from "@/lib/db/schema";
+import { and, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { productImages, products } from "@/lib/db/schema";
 import { INGEST_STAGES, type IngestScope, type IngestStage } from "./ingest-driver";
 
 export * from "./ingest-driver";
@@ -8,6 +8,14 @@ export * from "./ingest-driver";
 // assistant all find it quickly. These are the query parts: which products a run covers and what counts as
 // "not done yet" for each stage. The order and stopping rules are in ingest-driver.ts. The work itself is in lib/catalogue/ingest.ts.
 
+const weekOld = (column: AnyColumn) => sql`(${column} is null or ${column} < now() - interval '7 days')`;
+
+/** A product's main picture is stored but has no small copies yet, and making them was not tried in the last week. */
+export const mainMissingVariants = sql`(${products.imageBlobPathname} is not null and ${products.imageThumbPathname} is null and ${weekOld(products.imageVariantsCheckedAt)})`;
+
+/** A gallery picture with no small copies yet, not tried in the last week. */
+export const galleryMissingVariants = and(isNull(productImages.thumbPathname), weekOld(productImages.variantsCheckedAt))!;
+
 /**
  * What "not done yet" means for each stage. A picture that could not be copied is tried again after a week, the
  * same as copyProductImages does, so a picture the supplier blocks does not show as waiting forever.
@@ -15,6 +23,8 @@ export * from "./ingest-driver";
 export const missing: Record<IngestStage, SQL> = {
   rollups: sql`${products.searchText} is null`,
   pictures: sql`(${products.imageUrl} is not null and ${products.imageBlobPathname} is null and (${products.imageCheckedAt} is null or ${products.imageCheckedAt} < now() - interval '7 days'))`,
+  // The main picture or any gallery picture still needs its small copies.
+  variants: sql`(${mainMissingVariants} or exists (select 1 from ${productImages} where ${productImages.productId} = ${products.id} and ${galleryMissingVariants}))`,
   embeddings: sql`${products.embedding} is null`,
   looks: sql`(${products.lookedAt} is null or ${products.lookEmbedding} is null)`,
 };
