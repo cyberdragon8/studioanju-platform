@@ -1,24 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowUpRight,
-  Check,
-  CircleAlert,
-  Clock,
-  Copy,
-  KeyRound,
-  Mail,
-  MapPin,
-  Palette,
-  Pencil,
-  Phone,
-  Presentation,
-  ScrollText,
-  ShoppingCart,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, Check, CircleAlert, Clock, Copy, KeyRound, Mail, MapPin, Pencil, Phone, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -26,15 +9,14 @@ import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { saveClient } from "@/app/(app)/clients/actions";
 import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, TextField } from "@/components/form/field";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import type { ClientRowData } from "@/lib/clients/overview";
 import { formatMoney } from "@/lib/pricing/money";
-import { phaseFor, type Phase } from "@/lib/projects/steps";
 import { relativeTime } from "@/lib/team/rules";
-import { accentText, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { clientSchema, type ClientInput } from "@/lib/validation/projects";
 import { formatAuPhone, telHref } from "@/lib/validation/common";
+import { DetailCard as Card, iconButton, smallButton, StageText } from "./detail-card";
 
 // What opens under a client's row. Three columns on a wide screen: Contact over Portal Access, Projects over Money,
 // and Recent Activity down the right. Cards in the same row are the same height. On a phone they stack. A footer bar
@@ -43,42 +25,6 @@ import { formatAuPhone, telHref } from "@/lib/validation/common";
 const ago = (iso: string | null) => (iso ? relativeTime(new Date(iso)).replace(/^./, (c) => c.toUpperCase()) : "Never");
 const whole = (cents: number) => formatMoney(Math.round(cents / 100) * 100);
 const MAX_ACTIVITY = 6;
-
-// One icon for each of the six steps, so a project's stage reads as a status and not as a link.
-const phaseIcons: Record<Phase, LucideIcon> = {
-  brief: ScrollText,
-  design: Palette,
-  presentation: Presentation,
-  ordering: ShoppingCart,
-  installation: Wrench,
-  handover: KeyRound,
-};
-
-/** A project's step as coloured text with its icon, such as Design. */
-export function StageText({ stage, label, className }: { stage: string; label: string; className?: string }) {
-  const Icon = phaseIcons[phaseFor(stage)];
-  return (
-    <span className={cn("inline-flex min-w-0 items-center gap-1 font-medium", accentText[stageAccent[stage] ?? "slate"], className)}>
-      <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.8} />
-      <span className="truncate">{label}</span>
-    </span>
-  );
-}
-
-const smallButton = (className?: string) => cn(buttonVariants({ variant: "outline", size: "sm" }), "pointer-coarse:h-11", className);
-const iconButton = "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:size-11";
-
-function Card({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <section aria-label={title} className={cn("flex h-full min-w-0 flex-col rounded-xl bg-card p-4 ring-1 ring-foreground/[0.06]", className)}>
-      <header className="mb-3 flex min-h-8 items-center justify-between gap-3">
-        <h3 className="font-sans text-sm font-medium text-foreground">{title}</h3>
-        {action}
-      </header>
-      <div className="flex min-w-0 flex-1 flex-col text-sm">{children}</div>
-    </section>
-  );
-}
 
 /** The client's email and phone as links, each with its icon. Used in the row itself. */
 export function ContactLines({ c }: { c: Pick<ClientRowData, "email" | "phone" | "name"> }) {
@@ -100,7 +46,8 @@ export function ContactLines({ c }: { c: Pick<ClientRowData, "email" | "phone" |
   );
 }
 
-function CopyIcon({ value, label }: { value: string; label: string }) {
+/** Copies a value, with a short note to say so. */
+export function CopyIcon({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -289,7 +236,7 @@ function ProjectsCard({ c, className }: { c: ClientRowData; className?: string }
                   <span className="truncate font-medium" title={p.name}>
                     {p.name}
                   </span>
-                  <StageText stage={p.stage} label={p.stageLabel} className="text-[13px]" />
+                  <StageText stage={p.stage} className="text-[13px]" />
                 </span>
                 <span className={cn("shrink-0 tabular-nums lining-nums", !p.valueCents && "text-muted-foreground")}>{p.valueCents ? whole(p.valueCents) : "No Budget"}</span>
               </Link>

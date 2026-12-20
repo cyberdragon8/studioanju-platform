@@ -13,7 +13,8 @@ import { matchScore, rankSuggestions } from "@/lib/search/suggest";
 import { relativeTime } from "@/lib/team/rules";
 import { cn } from "@/lib/utils";
 import { formatAuPhone } from "@/lib/validation/common";
-import { ClientPanel, ContactLines, StageText } from "./client-panel";
+import { ClientPanel, ContactLines } from "./client-panel";
+import { StageText } from "./detail-card";
 
 // The studio's clients: filter chips, a search and a sort, then one row per client that opens in place. Only one
 // client is open at a time, and ?open= in the address keeps it open on a refresh or a shared link. On a narrow
@@ -102,7 +103,7 @@ function Row({ c, open, editing, canSeeMoney, onToggle, onEditing }: { c: Client
             <span className="grid">
               <span className="tabular-nums lining-nums">{c.projects.length === 1 ? "1 project" : `${c.projects.length} projects`}</span>
               {c.latest ? (
-                <StageText stage={c.latest.stage} label={c.latest.stageLabel} className="text-xs" />
+                <StageText stage={c.latest.stage} className="text-xs" />
               ) : null}
             </span>
           ) : (
