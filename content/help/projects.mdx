@@ -6,29 +6,27 @@ Every project page has the same header: the project name, its stage, and the cli
 
 The menu has two rows.
 
-- The top row has six areas, each with a small picture: **Overview**, **Design**, **Client**, **Delivery**, **Budget** and **Project**. The area you are in has a shaded background. Choose an area to open it.
-- The second row shows the pages in that area as small buttons, in small sets with a thin line between them. The page you are on is filled in dark. **All Pages** at the end opens the area's own page. On **Overview**, the second row has shortcuts to the pages you use most.
+- The top row has six areas, each with a small picture, in the order a project runs: **Overview**, **Design**, **Client**, **Budget**, **Delivery** and **Project**. The area you are in has a shaded background. Choose an area to open it.
+- The second row shows the pages in that area. In a bigger area, such as **Design**, each small set of pages is a button with a menu: **Set Up**, **Ideas**, **Choose** and **Show**. Choose a set to see its pages. The set you are in is filled in dark and names your page, such as **Ideas: Inspiration**. A smaller area, such as **Budget**, shows its pages as buttons. On **Overview**, the second row has shortcuts to the pages you use most.
 
-Both rows scroll sideways when they do not fit, such as on a phone.
+Rest your mouse on an area, such as **Design**, to see all its pages at once in a big panel. Each page has a picture, a short line and where it is up to. Your page has a tick. Move away or press Escape to close it. With a keyboard, press the down arrow on an area.
+
+On a phone or tablet, tap **All Pages** at the end of the second row to see the same panel. The buttons go onto a second line when they do not fit.
 
 <UiMock caption="The project menu on the Design area, with Inspiration open. Words like 12 to choose show only when something needs you.">
   <MockRow>
     <MockButton variant="text">Overview</MockButton>
     <MockButton variant="outline" highlight>Design, 12 to choose</MockButton>
     <MockButton variant="text">Client</MockButton>
-    <MockButton variant="text">Delivery</MockButton>
     <MockButton variant="text">Budget</MockButton>
+    <MockButton variant="text">Delivery</MockButton>
     <MockButton variant="text">Project</MockButton>
   </MockRow>
   <MockRow>
-    <MockButton variant="outline">Brief</MockButton>
-    <MockButton variant="outline">Rooms</MockButton>
-    <MockButton variant="outline">Progress, 3 of 14 rendered</MockButton>
-    <MockButton variant="outline">Plans</MockButton>
-    <MockButton variant="primary">Inspiration</MockButton>
-    <MockButton variant="outline">Moodboard</MockButton>
-    <MockButton variant="outline">Schemes</MockButton>
-    <MockButton variant="outline">Selections, 12 to choose</MockButton>
+    <MockButton variant="outline">Set Up, 3 of 14 rendered</MockButton>
+    <MockButton variant="primary">Ideas: Inspiration</MockButton>
+    <MockButton variant="outline">Choose, 12 to choose</MockButton>
+    <MockButton variant="outline">Show</MockButton>
   </MockRow>
 </UiMock>
 
@@ -36,12 +34,12 @@ Both rows scroll sideways when they do not fit, such as on a phone.
   { name: "Overview", text: "Where the project is up to, the next step, what is waiting on you, and the key numbers.", icon: "layout-grid" },
   { name: "Design", text: "Set Up: Brief, Rooms, Progress and Plans. Ideas: Inspiration, Moodboard and Schemes. Choose: Selections, Finishes, Samples and Fit Check. Show: Renders and Photo Tour.", icon: "palette" },
   { name: "Client", text: "Present: Presentations and Approvals (with the proposal). Talk: Portal, Messages and Meeting Notes.", icon: "users" },
-  { name: "Delivery", text: "Order: Orders, Supplier Mail and Price Alerts. On Site: Deliveries (with the calendar) and Site Visits.", icon: "truck" },
   { name: "Budget", text: "The budget by room, Invoices, Variations and Time.", icon: "wallet" },
+  { name: "Delivery", text: "Order: Orders, Supplier Mail and Price Alerts. On Site: Deliveries (with the calendar) and Site Visits.", icon: "truck" },
   { name: "Project", text: "Details, Tasks, Documents, Team, Settings and Activity.", icon: "folder-kanban" },
 ]} />
 
-Choose an area's name, such as **Design**, or **All Pages**, to open the area's own page. It shows every page in the area as a large tile, in the same sets as the menu, with a coloured line on where each is up to, such as **12 to choose** or **Nothing waiting**.
+Choose an area's name, such as **Design**, or **Open the Design Page** in its panel, to open the area's own page. It shows every page in the area as a large tile, in the same sets as the menu, with a coloured line on where each is up to, such as **12 to choose** or **Nothing waiting**.
 
 <Callout type="note">
 Words beside a page, such as **12 to choose**, **3 waiting** or **2 overdue**, only show when something needs you. Plain totals are never shown in the menu.
