@@ -28,32 +28,57 @@ export function QuantityTag({ quantity, className }: { quantity: number; classNa
   );
 }
 
-/** A piece with no product: what it is, and Find a Product or Remove From Scheme. */
+/** A piece with no product: what it is, and Find a Product or Remove From Scheme. Used in the compare table and on a scheme's page. */
 export function GapTile({ scheme, piece, settled, compact = false }: { scheme: Pick<SchemeView, "id" | "projectId">; piece: SchemePieceView; settled: boolean; compact?: boolean }) {
   return (
-    <div data-guide="schemes.gap" className={cn("flex h-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-foreground/25 bg-muted/30 text-center", compact ? "p-2" : "p-4")}>
+    <div data-guide="schemes.gap" className={cn("flex h-full min-w-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-dashed border-foreground/25 bg-muted/30 text-center", compact ? "p-2" : "p-4")}>
       <PackageSearch aria-hidden className={cn("text-muted-foreground", compact ? "size-4" : "size-5")} strokeWidth={1.6} />
-      <p className={cn("font-medium leading-snug", compact ? "text-[12px]" : "text-sm")}>
-        {piece.quantity > 1 ? `${piece.quantity} x ` : ""}
-        {piece.name}
-      </p>
-      <p className={cn("text-muted-foreground", compact ? "text-[11.5px]" : "text-[13px]")}>No Supplier for This Yet</p>
+      <p className={cn("line-clamp-2 font-medium leading-snug break-words", compact ? "text-[12px]" : "text-sm")}>{piece.name}</p>
+      {piece.quantity > 1 ? <p className={cn("text-muted-foreground", compact ? "text-[11px]" : "text-[12.5px]")}>Qty {piece.quantity}</p> : null}
+      <p className={cn("text-muted-foreground", compact ? "text-[11.5px]" : "text-[13px]")}>{NO_MATCH}</p>
       {settled ? (
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
-          <Link
-            href={findProductHref({ projectId: scheme.projectId, schemeId: scheme.id, pieceId: piece.id, productType: piece.productType })}
-            className="inline-flex h-8 items-center rounded-md px-2.5 text-[12.5px] font-medium ring-1 ring-inset ring-foreground/20 transition-colors hover:bg-muted pointer-coarse:h-10"
-          >
+        <div className="mt-1 grid w-full gap-1">
+          <Link href={findProductHref({ projectId: scheme.projectId, schemeId: scheme.id, pieceId: piece.id, productType: piece.productType })} className={cn(tileButton, "bg-foreground/[0.06] hover:bg-foreground/10")}>
             Find a Product
           </Link>
-          <RemovePiece projectId={scheme.projectId} schemeId={scheme.id} pieceId={piece.id} name={piece.name} />
+          <RemovePiece projectId={scheme.projectId} schemeId={scheme.id} pieceId={piece.id} name={piece.name} label="Remove" className={cn(tileButton, "text-muted-foreground hover:text-foreground")} />
         </div>
       ) : null}
     </div>
   );
 }
 
-/** Every piece of a scheme as a small tile, products first. Used on the scheme cards. */
+const NO_MATCH = "No match in your catalogue yet";
+// A compact full width button inside a tile. It never grows past the tile.
+const tileButton = "inline-flex h-8 w-full min-w-0 items-center justify-center truncate rounded-md px-2 text-[12.5px] font-medium transition-colors pointer-coarse:h-10";
+
+/** A piece with no product as a tile the same size as a product tile: a soft picture area, its name and two buttons. */
+function GapProductTile({ scheme, piece, settled }: { scheme: Pick<SchemeView, "id" | "projectId">; piece: SchemePieceView; settled: boolean }) {
+  return (
+    <div data-guide="schemes.gap" className="flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-card ring-1 ring-foreground/[0.08]">
+      <div className="m-1.5 flex aspect-square items-center justify-center rounded-md border border-dashed border-foreground/20 bg-muted/40">
+        <PackageSearch aria-hidden className="size-6 text-muted-foreground/70" strokeWidth={1.4} />
+      </div>
+      <div className="flex flex-1 flex-col gap-0.5 border-t border-border/60 p-2 text-[12px] leading-snug">
+        <p className="line-clamp-2 min-h-[2lh] font-medium break-words" title={piece.name}>
+          {piece.name}
+        </p>
+        {piece.quantity > 1 ? <p className="text-[11px] text-muted-foreground">Qty {piece.quantity}</p> : null}
+        <p className="text-muted-foreground">{NO_MATCH}</p>
+        {settled ? (
+          <div className="mt-auto grid gap-1 pt-1.5">
+            <Link href={findProductHref({ projectId: scheme.projectId, schemeId: scheme.id, pieceId: piece.id, productType: piece.productType })} className={cn(tileButton, "bg-foreground/[0.06] hover:bg-foreground/10")}>
+              Find a Product<span className="sr-only"> for {piece.name}</span>
+            </Link>
+            <RemovePiece projectId={scheme.projectId} schemeId={scheme.id} pieceId={piece.id} name={piece.name} label="Remove" className={cn(tileButton, "text-muted-foreground hover:text-foreground")} />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Every piece of a scheme as a tile of the same size, products first. Used on the scheme cards. */
 export function ProductTiles({ scheme, settled, className }: { scheme: SchemeView; settled: boolean; className?: string }) {
   if (!scheme.pieces.length) return null;
   return (
@@ -61,7 +86,7 @@ export function ProductTiles({ scheme, settled, className }: { scheme: SchemeVie
       {scheme.pieces.map((piece) => (
         <li key={piece.id} className="min-w-0">
           {piece.product ? (
-            <div className="flex h-full flex-col overflow-hidden rounded-lg bg-card ring-1 ring-foreground/[0.08]">
+            <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-card ring-1 ring-foreground/[0.08]">
               <div className={cn(imageCardHost, "aspect-square bg-white")}>
                 {piece.product.imageSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element -- the supplier's own product photo
@@ -72,17 +97,19 @@ export function ProductTiles({ scheme, settled, className }: { scheme: SchemeVie
                 <QuantityTag quantity={piece.quantity} className="left-1.5 right-auto" />
                 <SchemePieceActions projectId={scheme.projectId} schemeId={scheme.id} pieceId={piece.id} name={piece.product.name} productId={piece.product.productId} canRemove={settled} />
               </div>
-              <div className="grid gap-0.5 border-t border-border/60 p-2 text-[12px] leading-snug">
-                <p className="line-clamp-2 font-medium" title={piece.product.name}>
+              <div className="flex flex-1 flex-col gap-0.5 border-t border-border/60 p-2 text-[12px] leading-snug">
+                <p className="line-clamp-2 min-h-[2lh] font-medium break-words" title={piece.product.name}>
                   {piece.product.name}
                 </p>
-                <p className="truncate text-muted-foreground">{piece.product.supplierName}</p>
-                <p className="font-medium tabular-nums">{piecePrice(piece)}</p>
                 {!piece.product.available || piece.product.discontinued ? <p className="text-clay">No longer available</p> : null}
+                <div className="mt-auto grid gap-0.5 pt-0.5">
+                  <p className="truncate text-muted-foreground">{piece.product.supplierName}</p>
+                  <p className="font-medium tabular-nums">{piecePrice(piece)}</p>
+                </div>
               </div>
             </div>
           ) : (
-            <GapTile scheme={scheme} piece={piece} settled={settled} compact />
+            <GapProductTile scheme={scheme} piece={piece} settled={settled} />
           )}
         </li>
       ))}

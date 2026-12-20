@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Room Schemes" };
 
 function CardGrid({ schemes, budgetCents, gstInclusive, showCosts, label, "data-guide": guide }: { schemes: SchemeView[]; budgetCents: number | null; gstInclusive: boolean; showCosts: boolean; label: string; "data-guide"?: string }) {
   return (
-    <section aria-label={label} data-guide={guide} className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+    <section aria-label={label} data-guide={guide} className="grid gap-x-6 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
       {schemes.map((scheme) => (
         <SchemeCard key={scheme.id} scheme={scheme} budgetCents={budgetCents} gstInclusive={gstInclusive} showCosts={showCosts} />
       ))}

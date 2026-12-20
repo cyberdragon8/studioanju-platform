@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { CheckDetails, CheckStatus } from "@/components/renders/render-check";
 import { IMPRESSION_CAPTION } from "@/lib/renders/prompt";
 import { ChooseScheme, RenderAgain, SchemeProgress } from "./scheme-forms";
+import { ClampText } from "./clamp-text";
 import { PricedTotal, ProductTiles } from "./scheme-products";
 
 /** A status word laid over a picture, on its own light backing so it reads on any image. */
@@ -110,53 +111,52 @@ export function RoomImpression({ scheme, details = false, className }: { scheme:
   );
 }
 
-// One scheme in a batch: its real products first, then the direction and the money, then a small room impression.
+/**
+ * One scheme in a batch, in four parts that line up across the schemes side by side: the name, description and
+ * palette; the money; the room impression; then every product. The grid around the cards gives each card five
+ * shared rows (a subgrid), so each part starts at the same height in every column.
+ */
 export function SchemeCard({ scheme, budgetCents, gstInclusive, showCosts }: { scheme: SchemeView; budgetCents: number | null; gstInclusive: boolean; showCosts: boolean }) {
   const href = `/projects/${scheme.projectId}/schemes/${scheme.id}`;
   const settled = schemeSettled(scheme.status);
-  // While a scheme is first being proposed it has no products yet, so its progress takes the top of the card.
-  const productsFirst = scheme.pieces.length > 0 && scheme.status !== "proposing";
+  const part = "min-w-0 px-5 sm:px-6";
 
   return (
     <article
       aria-label={`${scheme.name} scheme`}
-      className={cn("flex flex-col overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", scheme.status === "chosen" && "ring-2 ring-brand/50")}
+      className={cn("row-span-5 grid grid-rows-subgrid gap-y-4 overflow-hidden rounded-2xl bg-card pb-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:pb-6", scheme.status === "chosen" && "ring-2 ring-brand/50")}
     >
-      {productsFirst ? (
-        <div className="grid gap-3 p-4 sm:p-5">
-          {scheme.status === "chosen" || scheme.status === "set_aside" ? (
-            <div className="flex flex-wrap gap-1.5">{scheme.status === "chosen" ? <Pill tone="ink">Chosen</Pill> : <Pill>Set Aside</Pill>}</div>
-          ) : null}
-          <ProductTiles scheme={scheme} settled={settled} />
-        </div>
-      ) : (
-        <SchemePicture scheme={scheme} />
-      )}
-      <div className={cn("flex flex-1 flex-col gap-4 p-5 sm:p-6", productsFirst && "pt-1 sm:pt-1")}>
-        <div>
-          <h3 className="text-[1.65rem] leading-tight">{scheme.name}</h3>
-          {scheme.description ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{scheme.description}</p> : null}
-          {scheme.status === "failed" ? <p className="mt-2 text-sm font-medium text-destructive">{scheme.error}</p> : null}
-        </div>
-
+      <header className={cn(part, "grid content-start gap-3 pt-5 sm:pt-6")}>
+        {scheme.status === "chosen" || scheme.status === "set_aside" ? <div className="flex flex-wrap gap-1.5">{scheme.status === "chosen" ? <Pill tone="ink">Chosen</Pill> : <Pill>Set Aside</Pill>}</div> : null}
+        <h3 className="text-[1.65rem] leading-tight">{scheme.name}</h3>
+        {scheme.description ? <ClampText text={scheme.description} /> : null}
+        {scheme.status === "failed" ? <p className="text-sm font-medium text-destructive">{scheme.error}</p> : null}
         <PaletteStrip palette={scheme.palette} />
+      </header>
 
+      <div className={cn(part, "grid content-start gap-2 border-t border-border/70 pt-4")}>
         {settled ? (
-          <div className="grid gap-2 border-t border-border/70 pt-4">
+          <>
             <PricedTotal scheme={scheme} budgetCents={budgetCents} gstInclusive={gstInclusive} />
             {showCosts ? <p className="text-[13px] text-muted-foreground">Studio margin {formatMoney(scheme.totals.marginExGstCents)} before GST</p> : null}
-          </div>
+          </>
         ) : null}
+      </div>
 
-        {productsFirst ? <RoomImpression scheme={scheme} /> : null}
+      <div className={part}>
+        <RoomImpression scheme={scheme} />
+      </div>
 
+      <div className={part}>{scheme.status !== "proposing" ? <ProductTiles scheme={scheme} settled={settled} /> : null}</div>
+
+      <div className={cn(part, "grid content-end gap-2")}>
         {settled ? (
-          <div className="mt-auto grid gap-2 pt-2">
+          <>
             <ChooseScheme projectId={scheme.projectId} schemeId={scheme.id} chosen={scheme.status === "chosen"} className="w-full" />
             <Link href={href} className="inline-flex h-10 items-center justify-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 pointer-coarse:h-11">
               Open and Fine Tune
             </Link>
-          </div>
+          </>
         ) : null}
       </div>
     </article>
