@@ -34,9 +34,9 @@ Within a few minutes you get three schemes side by side. Each card says where it
 Add [inspiration](/help/inspiration) first, the room's size so pieces are checked to fit, and a room budget.
 </Callout>
 
-Each scheme comes with a name, a short description of how it draws on the inspiration, a palette and key materials. It also has a real product for every piece the room needs, a render of the room with exactly those products, and the client price and studio margin against the room budget.
+Each scheme card leads with its real products: the supplier's own photo of every piece, with its name, supplier, client price and how many. Below them are the scheme's name, a short description, a palette, the total against the room budget and how many pieces are priced, such as "10 of 11 pieces priced". Last comes a small **Room Impression**, a picture of the room with those products. It is marked "Indicative. The products listed are what you buy."
 
-<UiMock title="Living Room Schemes" caption="The three schemes for a room, side by side. Each card shows its price and margin, with Choose This Scheme and Open and Fine Tune at the bottom.">
+<UiMock title="Living Room Schemes" caption="The three schemes for a room, side by side. Each card leads with its products, then shows its total and a small room impression, with Choose This Scheme and Open and Fine Tune at the bottom.">
   <MockCards>
     <MockCard title="Coastal Calm" image lines={["Client Price $18,400", "Studio Margin $4,100"]}>
       <MockButton variant="primary">Choose This Scheme</MockButton>
@@ -52,9 +52,9 @@ Each scheme comes with a name, a short description of how it draws on the inspir
 
 ## Comparing Side by Side
 
-Choose **Compare** above the schemes to see them as columns, with every piece lined up in rows: the sofa of each scheme next to the others, then the rug, the lighting and so on. Each piece shows its picture, name and client price.
+Choose **Compare** above the schemes to see them as columns, with every piece lined up in rows: the sofa of each scheme next to the others, then the rug, the lighting and so on. Each piece shows its product photo, name, supplier, client price and how many. A small room impression sits under each scheme's name.
 
-Underneath are the totals: the client total, how much more each scheme is than the cheapest, the room budget, and the trade cost and studio margin. The chosen scheme is shaded. On a phone or a narrow iPad, slide the table sideways. The piece names stay in place.
+Underneath are the totals: the client total, how many pieces are priced, how much more each scheme is than the cheapest, the room budget, and the trade cost and studio margin. The chosen scheme is shaded. On a phone or a narrow iPad, slide the table sideways. The piece names stay in place.
 
 <UiMock title="Compare" caption="The Compare view. Schemes are columns, pieces are rows, and the totals sit at the bottom.">
   <MockRow>
@@ -76,17 +76,31 @@ Trade cost and margin show only to your studio. Clients never see them.
 
 Every piece is a product from your own catalogue that was in stock on the supplier's website when it was chosen. The AI picks only from the products it is shown, and anything else it suggests is thrown away.
 
-If nothing in the catalogue suits a piece, it is left empty and marked **Nothing Suitable Yet**.
+If no supplier sells a piece, such as curtains, it shows as a dashed tile marked **No Supplier for This Yet**, and the total says how many pieces are priced. It is never drawn in the room impression. On the tile:
+
+- **Find a Product** opens the catalogue showing only that type of product. Open one with **Quick View** and choose **Use for This Piece**.
+- **Remove From Scheme** takes the piece out.
 
 <Callout type="note" title="How Products Are Matched">
 Each product is looked at by AI when it is imported: what it is, its colours, materials and style. That is how schemes match products to your inspiration. Swatches, samples, covers and spare parts are never proposed.
 </Callout>
 
-The render shows only the listed products. It is indicative: the AI copies each product from its supplier photo closely, but not perfectly.
+## The Room Impression and the Product Check
+
+The room impression is drawn from the products' supplier photos, with exactly the number of each piece and nothing else. It is a guide only. The products listed are what the client buys.
+
+After each impression is made, AI compares it with every product's own photo. The card then says **All 10 pieces match**, or **2 pieces don't match** with anything extra it found, such as "2 extra armchairs". While it looks, the card says **Checking against the products**.
+
+On the scheme's own page, each piece that does not match says so, such as "Sofa doesn't look like the Ashley Slipcover Sofa", with a short reason.
+
+- **Redraw** draws that one piece again from its product photo and keeps the rest of the picture.
+- **Redraw Without Extras** takes out anything that is not one of the products.
+
+Each redraw is checked again when it is done.
 
 ## Fine Tuning
 
-Choose **Open and Fine Tune** on a scheme to see every piece, its supplier, size, price and why it was chosen.
+Choose **Open and Fine Tune** on a scheme to see every piece first, with its supplier, size, price and why it was chosen. The total, the room impression and its product check sit beside the pieces.
 
 <ScreenMap label="Fine tuning tools" items={[
   { name: "Use This", text: "Each piece has up to three other products the AI shortlisted, each showing how much more or less it costs, such as +$120 or -$80, and how the margin changes. Swap to one with a click.", icon: "shuffle" },

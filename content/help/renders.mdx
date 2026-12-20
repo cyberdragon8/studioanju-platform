@@ -38,7 +38,7 @@ Everything below is added automatically for the room you choose. You can add **n
   { label: "Room", value: "Its Size" },
 ]} />
 
-Each product's supplier picture sits right next to its name, so the render copies the real piece. The room's style profile sets the mood, or the project's if the room has none. The render's page lists every product in it and its supplier.
+Each product's supplier picture sits right next to its name, so the render copies the real piece. The render is told exactly how many of each piece to show, such as "exactly one sofa and two armchairs", and not to add any furniture, lamps, art or decor that is not listed. The room's style profile sets the mood, or the project's if the room has none. The render's page lists every product in it and its supplier.
 
 ## Versions
 
@@ -75,6 +75,17 @@ This works best for one piece at a time. For several changes, or a different ang
 Every render carries the caption "Indicative visualisation only. Colours, proportions and products may differ from what is supplied." Keep it when you show a render to a client, and check each render yourself first.
 </Callout>
 
+## The Product Check
+
+After each render is made, AI compares it with every product's own photo and looks for anything that should not be there. The render's page shows the result under **Product Check**: **All 10 pieces match**, or **2 pieces don't match** with what else it found, such as "extra floor lamp". While it looks, it says **Checking against the products**.
+
+Each piece that does not match says why, such as "Sofa doesn't look like the Ashley Slipcover Sofa".
+
+- **Redraw** makes a new version with just that piece drawn again from its product photo.
+- **Redraw Without Extras** makes a new version with the extras taken out.
+
+The new version opens straight away and is checked again when it is done. The product check is for your studio only. Clients never see it.
+
 ## If a Product Does Not Look Right
 
-Check the render's page under **What Went Into It**. A product listed as "described in words only" had no usable picture, usually because the supplier's site blocked it. Adding a working image link to the product in the catalogue will help.
+Start with **Redraw** under **Product Check**. Also check the render's page under **What Went Into It**. A product listed as "described in words only" had no usable picture, usually because the supplier's site blocked it. Adding a working image link to the product in the catalogue will help.
