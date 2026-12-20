@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { StageSelect } from "@/components/projects/stage-select";
+import { StageSteps } from "@/components/projects/stage-steps";
 import { SectionHeader } from "@/components/shell/page-header";
 import { secondAction } from "@/components/projects/workspace/ui";
 import { Panel } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { formatPercent } from "@/lib/pricing/money";
+import { deliveriesComplete } from "@/lib/projects/installation";
 import { loadProject } from "@/lib/projects/load";
+import { phaseFor } from "@/lib/projects/steps";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -21,6 +23,7 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
   const { ctx, project } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const base = `/projects/${project.id}`;
+  const phase = phaseFor(project.stage, project.stage === "ordering" && (await deliveriesComplete(ctx.studio.id, project.id)));
   const facts = [
     { label: "Budget Includes GST", value: project.gstInclusive ? "Yes" : "No" },
     { label: "Client Prices", value: sellPolicyText(project.sellPolicy, project.sellAdjustBps) },
@@ -31,8 +34,10 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
     <>
       <SectionHeader title="Settings" intro="Move the project to its next stage, and check how its prices are worked out." route="/projects/[projectId]/settings" />
       <div className="rise grid gap-5">
-        <Panel title="Stage" description="The stage moves on by itself as work is done. Change it here when it needs a nudge.">
-          <StageSelect key={project.stage} projectId={project.id} stage={project.stage} />
+        <Panel title="Stage" description="The stage moves on by itself as work is done. Click a step to move it when it needs a nudge.">
+          <div data-guide="project.stage-settings">
+            <StageSteps key={phase} projectId={project.id} phase={phase} />
+          </div>
         </Panel>
         <Panel
           title="Pricing"

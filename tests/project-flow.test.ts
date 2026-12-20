@@ -44,9 +44,12 @@ describe("activity sentences", () => {
   });
 
   it("explains automatic stage moves", () => {
-    expect(describeActivity(entry("project.stage_auto", { meta: { from: "brief", to: "selection", reason: "scheme_chosen" } }), ctx).text).toBe("The project moved on to Selection because a room scheme was chosen");
-    expect(describeActivity(entry("project.stage_auto", { actor: null, meta: { to: "approved", reason: "all_approved" } }), ctx).text).toBe("The project moved on to Approved because the client approved every item in a presentation");
+    expect(describeActivity(entry("project.stage_auto", { meta: { from: "brief", to: "selection", reason: "scheme_chosen" } }), ctx).text).toBe("The project moved on to Design because a room scheme was chosen");
+    expect(describeActivity(entry("project.stage_auto", { actor: null, meta: { to: "approved", reason: "all_approved" } }), ctx).text).toBe("The project moved on to Presentation because the client approved every item in a presentation");
     expect(describeActivity(entry("project.stage_changed", { meta: { stage: "ordering" } }), ctx).text).toBe("Mark set the stage to Ordering");
+    // Stage changes read with the six steps, never the stored names.
+    expect(describeActivity(entry("project.stage_changed", { meta: { stage: "concept" } }), ctx).text).toBe("Mark set the stage to Design");
+    expect(describeActivity(entry("project.stage_changed", { meta: { stage: "complete" } }), ctx).text).toBe("Mark set the stage to Handover");
   });
 
   it("uses plain counts and never shows money", () => {

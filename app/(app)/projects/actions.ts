@@ -14,6 +14,7 @@ import { jobs } from "@/lib/jobs/start";
 import { ensureProjectSchedule, syncTargetMilestone } from "@/lib/planning/server";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import { getClient, getDocument, getProject, getProposal, getRoom, listRooms } from "@/lib/projects/queries";
+import { isPhase, stageForPhase } from "@/lib/projects/steps";
 import { signatureLocked } from "@/lib/signatures/queries";
 import { projectPrefix } from "@/lib/storage";
 import {
@@ -133,10 +134,15 @@ async function planFromDates(ctx: StudioContext, projectId: string, values: { st
   }
 }
 
+/**
+ * Moves a project to a step by hand. Takes one of the six steps (Design saves selection, Handover saves complete),
+ * or a stored stage for older callers. Installation cannot be chosen: it starts by itself once everything has arrived.
+ */
 export async function setStage(projectId: string, stage: unknown) {
   reindexSoon({ type: "project", id: projectId });
   const ctx = await requirePermission("projects.manage");
-  const parsed = stageSchema.safeParse(stage);
+  if (stage === "installation") return { ok: false as const, formError: "Installation starts by itself once everything on order has arrived." };
+  const parsed = stageSchema.safeParse(isPhase(stage) ? stageForPhase[stage] : stage);
   if (!parsed.success || !id.safeParse(projectId).success) return { ok: false as const, formError: "Choose a stage from the list." };
   const updated = await db
     .update(projects)

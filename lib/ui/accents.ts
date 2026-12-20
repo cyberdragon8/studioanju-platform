@@ -29,15 +29,25 @@ export const accentText: Record<Accent, string> = {
   olive: "text-olive",
 };
 
-/** Each project stage keeps one colour everywhere it appears. */
-export const stageAccent: Record<string, Accent> = {
+/** Each of the six project steps keeps one colour everywhere it appears. */
+export const phaseAccent: Record<string, Accent> = {
   brief: "slate",
-  concept: "ochre",
-  selection: "sage",
+  design: "ochre",
   presentation: "plum",
-  approved: "olive",
   ordering: "clay",
-  complete: "sage",
+  installation: "olive",
+  handover: "sage",
+};
+
+/** The colour for a stored stage: the colour of its step, so Concept and Selection both show as Design. */
+export const stageAccent: Record<string, Accent> = {
+  brief: phaseAccent.brief,
+  concept: phaseAccent.design,
+  selection: phaseAccent.design,
+  presentation: phaseAccent.presentation,
+  approved: phaseAccent.presentation,
+  ordering: phaseAccent.ordering,
+  complete: phaseAccent.handover,
 };
 
 /** The calendar shows one more type of entry than there are accents, so tasks have a colour of their own there. */

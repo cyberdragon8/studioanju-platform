@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stepLabel } from "@/lib/projects/steps";
 import { optionalAuPhone, optionalEmail, optionalMoney, optionalPercent, percent, percentToBps } from "./common";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
@@ -141,6 +142,8 @@ export const proposalContentSchema = z.object({
 });
 export type ProposalContentInput = z.infer<typeof proposalContentSchema>;
 
+// The seven stored stages, as the database keeps them. The studio never shows these names: every screen shows the six
+// steps from lib/projects/steps.ts instead, so stageLabel gives the step's name (Concept and Selection read as Design).
 export const stages = [
   { value: "brief", label: "Brief" },
   { value: "concept", label: "Concept" },
@@ -152,7 +155,8 @@ export const stages = [
 ] as const;
 export type Stage = (typeof stages)[number]["value"];
 export const stageSchema = z.enum(stages.map((s) => s.value) as [Stage, ...Stage[]]);
-export const stageLabel = (value: string) => stages.find((s) => s.value === value)?.label ?? value;
+/** The step name the studio sees for a stored stage, such as "Design" for selection. Pass deliveriesComplete where it is known, so Ordering reads Installation once everything has arrived. */
+export const stageLabel = (value: string, deliveriesComplete = false) => stepLabel(value, deliveriesComplete);
 
 // Converters shared by server actions.
 export const metresToMm = (v: string) => (v === "" ? null : Math.round(Number(v) * 1000));

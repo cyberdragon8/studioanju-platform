@@ -1,7 +1,7 @@
 import { targetStatus, targetStatusLabels, type TargetStatus } from "@/lib/reports/figures";
-import { stages } from "@/lib/validation/projects";
+import { phaseFor, phases } from "@/lib/projects/steps";
 
-// The Projects section of the dashboard: every running project grouped by stage, each with its client, next
+// The Projects section of the dashboard: every running project grouped by its step (Brief to Installation), each with its client, next
 // deadline, whether it will make its target date, and who runs it. Pure, so the grouping can be tested; the
 // rows are read in lib/dashboard/projects-board.ts.
 
@@ -9,6 +9,8 @@ export type BoardProject = {
   id: string;
   name: string;
   stage: string;
+  /** Everything on order has arrived, so a project in Ordering is grouped under Installation. */
+  arrived?: boolean;
   clientName: string | null;
   targetDate: string | null;
   designer: string | null;
@@ -26,7 +28,7 @@ export function nextDeadline(p: Pick<BoardProject, "targetDate" | "nextTask">, t
   return task ?? target;
 }
 
-/** Running projects grouped by stage, in stage order. Inside a stage, the soonest deadline first, then by name. */
+/** Running projects grouped by step, in step order. Inside a stage, the soonest deadline first, then by name. */
 export function boardGroups(projects: BoardProject[], today: string) {
   const rows: BoardRow[] = projects
     .filter((p) => p.stage !== "complete")
@@ -34,13 +36,13 @@ export function boardGroups(projects: BoardProject[], today: string) {
       const { status } = targetStatus({ stage: p.stage, targetDate: p.targetDate, today });
       return { ...p, status, statusLabel: targetStatusLabels[status], attention: status === "at_risk" || status === "late", deadline: nextDeadline(p, today) };
     });
-  const groups = stages
-    .filter((s) => s.value !== "complete")
+  const groups = phases
+    .filter((s) => s.key !== "handover")
     .map((s) => ({
-      stage: s.value as string,
+      stage: s.key as string,
       label: s.label as string,
       rows: rows
-        .filter((r) => r.stage === s.value)
+        .filter((r) => phaseFor(r.stage, r.arrived) === s.key)
         .sort((a, b) => (a.deadline?.on ?? "9999").localeCompare(b.deadline?.on ?? "9999") || a.name.localeCompare(b.name)),
     }));
   return { groups, total: rows.length, atRisk: rows.filter((r) => r.attention).length };

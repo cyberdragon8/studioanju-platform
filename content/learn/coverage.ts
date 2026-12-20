@@ -53,7 +53,7 @@ export const exemptRoutes: Record<string, string> = {
   "/projects/[projectId]/budget": "New project page, lesson step to follow with the next capture",
   "/projects/[projectId]/portal": "New project page, lesson step to follow with the next capture",
   "/projects/[projectId]/schemes": "New project page, covered by the room scheme steps",
-  "/projects/[projectId]/settings": "New project page, lesson step to follow with the next capture",
+  "/projects/[projectId]/settings": "Shows the same stage bar as the Overview, covered by the Stage Bar step in Brief, Documents and Plans",
   "/projects/[projectId]/team": "New project page, lesson step to follow with the next capture",
   "/projects/[projectId]/client": "Project area page, lesson step to follow with the next capture",
   "/projects/[projectId]/delivery": "Project area page, lesson step to follow with the next capture",

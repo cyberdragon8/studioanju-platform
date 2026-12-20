@@ -3,11 +3,12 @@ import { and, count, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { clients, inspirationItems, presentations, projects, renders, rooms, roomSchemes } from "@/lib/db/schema";
 import { notPractice, notPracticeProject } from "@/lib/learn/practice";
+import { installingIds } from "@/lib/projects/installation";
 
 // What the studio dashboard shows: the projects in progress with a picture for each.
 // Every query is scoped to the studio.
 
-export type ProjectCard = { id: string; name: string; clientName: string | null; stage: string; budgetCents: number | null; rooms: number; cover: string | null; updatedAt: Date };
+export type ProjectCard = { id: string; name: string; clientName: string | null; stage: string; budgetCents: number | null; rooms: number; cover: string | null; updatedAt: Date; arrived: boolean };
 
 export async function studioOverview(studioId: string) {
   const projectRows = await db
@@ -19,7 +20,7 @@ export async function studioOverview(studioId: string) {
     .limit(6);
   const ids = projectRows.map((p) => p.id);
 
-  const [roomCounts, latestRenders, latestInspiration] = await Promise.all([
+  const [roomCounts, latestRenders, latestInspiration, arrived] = await Promise.all([
     ids.length ? db.select({ projectId: rooms.projectId, n: count() }).from(rooms).where(and(eq(rooms.studioId, studioId), inArray(rooms.projectId, ids))).groupBy(rooms.projectId) : [],
     ids.length
       ? db
@@ -35,6 +36,7 @@ export async function studioOverview(studioId: string) {
           .where(and(eq(inspirationItems.studioId, studioId), inArray(inspirationItems.projectId, ids)))
           .orderBy(inspirationItems.projectId, desc(inspirationItems.createdAt))
       : [],
+    installingIds(studioId, projectRows),
   ]);
 
   const cards: ProjectCard[] = projectRows.map((p) => {
@@ -49,6 +51,7 @@ export async function studioOverview(studioId: string) {
       rooms: roomCounts.find((r) => r.projectId === p.id)?.n ?? 0,
       cover: render ? `/api/renders/${render.id}/image` : pin ? `/api/inspiration/${pin.id}/image` : null,
       updatedAt: p.updatedAt,
+      arrived: arrived.has(p.id),
     };
   });
 

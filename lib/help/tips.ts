@@ -37,7 +37,7 @@ export const tips = {
     article: "clients",
   },
   "project.stage": {
-    text: "Where the project is up to, from Brief through to Complete. It moves on by itself as schemes are chosen, presentations published, items approved and orders sent, and you can change it at any time.",
+    text: "Where the project is up to, from Brief through to Handover. It moves on by itself as the work is done. Click a stage on the bar to move it yourself.",
     article: "projects",
   },
   "project.budget": {

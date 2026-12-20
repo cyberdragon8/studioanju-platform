@@ -11,7 +11,7 @@ import { isStatus, statusLabels, taskStatuses } from "@/lib/tasks/model";
 import { canSeeStudioTasks } from "@/lib/tasks/permissions";
 import { loadMyTasks, loadStudioTasks, openTaskLoad, projectChoices } from "@/lib/tasks/queries";
 import { cn } from "@/lib/utils";
-import { stages } from "@/lib/validation/projects";
+import { phaseFromParam, pickablePhases } from "@/lib/projects/steps";
 import { brisbaneDate } from "@/lib/weekly/week";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -66,7 +66,8 @@ async function StudioTasks({ studioId, query, projects, today, now }: { studioId
   const filter = {
     userId: person === "none" || team.some((t) => t.id === person) ? person : null,
     projectId: isId(project) && projects.some((p) => p.id === project) ? project : null,
-    phase: phase === "custom" || stages.some((s) => s.value === phase) ? phase : null,
+    // One of the six steps (Design covers the Concept and Selection phases). Installation has no phase of its own.
+    phase: phase === "custom" ? phase : phaseFromParam(phase) === "installation" ? null : phaseFromParam(phase),
     status: isStatus(status) ? status : null,
   };
   const [tasks, load] = await Promise.all([loadStudioTasks(studioId, filter), openTaskLoad(studioId)]);
@@ -143,8 +144,8 @@ async function StudioTasks({ studioId, query, projects, today, now }: { studioId
           Phase
           <select name="phase" defaultValue={filter.phase ?? ""} className={control}>
             <option value="">All Phases</option>
-            {stages.map((s) => (
-              <option key={s.value} value={s.value}>
+            {pickablePhases.map((s) => (
+              <option key={s.key} value={s.key}>
                 {s.label}
               </option>
             ))}

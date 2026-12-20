@@ -22,6 +22,7 @@ import {
   taskSubtasks,
   users,
 } from "@/lib/db/schema";
+import { isPhase, stagesForPhase } from "@/lib/projects/steps";
 import { stages } from "@/lib/validation/projects";
 import { brisbaneDate } from "@/lib/weekly/week";
 import { effectiveStatus, isLinkType, isPriority, linkHref, type LinkChip, type LinkType, type PhaseView, type TaskStatus, type TaskView } from "./model";
@@ -186,17 +187,20 @@ export async function loadMyTasks(studioId: string, userId: string): Promise<Tas
   return toViews(studioId, await joined(studioId, [eq(projectTasks.ownerUserId, userId), eq(projectTasks.done, false)], 500));
 }
 
+/** The stored stages whose phases a step covers. A stored stage from an older link covers just itself. */
+const phaseStages = (value: string): string[] => (isPhase(value) ? stagesForPhase[value] : [value]);
+
 export type StudioTaskFilter = { userId?: string | null; projectId?: string | null; phase?: string | null; status?: TaskStatus | null };
 
 /**
- * Everyone's tasks, for Studio Tasks. phase is a stage such as "ordering", or "custom" for the studio's own
- * phases. With no status chosen only open tasks are listed.
+ * Everyone's tasks, for Studio Tasks. phase is one of the six steps, such as "design" (the Concept and Selection
+ * phases), a stored stage from an older link, or "custom" for the studio's own phases. With no status chosen only open tasks are listed.
  */
 export async function loadStudioTasks(studioId: string, filter: StudioTaskFilter = {}): Promise<TaskView[]> {
   const where: (SQL | undefined)[] = [
     filter.userId === "none" ? isNull(projectTasks.ownerUserId) : filter.userId ? eq(projectTasks.ownerUserId, filter.userId) : undefined,
     filter.projectId ? eq(projectTasks.projectId, filter.projectId) : undefined,
-    filter.phase === "custom" ? and(isNotNull(projectTasks.phaseId), isNull(projectPhases.stage)) : filter.phase ? eq(projectPhases.stage, filter.phase) : undefined,
+    filter.phase === "custom" ? and(isNotNull(projectTasks.phaseId), isNull(projectPhases.stage)) : filter.phase ? inArray(projectPhases.stage, phaseStages(filter.phase)) : undefined,
     filter.status === "done" ? eq(projectTasks.done, true) : filter.status ? and(eq(projectTasks.done, false), filter.status === "todo" ? sql`${projectTasks.status} not in ('in_progress', 'waiting')` : eq(projectTasks.status, filter.status)) : eq(projectTasks.done, false),
   ];
   return toViews(studioId, await joined(studioId, where, 1000));

@@ -238,8 +238,8 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
     <>
       <HashRedirect routes={{ "#messages": `${base}/messages`, "#rooms": `${base}/rooms`, "#finishes": `${base}/finishes` }} />
       <div className="grid gap-5">
-        {/* The stage with Change Stage at its end, then the schedule line. The key figures are in the project header. */}
-        <StageBar phase={phaseFor(project.stage, facts.deliveries.complete)} projectId={project.id} stage={project.stage} />
+        {/* The stage bar, where each step is also the way to change the stage, then the schedule line. The key figures are in the project header. */}
+        <StageBar phase={phaseFor(project.stage, facts.deliveries.complete)} projectId={project.id} />
         {/* The status slot: the project's status line (On Track or At Risk) and its next deadlines. */}
         <PlanningStatus studioId={ctx.studio.id} projectId={project.id} />
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">

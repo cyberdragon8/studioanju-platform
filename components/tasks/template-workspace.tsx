@@ -13,7 +13,8 @@ import { parseTags, priorityLabels, taskPriorities, type TaskPriority } from "@/
 import { allTasks, daysForPixels, dragPhase, lengthFrom, lengthIn, moveItem, preferredUnit, startFrom, startIn, templateMilestones, templateSpan, weeksText, weekTicks, type DragMode, type Unit } from "@/lib/tasks/template-layout";
 import { accentSoft, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
-import { stages, type Stage } from "@/lib/validation/projects";
+import { isPhase, phaseFor, phaseLabel, pickablePhases, stageForTemplatePhase } from "@/lib/projects/steps";
+import type { Stage } from "@/lib/validation/projects";
 import { templateSchema, type TemplateContent, type TemplatePhase, type TemplateTask } from "@/lib/validation/tasks";
 import { control, failureText, fieldError, smallButton } from "./task-bits";
 
@@ -667,17 +668,22 @@ export function TemplateWorkspace({ templateId, initial, team, isDefault, initia
                       </label>
                       <select
                         id={`${ids}-stage`}
-                        value={phase.stage ?? ""}
+                        value={phase.stage ? phaseFor(phase.stage) : ""}
                         className={control}
                         onChange={(e) => {
-                          const stage = (e.target.value || null) as Stage | null;
+                          // The six steps are shown. Design and Presentation each cover two stored stages, so the
+                          // phase saves whichever of them no other phase has taken.
+                          const step = isPhase(e.target.value) ? e.target.value : null;
+                          const others = new Set([...usedStages].filter((s) => s !== phase.stage));
+                          const stage = step ? stageForTemplatePhase(step, others, phase.stage) : null;
+                          if (step && !stage) return;
                           // Choosing a stage names the phase after it when the phase has no name yet.
-                          setPhase(current, { stage, ...(stage && !phase.name ? { name: stages.find((s) => s.value === stage)!.label } : {}) });
+                          setPhase(current, { stage, ...(step && !phase.name ? { name: phaseLabel(step) } : {}) });
                         }}
                       >
                         <option value="">None, Our Own Phase</option>
-                        {stages.map((s) => (
-                          <option key={s.value} value={s.value} disabled={usedStages.has(s.value) && phase.stage !== s.value}>
+                        {pickablePhases.map((s) => (
+                          <option key={s.key} value={s.key} disabled={!stageForTemplatePhase(s.key, new Set([...usedStages].filter((u) => u !== phase.stage)), phase.stage)}>
                             {s.label}
                           </option>
                         ))}
