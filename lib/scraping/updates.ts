@@ -1,10 +1,13 @@
 import "server-only";
-import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { start } from "workflow/api";
 import { db } from "@/lib/db";
 import { scrapeConfigs, scrapeRuns, suppliers } from "@/lib/db/schema";
+import { loadSupplierLogos } from "@/lib/suppliers/logo";
+import type { SupplierMark } from "@/lib/suppliers/logo-parse";
 import { scrapeSupplierWorkflow } from "@/workflows/scrape-supplier";
-import { bannerState, bannerText, latestRound, type BannerState, type RoundRun, type RoundSummary } from "./rounds";
+import { recentRoundRuns } from "./round-runs";
+import { bannerState, bannerText, latestRound, type BannerState, type RoundSummary } from "./rounds";
 import { chooseRunsToStart, MAX_CONCURRENT_RUNS, STALE_RUN_HOURS, WAITING_EXPIRES_HOURS, WAITING_NOTE } from "./schedule";
 
 // Queueing supplier imports so no more than three run at once, whatever started them: the Sunday night schedule
@@ -141,41 +144,12 @@ export async function stopRound(studioId: string, roundKey: string): Promise<num
   return removed.length;
 }
 
-/** Recent scheduled, Update All and Retry runs for the studio, newest first, enough to find the latest round. */
-async function recentRoundRuns(studioId: string): Promise<RoundRun[]> {
-  const rows = await db
-    .select({
-      id: scrapeRuns.id,
-      supplierId: scrapeRuns.supplierId,
-      supplierName: suppliers.name,
-      trigger: scrapeRuns.trigger,
-      status: scrapeRuns.status,
-      error: scrapeRuns.error,
-      startedAt: scrapeRuns.startedAt,
-      finishedAt: scrapeRuns.finishedAt,
-      productsNew: scrapeRuns.productsNew,
-      productsChanged: scrapeRuns.productsChanged,
-      productsUnchanged: scrapeRuns.productsUnchanged,
-      fullRefresh: scrapeRuns.fullRefresh,
-      pricesChanged: scrapeRuns.pricesChanged,
-      discontinued: scrapeRuns.discontinued,
-      pagesFetched: scrapeRuns.pagesFetched,
-    })
-    .from(scrapeRuns)
-    .innerJoin(suppliers, eq(scrapeRuns.supplierId, suppliers.id))
-    .where(and(eq(scrapeRuns.studioId, studioId), ne(scrapeRuns.trigger, "manual"), gt(scrapeRuns.startedAt, hoursAgo(24 * 21))))
-    .orderBy(desc(scrapeRuns.startedAt))
-    .limit(3000);
-  return rows.map((r) => {
-    const waiting = r.status === "queued" && r.error === WAITING_NOTE;
-    return { ...r, status: waiting ? "waiting" : r.status, error: waiting ? null : r.error };
-  });
-}
+export type UpdateStatus = { state: BannerState; text: string; round: RoundSummary | null; logos: Record<string, SupplierMark> | null };
 
-export type UpdateStatus = { state: BannerState; text: string; round: RoundSummary | null };
-
-/** The Catalogue banner and the Update All control: the latest round, what state it is in, and its one line. */
+/** The Catalogue banner and the Update All control: the latest round, what state it is in, its one line, and each supplier's logo for See Details. */
 export async function loadUpdateStatus(studioId: string, now = new Date()): Promise<UpdateStatus> {
   const round = latestRound(await recentRoundRuns(studioId));
-  return { state: bannerState(round), text: bannerText(round, now), round };
+  // A logo that cannot be read never stops the status showing.
+  const logos = round ? await loadSupplierLogos(studioId, round.rows.map((r) => r.supplierId)).catch(() => null) : null;
+  return { state: bannerState(round), text: bannerText(round, now), round, logos };
 }

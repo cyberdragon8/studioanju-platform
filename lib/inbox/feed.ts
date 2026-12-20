@@ -37,6 +37,7 @@ import { lineStatusLabels } from "@/lib/orders/compose";
 import { formatMoney } from "@/lib/pricing/money";
 import { signableHref } from "@/lib/signatures/document";
 import { sourcingInboxItems } from "@/lib/sourcing/inbox";
+import { supplierUpdateInboxItems } from "@/lib/scraping/round-notice-server";
 import { taskInboxItems } from "@/lib/tasks/inbox";
 import { reminderInboxItems } from "@/lib/finance/reminder-queries";
 import { countUnread, oneLine, overdueFrom, schemeBatchItems, sortNewestFirst, todayIn, type InboxItem } from "./group";
@@ -530,6 +531,8 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
   items.push(...(await sourcingInboxItems(studioId, per, now)));
   // Tasks given to this person, their overdue tasks and comments that name them, from lib/tasks.
   items.push(...(await taskInboxItems(studioId, ctx.user.id, per, now)));
+  // The summary when a supplier update round finishes, for the people it was sent to, from lib/scraping.
+  items.push(...(await supplierUpdateInboxItems(studioId, ctx.user.id, per, now)));
   // Final payment notices that have gone and are still unpaid. Invoices sit beside costs, so only for those who see them.
   if (seesCosts) items.push(...(await reminderInboxItems(studioId, per, now)));
 

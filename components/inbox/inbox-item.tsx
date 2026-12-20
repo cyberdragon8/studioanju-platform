@@ -1,4 +1,4 @@
-import { AtSign, Camera, FileText, HandCoins, ListChecks, Mail, MailPlus, MessageSquare, PenLine, Receipt, Ruler, Sparkles, SwatchBook, Tag, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
+import { AtSign, Camera, FileText, HandCoins, ListChecks, Mail, MailPlus, MessageSquare, PenLine, Receipt, RefreshCw, Ruler, Sparkles, SwatchBook, Tag, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";
@@ -13,6 +13,7 @@ export const inboxIcons: Record<InboxKind, LucideIcon> = {
   decision: ThumbsUp,
   signature: PenLine,
   supplier: Truck,
+  supplier_update: RefreshCw,
   render: Camera,
   scheme: Sparkles,
   plan: Ruler,
@@ -33,6 +34,7 @@ export const inboxAccents: Record<InboxKind, Accent> = {
   decision: "olive",
   signature: "plum",
   supplier: "clay",
+  supplier_update: "sage",
   render: "ochre",
   scheme: "sage",
   plan: "slate",
@@ -53,6 +55,7 @@ export const inboxKindLabels: Record<InboxKind, string> = {
   decision: "Decision",
   signature: "Signature",
   supplier: "Supplier",
+  supplier_update: "Supplier Update",
   render: "Render",
   scheme: "Scheme",
   plan: "Floor Plan",

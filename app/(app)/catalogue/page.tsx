@@ -70,6 +70,8 @@ type Search = {
   item?: string;
   // Show Only What Fits, when searching for a room.
   fits?: string;
+  // From the supplier update summary: open See Details. Kept out of every other link on the page.
+  updates?: string;
 };
 
 // Size fields are in centimetres in the address and millimetres in the query. A range typed backwards is swapped.
@@ -81,7 +83,7 @@ const sizeRange = (lo: string | undefined, hi: string | undefined) => {
 
 export default async function CataloguePage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await requirePermission("suppliers.manage");
-  const [search, jar] = await Promise.all([searchParams, cookies()]);
+  const [{ updates: updatesParam, ...search }, jar] = await Promise.all([searchParams, cookies()]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
   const showCosts = can(actor, "projects.view_costs");
   // How this person last had the catalogue set out. The address wins when it names an order or a page size.
@@ -224,7 +226,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
         </div>
       ) : (
         <CatalogueBrowser>
-          {updates ? <SupplierUpdates initial={updates} canManage={can(actor, "studio.manage_team")} variant="banner" /> : null}
+          {updates ? <SupplierUpdates initial={updates} canManage={can(actor, "studio.manage_team")} variant="banner" initialOpen={updatesParam === "open"} /> : null}
           {forPiece && pieceTarget ? (
             <div role="note" data-guide="catalogue.find-for-piece" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
               <p className="text-[15px] leading-relaxed">

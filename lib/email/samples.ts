@@ -27,6 +27,7 @@ import {
   signingOutcomeEmail,
   signingRequestEmail,
   supplierOrderEmail,
+  supplierUpdateFinishedEmail,
   supportRequestEmail,
   teamInviteEmail,
   testEmail,
@@ -113,6 +114,32 @@ const builders: Record<SampleKind, { label: string; build: () => BuiltEmail }> =
   card_payment_notice: { label: "Card Payment Notice", build: () => cardPaymentNoticeEmail({ amountCents: 4_400_00, title: "Design Fee Deposit", number: "INV-0142", projectName: "Hartley Residence", recorded: true, link: `${app}/projects/p1/money` }) },
   payment_reminder: { label: "Payment Reminder", build: () => reminder(false) },
   payment_reminder_final: { label: "Final Payment Reminder", build: () => reminder(true) },
+  supplier_update_summary: {
+    label: "Supplier Update Finished",
+    build: () =>
+      supplierUpdateFinishedEmail({
+        name: "Anju Patel",
+        studioName: studio,
+        links: { catalogue: `${app}/catalogue?updates=open`, alerts: `${app}/catalogue/alerts`, settings: `${app}/settings/suppliers` },
+        summary: {
+          roundKey: "night:2026-12-20",
+          title: "Sunday Night Update",
+          full: false,
+          startedAt: "2026-12-20T12:00:00Z",
+          finishedAt: "2026-12-20T16:14:00Z",
+          suppliers: 3,
+          failed: 1,
+          totals: { productsNew: 12, productsChanged: 30, pricesChanged: 4, discontinued: 2 },
+          lines: [
+            { supplierId: "s3", name: "Coastal Living Co", status: "failed", productsNew: 0, productsChanged: 0, pricesChanged: 0, discontinued: 0, problem: "The supplier's site took too long to answer." },
+            { supplierId: "s1", name: "Harbour Furniture", status: "succeeded", productsNew: 9, productsChanged: 21, pricesChanged: 3, discontinued: 2, problem: null },
+            { supplierId: "s2", name: "Linen and Oak", status: "succeeded", productsNew: 3, productsChanged: 9, pricesChanged: 1, discontinued: 0, problem: null },
+          ],
+          priceAlerts: [{ productName: "Linen Sofa, 3 Seater", supplierName: "Harbour Furniture", projectName: "Hartley Residence", oldCents: 3_450_00, newCents: 3_690_00 }],
+          priceAlertCount: 1,
+        },
+      }),
+  },
   support_request: { label: "Support Request", build: () => supportRequestEmail({ subject: "Cannot attach a PDF to a supplier order", fromName: "Anju Patel", fromEmail: "anju@studioanju.com.au", studioName: studio, topic: "Ordering", page: `${app}/projects/p1/orders`, reference: "7f3a2c10", message: "When I attach the quote PDF to the purchase order, it says the file is too large. It is only 3 MB." }) },
   test_email: { label: "Test Email", build: () => ({ subject: testBody.subject, text: testBody.body, html: personalEmail({ bodyHtml: `${textToHtml(testBody.body)}${signature.html}`, bodyText: testBody.body, subject: testBody.subject }) }) },
   weekly_summary: {

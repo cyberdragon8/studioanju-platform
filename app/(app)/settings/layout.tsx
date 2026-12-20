@@ -7,7 +7,7 @@ import { settingsFor } from "@/lib/settings/sections";
 export const instant = false;
 
 // Every settings page sits under one tab bar of the studio's settings: Team, Project Templates, Branding,
-// Proposals, Email, Accounting and Assistant. Each keeps its own address, and the bar marks the one open.
+// Proposals, Email, Suppliers, Accounting and Assistant. Each keeps its own address, and the bar marks the one open.
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
   const ctx = await requireContext();
   const allowed = settingsFor({ platformRole: ctx.user.platformRole, role: ctx.role });

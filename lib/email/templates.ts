@@ -9,6 +9,7 @@ import type { ReminderEmail } from "@/lib/finance/reminders";
 import { formatTimestamp } from "@/lib/format";
 import { formatMoney } from "@/lib/pricing/money";
 import { listText } from "@/lib/proposals/fees";
+import { changeText, NOTICE_TITLE, type NoticePriceAlert, type NoticeSummary, type NoticeSupplierLine } from "@/lib/scraping/round-notice";
 import { formatAuPhone } from "@/lib/validation/common";
 import { budgetRangeLabel, heardFromLabel, projectTypeLabel, timingLabel, type Enquiry } from "@/lib/validation/enquiry";
 import type { WeeklyContent, WeeklyFacts } from "@/lib/weekly/facts";
@@ -232,6 +233,62 @@ export function mailDigestEmail(input: { name: string; studioName: string; proje
       preheader: `${count(total)} across ${input.projects.length === 1 ? "one project" : `${input.projects.length} projects`}.`,
     }),
   };
+}
+
+// ----- Supplier updates -----
+
+const brisbaneWhen = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Australia/Brisbane" });
+/** "Monday 21 December at 2:14 am", in Brisbane time. */
+function finishedWhen(iso: string) {
+  const parts = Object.fromEntries(brisbaneWhen.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${parts.weekday} ${parts.day} ${parts.month} at ${parts.hour}:${parts.minute} ${String(parts.dayPeriod ?? "").toLowerCase()}`.trim();
+}
+const supplierStatus = (l: NoticeSupplierLine) => (l.status === "failed" ? "Failed" : l.status === "partial" ? `Done with gaps, ${changeText(l)}` : `Done, ${changeText(l)}`);
+const priceLine = (a: NoticePriceAlert) => `${a.productName} (${a.supplierName}), ${a.projectName}: ${formatMoney(a.oldCents)} to ${formatMoney(a.newCents)}`;
+
+/**
+ * The summary when a supplier update round finishes: the totals, a line for each supplier, price changes on products
+ * chosen on projects, and any supplier that failed, each with a link to deal with it. For the studio's own team.
+ */
+export function supplierUpdateFinishedEmail(input: { name: string; studioName: string; summary: NoticeSummary; links: { catalogue: string; alerts: string; settings: string } }): BuiltEmail {
+  const s = input.summary;
+  const count = (v: number, one: string, many: string) => `${v.toLocaleString("en-AU")} ${v === 1 ? one : many}`;
+  const lead = `The ${s.title.endsWith(" Night Update") ? s.title.replace(" Night Update", " night update") : `${s.title} run`} for ${input.studioName} finished on ${finishedWhen(s.finishedAt)}. ${count(s.suppliers, "supplier was", "suppliers were")} checked: ${changeText(s.totals)}${s.failed ? `, and ${count(s.failed, "supplier", "suppliers")} failed` : ""}.`;
+  const totals: [string, string][] = [
+    ["New Products", s.totals.productsNew.toLocaleString("en-AU")],
+    ["Changed Products", s.totals.productsChanged.toLocaleString("en-AU")],
+    ["Price Changes", s.totals.pricesChanged.toLocaleString("en-AU")],
+    ["Possibly Discontinued", s.totals.discontinued.toLocaleString("en-AU")],
+    ["Failed", s.failed.toLocaleString("en-AU")],
+  ];
+  const supplierRows: [string, string][] = s.lines.map((l) => [l.name, supplierStatus(l)]);
+  const failed = s.lines.filter((l) => l.status === "failed");
+  const moreAlerts = s.priceAlertCount - s.priceAlerts.length;
+  const settingsNote = "You get this because you are on the list under Settings, Suppliers. Change who gets it there.";
+
+  const text = lines(
+    hi(input.name),
+    lead,
+    totals.map(([l, v]) => `${l}: ${v}`).join("\n"),
+    `Each supplier:\n${supplierRows.map(([l, v]) => `${l}: ${v}`).join("\n")}`,
+    s.priceAlertCount ? `Price changes on products in your projects:\n${s.priceAlerts.map(priceLine).join("\n")}${moreAlerts > 0 ? `\nAnd ${count(moreAlerts, "more", "more")}.` : ""}\nReview them: ${input.links.alerts}` : null,
+    failed.length ? `Needs a retry:\n${failed.map((l) => `${l.name}: ${l.problem ?? "Nothing could be read from the supplier's site."}`).join("\n")}\nSee details and retry: ${input.links.catalogue}` : null,
+    `Open the catalogue: ${input.links.catalogue}`,
+    `${settingsNote} ${input.links.settings}`,
+  );
+
+  const alertList = s.priceAlertCount
+    ? `${subhead("Price Changes on Products in Your Projects")}<ul class="sa-text" style="margin:0;padding-left:20px;font-family:${tone.sans};font-size:15px;line-height:1.6;color:${tone.body}">${s.priceAlerts.map((a) => `<li style="margin:0 0 6px">${esc(priceLine(a))}</li>`).join("")}${moreAlerts > 0 ? `<li style="margin:0 0 6px">And ${esc(count(moreAlerts, "more", "more"))}.</li>` : ""}</ul>${para(link(input.links.alerts, "Review Price Alerts"), true, 12)}`
+    : "";
+  const failedList = failed.length
+    ? `${subhead("Needs a Retry")}${facts(failed.map((l): [string, string] => [l.name, l.problem ?? "Nothing could be read from the supplier's site."]))}${para(link(input.links.catalogue, "See Details and Retry"), true, 12)}`
+    : "";
+  const html = layout(
+    NOTICE_TITLE,
+    `${para(esc(hi(input.name)))}${para(esc(lead), true)}${facts(totals, { title: "Totals" })}${facts(supplierRows, { title: "Each Supplier" })}${alertList}${failedList}${button(input.links.catalogue, "Open the Catalogue")}${note(`You get this because you are on the list under ${link(input.links.settings, "Settings, Suppliers")}. Change who gets it there.`)}`,
+    { eyebrow: s.title, preheader: lead },
+  );
+  return { subject: NOTICE_TITLE, text, html };
 }
 
 // ----- Summaries -----

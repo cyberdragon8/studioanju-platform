@@ -793,6 +793,7 @@ export const routeHelp: Record<string, string> = {
   "/catalogue/clipper": "web-clipper",
   "/catalogue/clipper/connect": "web-clipper",
   "/settings/assistant": "search",
+  "/settings/suppliers": "catalogue",
   "/catalogue/[productId]": "trade-pricing",
   "/finishes": "finishes",
   "/finishes/samples": "samples",

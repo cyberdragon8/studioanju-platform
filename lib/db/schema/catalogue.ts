@@ -294,3 +294,31 @@ export const supplierPages = pgTable(
   },
   (t) => [unique("supplier_pages_supplier_url").on(t.supplierId, t.url), index("supplier_pages_studio_idx").on(t.studioId)],
 );
+
+// Who gets the summary when a supplier update round finishes. Null means nobody has chosen, so every studio admin
+// gets it. A list holds the user ids that were ticked under Settings, Suppliers.
+export const supplierUpdateSettings = pgTable("supplier_update_settings", {
+  studioId: uuid("studio_id")
+    .primaryKey()
+    .references(() => studios.id, { onDelete: "cascade" }),
+  summaryRecipients: jsonb("summary_recipients").$type<string[] | null>(),
+  updatedAt: stamp("updated_at").notNull().defaultNow(),
+});
+
+// One row for each supplier update round that has finished and been announced. The unique key on the round makes
+// the summary go once, however many imports finish at the same moment. The row is also the in-app notice: it shows
+// in the inbox of each person in recipients, and keeps the figures so the notice reads the same later.
+export const supplierUpdateNotices = pgTable(
+  "supplier_update_notices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    // night:YYYY-MM-DD or all:<id>, as in lib/scraping/rounds.ts.
+    roundKey: text("round_key").notNull(),
+    recipients: jsonb("recipients").$type<string[]>().notNull().default([]),
+    summary: jsonb("summary").$type<Record<string, unknown>>().notNull(),
+    finishedAt: stamp("finished_at").notNull(),
+    createdAt: stamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [unique("supplier_update_notices_round").on(t.studioId, t.roundKey), index("supplier_update_notices_studio_idx").on(t.studioId, t.createdAt)],
+);
