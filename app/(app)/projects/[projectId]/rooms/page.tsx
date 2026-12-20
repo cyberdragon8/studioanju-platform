@@ -1,17 +1,17 @@
 import { TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { budgetUse } from "@/components/projects/budget-bar";
 import { RoomsManager } from "@/components/projects/rooms-manager";
 import { textAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
-import { formatDimensions } from "@/lib/format";
+import { listingsReady } from "@/lib/listings/ready";
 import { summariseBudget } from "@/lib/pricing/budget";
-import { formatMoney, moneyInputValue } from "@/lib/pricing/money";
+import { moneyInputValue } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { summariseRoomProgress } from "@/lib/projects/room-journey";
+import { progressChips } from "@/lib/projects/rooms-table";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { projectSchedule } from "@/lib/projects/workspace";
 import { againstBudget } from "@/lib/selection/figures";
@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Rooms" };
 
 export default async function RoomsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const [rooms, schedule, journeys] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchedule(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id)]);
+  const [rooms, schedule, journeys, listings] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchedule(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id), listingsReady()]);
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
 
   // Selected spend per room, on the same GST basis as the room budgets.
@@ -36,26 +36,30 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
     <>
       <SectionHeader
         title="Rooms"
-        intro="Each room, its size and its budget. Click a value to change it."
+        intro="Each room, its size, its budget and where it is up to. Click a value to change it, and press Tab for the next."
         route="/projects/[projectId]/rooms"
       />
 
       <Panel id="rooms" data-guide="rooms.list" className="rise mb-6" flush bodyClassName="border-t-0">
         <RoomsManager
-            projectId={project.id}
-            rooms={rooms.map((r) => ({
+          projectId={project.id}
+          plansHref={`/projects/${project.id}/plans`}
+          listingHref={listings ? `/projects/${project.id}/photos` : null}
+          rooms={rooms.map((r) => {
+            const slots = schedule.rooms.find((s) => s.id === r.id)?.slots.length ?? 0;
+            return {
               id: r.id,
               name: r.name,
               type: r.type,
-              dimensions: formatDimensions(r.lengthMm, r.widthMm, r.heightMm),
-              budget: r.budgetCents == null ? "No budget" : formatMoney(r.budgetCents),
               notes: r.notes,
               values: { name: r.name, type: r.type ?? "", length: mmToMetres(r.lengthMm), width: mmToMetres(r.widthMm), height: mmToMetres(r.heightMm), budget: moneyInputValue(r.budgetCents), notes: r.notes ?? "" },
-              spend: r.budgetCents != null || spendByRoom.get(r.id) ? budgetUse(spendByRoom.get(r.id) ?? 0, r.budgetCents) : null,
               budgetCents: r.budgetCents,
               selectedCents: spendByRoom.get(r.id) ?? 0,
-            }))}
-          />
+              chips: progressChips({ items: slots, steps: journeys.get(r.id)?.steps ?? [] }),
+              openHref: `/projects/${project.id}/rooms/${r.id}/schemes`,
+            };
+          })}
+        />
       </Panel>
       {rooms.length ? (
         <p className="rise -mt-3 mb-6 text-sm text-muted-foreground">
