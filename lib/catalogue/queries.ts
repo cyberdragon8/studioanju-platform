@@ -7,6 +7,7 @@ import type { RoomRanking } from "./room-fit";
 import { DEFAULT_PAGE_SIZE, hasSize, shapeWords, type AddedKey, type Shape, type SizeLimits, type SortKey } from "./search-query";
 import { productClips } from "@/lib/db/schema";
 import { priceSnapshots, pricingRules, productFavourites, products, productVariants, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
+import { WAITING_NOTE } from "@/lib/scraping/schedule";
 
 // Every query takes the studio id and filters on it.
 
@@ -57,12 +58,13 @@ export function listRuns(studioId: string, supplierId: string, limit = 8) {
     .limit(limit);
 }
 
-// An import that has made no progress for a long time has stopped. Mark it failed so a new one can start.
+// An import that has made no progress for a long time has stopped. Mark it failed so a new one can start. A run still
+// waiting for a place in an update round has not started, so it is left alone (lib/scraping/updates.ts closes those).
 export async function closeStalledRuns(studioId: string, supplierId: string) {
   await db
     .update(scrapeRuns)
     .set({ status: "failed", error: "This import stopped responding and was closed. Start it again.", finishedAt: new Date() })
-    .where(and(eq(scrapeRuns.studioId, studioId), eq(scrapeRuns.supplierId, supplierId), inArray(scrapeRuns.status, ["queued", "running"]), sql`${scrapeRuns.startedAt} < now() - interval '3 hours'`));
+    .where(and(eq(scrapeRuns.studioId, studioId), eq(scrapeRuns.supplierId, supplierId), inArray(scrapeRuns.status, ["queued", "running"]), sql`${scrapeRuns.error} is distinct from ${WAITING_NOTE}`, sql`${scrapeRuns.startedAt} < now() - interval '3 hours'`));
 }
 
 export async function hasActiveRun(studioId: string, supplierId: string) {

@@ -16,10 +16,11 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { pricingRules, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
 import { assertPublicUrl, FetchBlockedError } from "@/lib/net/safe-fetch";
+import { nextSlotTime, slotFor } from "@/lib/scraping/schedule";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
 import { cleanBackground } from "@/lib/suppliers/logo-parse";
 import { fetchSupplierLogo, setLogoBackground } from "@/lib/suppliers/logo";
-import { credentialsSchema, discountToBps, nextRunAfter, ruleSchema, scrapeConfigSchema, supplierSchema, toInt, urlLines } from "@/lib/validation/catalogue";
+import { credentialsSchema, discountToBps, ruleSchema, scrapeConfigSchema, supplierSchema, toInt, urlLines } from "@/lib/validation/catalogue";
 import { messages } from "@/lib/validation/common";
 import { blank } from "@/lib/validation/projects";
 import { scrapeSupplierWorkflow } from "@/workflows/scrape-supplier";
@@ -170,13 +171,15 @@ export async function saveScrapeConfig(supplierId: string, input: unknown) {
   }
   if (parsed.data.useProxy && !proxyConfigured()) return { ok: false as const, fieldErrors: { useProxy: ["The proxy is not connected yet. Contact support to add the Oxylabs account."] } };
 
+  // The schedule keeps its time slot, such as Sunday at 10 pm. A supplier without one starts on Sunday night.
+  const existing = await getScrapeConfig(s.ctx.studio.id, supplierId);
   const values = {
     tier: parsed.data.tier,
     startUrls,
     schedule: parsed.data.schedule,
     useProxy: parsed.data.useProxy,
     maxProducts: Number(parsed.data.maxProducts),
-    nextRunAt: nextRunAfter(parsed.data.schedule, new Date()),
+    nextRunAt: nextSlotTime(parsed.data.schedule, slotFor(existing?.nextRunAt), new Date()),
     updatedAt: new Date(),
   };
   await db
@@ -267,7 +270,7 @@ export async function updateSupplierQuick(supplierId: string, input: unknown) {
     const schedule = d.schedule ?? config.schedule;
     await db
       .update(scrapeConfigs)
-      .set({ schedule, nextRunAt: nextRunAfter(schedule, new Date()), useProxy: d.useProxy ?? config.useProxy, updatedAt: new Date() })
+      .set({ schedule, nextRunAt: nextSlotTime(schedule, slotFor(config.nextRunAt), new Date()), useProxy: d.useProxy ?? config.useProxy, updatedAt: new Date() })
       .where(and(eq(scrapeConfigs.studioId, s.ctx.studio.id), eq(scrapeConfigs.supplierId, supplierId)));
     await log(s.ctx, "supplier.import_settings_saved", supplierId, { schedule, useProxy: d.useProxy ?? config.useProxy });
   }
