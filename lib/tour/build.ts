@@ -50,8 +50,8 @@ export async function readPlanForBuild(studioId: string, tourId: string): Promis
 export async function placeFurnitureForBuild(studioId: string, tourId: string): Promise<StepOutcome> {
   const tour = await getTourById(studioId, tourId);
   if (!tour || !AUTO_PLACE_AVAILABLE) return { state: "done", note: "Set out the way a designer would" };
-  const { placed } = await placeAutomatically(studioId, tour.projectId);
-  return { state: "done", note: placed === 1 ? "1 piece placed" : `${placed} pieces placed` };
+  const { note } = await placeAutomatically(studioId, tour.projectId, { planId: tour.planId, userId: tour.createdBy });
+  return { state: "done", note };
 }
 
 // Marks every room still missing (not made, out of date or failed) as waiting to be made, and returns their ids.
