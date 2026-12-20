@@ -182,14 +182,22 @@ describe("lesson search", () => {
 });
 
 describe("help centre home", () => {
-  it("points every task and flow stop at a real article and a real Learn picture", async () => {
-    const { popularTasks, projectFlow } = await import("@/content/help/tasks");
+  it("points every task at a real article, a real Learn picture, a known icon and a Show Me tour", async () => {
+    const { popularTasks, suggestedTasks } = await import("@/content/help/tasks");
     const { getStep } = await import("@/content/learn/modules");
-    expect(projectFlow).toHaveLength(9);
-    for (const t of [...popularTasks, ...projectFlow]) {
+    const { helpIcon } = await import("@/components/help/icons");
+    const { taskShowMeHref } = await import("@/lib/help/show-me");
+    expect(popularTasks.length).toBeGreaterThanOrEqual(8);
+    expect(popularTasks.length).toBeLessThanOrEqual(12);
+    for (const t of popularTasks) {
       expect(getArticle(t.article), t.article).toBeDefined();
       expect(getStep(t.picture), t.picture).toBeDefined();
+      expect(helpIcon(t.icon), t.icon).toBeDefined();
+      expect(taskShowMeHref(t), t.title).toMatch(/^\/learn\/go\//);
+      for (const id of t.showMe ?? []) expect(getStep(id), id).toBeDefined();
     }
+    expect(suggestedTasks).toHaveLength(6);
+    for (const title of suggestedTasks) expect(popularTasks.map((t) => t.title)).toContain(title);
   });
 
   it("finds tasks, guides and lessons from plain questions", async () => {

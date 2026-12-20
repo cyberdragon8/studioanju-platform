@@ -1,14 +1,22 @@
-// The Help Centre home: the jobs people come to Help for most, and the path a project takes. Each one opens its
-// help article and shows a real picture of the screen, taken from a Learn step (see content/learn/manifest.json),
-// so the pictures stay up to date with pnpm learn:capture. Names are Title Case and say what you will do.
+// The Help Centre home: the jobs people come to Help for most. Each one is a tile with an icon, a one line
+// description and two buttons: Show Me runs the in-app tour on the real page, and Read Steps opens its help article.
+// The same tasks lead the search box's Do It suggestions. Names are Title Case and say what you will do.
+
+import type { HelpIconName } from "@/components/help/icons";
 
 export type HelpTask = {
   /** What you want to do, as a short Title Case name such as "Send a Proposal". */
   title: string;
+  /** One short line on what it does. */
+  line: string;
+  /** A help icon name (components/help/icons.ts). */
+  icon: HelpIconName;
   /** The help article that shows how. */
   article: string;
-  /** The Learn step whose picture shows the screen. */
+  /** The Learn step where Show Me starts when the article has no how-to of its own. */
   picture: string;
+  /** Learn steps for Show Me, when the article's own tour does not fit this job. */
+  showMe?: string[];
   /** About how long the job takes, in minutes. */
   minutes: number;
   /** Extra words people might search with. */
@@ -18,29 +26,19 @@ export type HelpTask = {
 };
 
 export const popularTasks: HelpTask[] = [
-  { title: "Add a Lead", article: "leads", picture: "leads.new", minutes: 1, keywords: ["enquiry", "new client", "lead"] },
-  { title: "Send a Proposal", article: "proposals", picture: "proposals.send", minutes: 3, keywords: ["agreement", "sign", "fee", "e-sign"] },
-  { title: "Add Inspiration", article: "inspiration", picture: "inspiration.add", minutes: 2, keywords: ["pinterest", "pictures", "images", "ideas"] },
-  { title: "Propose Room Schemes", article: "room-schemes", picture: "selections.schemes", minutes: 2, keywords: ["scheme", "furnish", "ai", "ideas"] },
-  { title: "Add Products to a Room", article: "selections", picture: "selections.add", minutes: 2, keywords: ["selections", "schedule", "item", "product"] },
-  { title: "Make a Render", article: "renders", picture: "renders.new", minutes: 2, keywords: ["render", "picture", "visual", "ai"] },
-  { title: "Share a Presentation", article: "presentations", picture: "presentations.share", minutes: 3, keywords: ["present", "client", "link", "approve"] },
-  { title: "Order From a Supplier", article: "ordering", picture: "orders.send", minutes: 3, keywords: ["purchase order", "po", "order", "supplier"] },
-  { title: "Track Deliveries", article: "delivery-calendar", picture: "orders.calendar", minutes: 1, keywords: ["delivery", "arriving", "calendar", "eta"] },
-  { title: "Invoice the Client", article: "invoices-and-bills", picture: "finance.invoices", minutes: 2, keywords: ["invoice", "deposit", "xero", "bill"], adminOnly: true },
-  { title: "Find a Product", article: "catalogue", picture: "catalogue.search", minutes: 1, keywords: ["catalogue", "search", "product", "size"] },
-  { title: "Invite Your Team", article: "team", picture: "team.invite", minutes: 1, keywords: ["team", "designer", "admin", "invite"], adminOnly: true },
+  { title: "Send a Proposal", line: "Send your fee and terms, and get them signed online.", icon: "send", article: "proposals", picture: "proposals.send", minutes: 3, keywords: ["agreement", "sign", "fee", "e-sign", "quote"] },
+  { title: "Add Products to a Room", line: "Choose the pieces for a room from your catalogue.", icon: "sofa", article: "selections", picture: "selections.add", minutes: 2, keywords: ["selections", "schedule", "item", "product", "furniture"] },
+  { title: "Make a Render", line: "Show the client a picture of the finished room.", icon: "wand-sparkles", article: "renders", picture: "renders.new", minutes: 2, keywords: ["render", "picture", "visual", "image"] },
+  { title: "Invite the Client", line: "Give the client their own portal to see the project.", icon: "key-round", article: "clients", picture: "presentations.portal", showMe: ["presentations.portal"], minutes: 1, keywords: ["portal", "access", "client", "invite", "login"] },
+  { title: "Order From a Supplier", line: "Send purchase orders for what the client approved.", icon: "package-check", article: "ordering", picture: "orders.send", minutes: 3, keywords: ["purchase order", "po", "order", "supplier"] },
+  { title: "Raise an Invoice", line: "Bill the client for a deposit, stage or final amount.", icon: "receipt", article: "invoices-and-bills", picture: "finance.invoices", minutes: 2, keywords: ["invoice", "deposit", "xero", "bill"], adminOnly: true },
+  { title: "Add a Lead", line: "Keep a new enquiry in one place until they say yes.", icon: "user-plus", article: "leads", picture: "leads.new", minutes: 1, keywords: ["enquiry", "new client", "lead"] },
+  { title: "Add Inspiration", line: "Save pictures and ideas for a project.", icon: "images", article: "inspiration", picture: "inspiration.add", minutes: 2, keywords: ["pinterest", "pictures", "images", "ideas"] },
+  { title: "Propose Room Schemes", line: "Get three ways to furnish a room from real products.", icon: "palette", article: "room-schemes", picture: "selections.schemes", minutes: 2, keywords: ["scheme", "furnish", "ideas"] },
+  { title: "Share a Presentation", line: "Walk the client through the design and get approvals.", icon: "presentation", article: "presentations", picture: "presentations.share", minutes: 3, keywords: ["present", "client", "link", "approve"] },
+  { title: "Track Deliveries", line: "See what is arriving and when.", icon: "truck", article: "delivery-calendar", picture: "orders.calendar", minutes: 1, keywords: ["delivery", "arriving", "calendar", "eta"] },
+  { title: "Invite Your Team", line: "Add a designer or an admin to the studio.", icon: "users", article: "team", picture: "team.invite", minutes: 1, keywords: ["team", "designer", "admin", "invite", "staff"], adminOnly: true },
 ];
 
-/** The nine stops of a project, drawn as a strip of small pictures on the Help home. One or two words each. */
-export const projectFlow: { label: string; article: string; picture: string }[] = [
-  { label: "Brief", article: "projects", picture: "brief-plans.brief" },
-  { label: "Inspiration", article: "inspiration", picture: "inspiration.grid" },
-  { label: "Schemes", article: "room-schemes", picture: "selections.pick" },
-  { label: "Selections", article: "selections", picture: "selections.schedule" },
-  { label: "Renders", article: "renders", picture: "renders.gallery" },
-  { label: "Presentation", article: "presentations", picture: "presentations.list" },
-  { label: "Approvals", article: "presentations", picture: "presentations.approvals" },
-  { label: "Ordering", article: "ordering", picture: "orders.orders" },
-  { label: "Invoices", article: "invoices-and-bills", picture: "finance.invoices" },
-];
+/** The six suggestions under the search box before anything is typed. Each names a task above. */
+export const suggestedTasks = ["Send a Proposal", "Add Products to a Room", "Make a Render", "Invite the Client", "Order From a Supplier", "Raise an Invoice"];
