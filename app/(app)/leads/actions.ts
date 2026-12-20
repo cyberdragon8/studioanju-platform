@@ -8,6 +8,8 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { agreements, leads, signatureRequests } from "@/lib/db/schema";
+import { emailEnquiryText } from "@/lib/leads/email-lead";
+import { emailForLead, leadMadeFromThread, linkLeadToEmail } from "@/lib/leads/email-intake";
 import { canMarkLost, canMarkSigned, canReopen, statusAfter } from "@/lib/leads/pipeline";
 import { getLead, leadStatusOf } from "@/lib/leads/queries";
 import { emailPortalWelcome } from "@/lib/portal/access";
@@ -44,15 +46,24 @@ const values = (d: LeadInput) => ({
   notes: orNull(d.notes),
 });
 
-export async function createLead(input: unknown) {
+// fromEmail is the id of a received email the lead is made from. The server checks the email again, keeps a link
+// from the lead to its thread and marks the thread as handled. A thread already made into a lead is not made twice.
+export async function createLead(input: unknown, from?: { fromEmail?: string | null }) {
   const ctx = await requirePermission("projects.manage");
   const parsed = leadSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
+  const email = from?.fromEmail ? await emailForLead(ctx.studio.id, from.fromEmail) : null;
+  if (from?.fromEmail && !email) return fail("That email can no longer be made into a lead. It may be filed on a project, or the sender is already known.");
+  if (email) {
+    const made = await leadMadeFromThread(ctx.studio.id, email.threadId);
+    if (made) return fail(`A lead was already made from this email: ${made.name}.`);
+  }
   const [row] = await db
     .insert(leads)
     .values({ studioId: ctx.studio.id, createdBy: ctx.user.id, ...values(parsed.data) })
     .returning({ id: leads.id });
   await log(ctx, "lead.created", row.id, { source: parsed.data.source });
+  if (email) await linkLeadToEmail(ctx, row.id, parsed.data.clientName, email);
   reindexSoon({ type: "lead", id: row.id });
   return { ok: true as const, id: row.id };
 }
@@ -72,8 +83,20 @@ export async function updateLead(leadId: string, input: unknown) {
 }
 
 // Reads a pasted enquiry into the New Lead form. Nothing is saved until the designer presses Add Lead.
+// Given { emailId } instead, it reads a received email: the server loads the message itself and never uses text
+// from the browser. The sender's own name and address fill any gap the reader leaves.
 export async function readEnquiry(input: unknown) {
-  await requirePermission("projects.manage");
+  const ctx = await requirePermission("projects.manage");
+  const byEmail = z.object({ emailId: z.uuid() }).safeParse(input);
+  if (byEmail.success) {
+    const email = await emailForLead(ctx.studio.id, byEmail.data.emailId);
+    if (!email) return fail("That email can no longer be made into a lead.");
+    const draft = await extractLead(emailEnquiryText(email));
+    return {
+      ok: true as const,
+      draft: { ...draft, email: draft.email || email.fromAddress, clientName: draft.clientName || email.fromName?.trim() || "" },
+    };
+  }
   const parsed = enquirySchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const draft = await extractLead(parsed.data.text);

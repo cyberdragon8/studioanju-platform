@@ -1,9 +1,11 @@
-import { ArrowLeft, FileText, Mail, Paperclip, PenLine } from "lucide-react";
+import { ArrowLeft, FileText, Mail, Paperclip, PenLine, UserPlus } from "lucide-react";
 import Link from "next/link";
 import type { StudioContext } from "@/lib/auth/session";
 import { EmptyState, Pill } from "@/components/ui/panel";
 import { formatDateTime, formatFileSize } from "@/lib/format";
 import { whenLabel } from "@/lib/inbox/group";
+import type { EmailLeadOffer } from "@/lib/leads/email-lead";
+import { emailLeadOfferFor } from "@/lib/leads/email-intake";
 import { baseSubject } from "@/lib/mail/codes";
 import type { ComposeInitial, ComposeKit } from "@/lib/mail/compose-types";
 import { deliveryLabels, deliveryTone, intentLabels, isMailKind, isMailView, kindAccents, kindLabels, mailViews, statusLabels, type DeliveryStatus, type MailIntent, type MailView } from "@/lib/mail/labels";
@@ -43,6 +45,8 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
     listTeam(ctx.studio.id),
   ]);
   const open = thread && (!fixedProjectId || thread.thread.projectId === fixedProjectId) ? thread : null;
+  // Mail from someone new, not on a project, can become a lead. On a project's own Email page it never can.
+  const leadOffer = open && !fixedProjectId ? await emailLeadOfferFor(ctx.studio.id, open) : null;
 
   const href = (changes: Partial<MailParams>) => {
     const next = new URLSearchParams();
@@ -117,7 +121,7 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
               <Composer kit={kit} initial={{ threadId: null, draftId: null, projectId, kind: null, to: params.to ?? "", cc: "", bcc: "", subject: "", body: "", signature: null }} />
             </div>
           ) : open ? (
-            <ThreadView detail={open} ctx={ctx} kit={kit} team={team} basePath={basePath} />
+            <ThreadView detail={open} ctx={ctx} kit={kit} team={team} basePath={basePath} leadOffer={leadOffer} />
           ) : (
             <EmptyState icon={Mail} title="Choose a Conversation" className="rise">
               Pick an email from the list to read it, reply, file it to a project or approve a draft.
@@ -209,7 +213,7 @@ function replyDrafts(detail: ThreadDetail, ctx: StudioContext, team: { email: st
   } satisfies Record<string, ComposeInitial>;
 }
 
-async function ThreadView({ detail, ctx, kit, team, basePath }: { detail: ThreadDetail; ctx: StudioContext; kit: ComposeKit; team: { id: string; name: string; email: string }[]; basePath: string }) {
+async function ThreadView({ detail, ctx, kit, team, basePath, leadOffer }: { detail: ThreadDetail; ctx: StudioContext; kit: ComposeKit; team: { id: string; name: string; email: string }[]; basePath: string; leadOffer: EmailLeadOffer }) {
   const { thread, project, messages } = detail;
   const shown = messages.filter((m) => !["draft", "awaiting_approval", "scheduled"].includes(m.deliveryStatus ?? ""));
   const pending = messages.filter((m) => ["draft", "awaiting_approval", "scheduled"].includes(m.deliveryStatus ?? ""));
@@ -259,6 +263,8 @@ async function ThreadView({ detail, ctx, kit, team, basePath }: { detail: Thread
           </p>
         ) : null}
       </header>
+
+      {leadOffer ? <EmailLeadCard offer={leadOffer} /> : null}
 
       {thread.needsSorting ? <SortingCard threadId={thread.id} suggestion={suggestion} projects={kit.projects} /> : null}
 
@@ -313,6 +319,40 @@ async function ThreadView({ detail, ctx, kit, team, basePath }: { detail: Thread
         </div>
       ) : null}
     </article>
+  );
+}
+
+// Make a Lead for an email from someone new, or Open Lead when the sender already has one.
+function EmailLeadCard({ offer }: { offer: NonNullable<EmailLeadOffer> }) {
+  const button = "inline-flex h-10 shrink-0 items-center gap-2 rounded-md px-4 text-sm font-medium pointer-coarse:h-11";
+  return (
+    <section aria-label="Lead" data-guide="mail.lead" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/[0.07]">
+      <p className="min-w-0 flex-1 text-sm">
+        {offer.action === "make" ? (
+          <>
+            <span className="font-medium">{offer.sender} is new to the studio.</span> <span className="text-muted-foreground">Make a lead from this email. The details are filled in for you.</span>
+          </>
+        ) : offer.madeHere ? (
+          <>
+            <span className="font-medium">A lead was made from this email:</span> <span className="text-muted-foreground">{offer.leadName}.</span>
+          </>
+        ) : (
+          <>
+            <span className="font-medium">The sender already has a lead:</span> <span className="text-muted-foreground">{offer.leadName}.</span>
+          </>
+        )}
+      </p>
+      {offer.action === "make" ? (
+        <Link href={`/leads/new?email=${offer.messageId}`} className={cn(button, "bg-primary text-primary-foreground hover:bg-primary/90")}>
+          <UserPlus aria-hidden className="size-4" strokeWidth={1.8} />
+          Make a Lead
+        </Link>
+      ) : (
+        <Link href={`/leads/${offer.leadId}`} className={cn(button, "ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35")}>
+          Open Lead
+        </Link>
+      )}
+    </section>
   );
 }
 

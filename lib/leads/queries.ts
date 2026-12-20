@@ -1,9 +1,11 @@
 import "server-only";
-import { and, desc, eq, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { auditLog, leads, users } from "@/lib/db/schema";
 import { latestRequestByAgreement, listAgreements, requestFacts, requestsForAgreements, type Agreement, type AgreementRequest } from "@/lib/proposals/queries";
 import { isLeadStatus, proposalState, type LeadStatus, type ProposalState } from "./pipeline";
+import { waitingEnquiryOf, type WaitingEnquiry } from "./start";
+import { enquiriesWithoutProposalWhere, WAITING_LIMIT } from "./waiting";
 
 // Every query takes the studio id and filters on it. Leads are for the studio only: no client ever reads them.
 
@@ -40,6 +42,18 @@ async function withProposals(studioId: string, rows: Lead[], now = new Date()): 
 export async function listLeads(studioId: string): Promise<LeadWithProposal[]> {
   const rows = await db.select().from(leads).where(eq(leads.studioId, studioId)).orderBy(desc(leads.updatedAt)).limit(1000);
   return withProposals(studioId, rows);
+}
+
+// Website enquiries with no proposal yet, newest first, for the strip at the top of New Lead. count is how many
+// are waiting in all, which can be more than the list shows.
+export async function websiteEnquiriesWaiting(studioId: string): Promise<{ count: number; items: WaitingEnquiry[] }> {
+  const rows = await db
+    .select({ id: leads.id, clientName: leads.clientName, email: leads.email, notes: leads.notes, proposalType: leads.proposalType, createdAt: leads.createdAt, total: sql<number>`count(*) over()`.mapWith(Number) })
+    .from(leads)
+    .where(enquiriesWithoutProposalWhere(studioId))
+    .orderBy(desc(leads.createdAt))
+    .limit(WAITING_LIMIT);
+  return { count: rows[0]?.total ?? 0, items: rows.map(waitingEnquiryOf) };
 }
 
 // Signed leads that are not a project yet, such as one signed on paper, for the New Project page.
@@ -85,6 +99,7 @@ export async function leadActivity(studioId: string, leadId: string, agreementId
 // Plain words for each activity, as "<who> <words>".
 const activityWords: Record<string, string> = {
   "lead.created": "added the lead",
+  "lead.from_email": "made the lead from an email in the Inbox and marked the email as handled",
   "lead.updated": "updated the lead's details",
   "lead.lost": "marked the lead as lost",
   "lead.reopened": "reopened the lead",

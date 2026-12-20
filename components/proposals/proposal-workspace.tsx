@@ -20,6 +20,7 @@ import {
   House,
   KeyRound,
   LampDesk,
+  Mail,
   Layers,
   PaintRoller,
   Pencil,
@@ -117,7 +118,11 @@ export type WorkspaceProps = {
   finance: FinanceFacts;
   readiness: Readiness;
   initialStep: WorkspaceStep;
+  // A received email the new lead is being made from. The server reads it and fills the details in.
+  fromEmail?: FromEmail | null;
 };
+
+export type FromEmail = { id: string; threadId: string; subject: string; sender: string; receivedAt: string };
 
 const typeTitle = (t: ProposalType) => proposalTypeLabels[t];
 const fixMessage = "Some details need fixing. Check the fields marked in red.";
@@ -216,6 +221,34 @@ function EnquiryBox({ onFill }: { onFill: (draft: Parameters<typeof fillFromEnqu
           </FormProvider>
         </div>
       ) : null}
+    </section>
+  );
+}
+
+// The email a new lead is being made from. Its details are read on the server as soon as the page opens.
+function FromEmailCard({ email, state, onRetry }: { email: FromEmail; state: "reading" | "filled" | "failed"; onRetry: () => void }) {
+  return (
+    <section aria-label="Made from an email" data-guide="leads.fromemail" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-background/60 px-3 py-2.5 ring-1 ring-foreground/[0.07]">
+      <span className="flex min-w-0 flex-1 items-center gap-2.5">
+        <Mail aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium">From an Email: {email.subject}</span>
+          <span className="block truncate text-[13px] text-muted-foreground">
+            {email.sender}.{" "}
+            {state === "reading" ? "Reading the email and filling in the details." : state === "filled" ? "Details filled in from the email. Check them." : "The email could not be read. Fill the details in yourself, or try again."}
+          </span>
+        </span>
+      </span>
+      <span className="flex items-center gap-3 text-[13px]">
+        {state === "failed" ? (
+          <button type="button" onClick={onRetry} className="font-medium underline underline-offset-4">
+            Try Again
+          </button>
+        ) : null}
+        <Link href={`/inbox/email?view=all&thread=${email.threadId}`} className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+          Open the Email
+        </Link>
+      </span>
     </section>
   );
 }
@@ -515,7 +548,7 @@ function SendCard({ agreement, blocked, onPreview }: { agreement: WorkspaceAgree
 
 // ----- The workspace -----
 
-export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreement, settings, finance, readiness, initialStep }: WorkspaceProps) {
+export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreement, settings, finance, readiness, initialStep, fromEmail = null }: WorkspaceProps) {
   const router = useRouter();
   const [step, setStepState] = useState<WorkspaceStep>(initialStep);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -662,7 +695,7 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
     let created = false;
     if (leadMode && (!leadId || leadForm.formState.isDirty)) {
       const values = leadForm.getValues();
-      const result = await (leadId ? updateLead(leadId, values) : createLead(values)).catch(() => null);
+      const result = await (leadId ? updateLead(leadId, values) : createLead(values, { fromEmail: fromEmail?.id ?? null })).catch(() => null);
       if (!result) {
         setFormError(genericFailure);
         return null;
@@ -809,6 +842,27 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
     setFilled(new Set(keys));
     toast.success(keys.length ? "Filled from the enquiry. Check the details." : "Nothing new found in the enquiry.");
   };
+  // A lead made from an email: the server reads that email once, as the page opens, and fills the details in.
+  const [emailState, setEmailState] = useState<"reading" | "filled" | "failed">("reading");
+  const fillRef = useRef(onFill);
+  useEffect(() => {
+    fillRef.current = onFill;
+  });
+  const readEmail = useCallback(async (again = false) => {
+    if (!fromEmail) return;
+    if (again) setEmailState("reading");
+    const result = await readEnquiry({ emailId: fromEmail.id }).catch(() => null);
+    if (!result?.ok) return setEmailState("failed");
+    fillRef.current(result.draft);
+    setEmailState("filled");
+  }, [fromEmail]);
+  const emailRead = useRef(false);
+  useEffect(() => {
+    if (!fromEmail || lead || emailRead.current) return;
+    emailRead.current = true;
+    void readEmail();
+  }, [fromEmail, lead, readEmail]);
+
   const unmark = (name: string) =>
     setFilled((prev) => {
       if (!prev.has(name)) return prev;
@@ -859,7 +913,7 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
   if (step === "client") {
     body = leadMode ? (
       <>
-        {!agreement ? <EnquiryBox onFill={onFill} /> : null}
+        {!agreement && fromEmail && !lead ? <FromEmailCard email={fromEmail} state={emailState} onRetry={() => void readEmail(true)} /> : !agreement ? <EnquiryBox onFill={onFill} /> : null}
         <FormProvider {...leadForm}>
           <form onSubmit={submitSave} noValidate aria-label={leadFormLabel}>
             <LeadClientFields filled={filled} unmark={unmark} />

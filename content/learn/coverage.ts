@@ -20,9 +20,7 @@ export const exemptRoutes: Record<string, string> = {
   "/messages": "Client only",
 
   // Detail pages and less used screens, covered by their help article.
-  "/inbox": "Covered by the Getting Around inbox step",
   "/projects": "Covered by Getting Around and the project steps",
-  "/leads/new": "Covered by the Leads New Lead step",
   "/clients": "Simple list, covered by its help article",
   "/clients/new": "Simple form, covered by its help article",
   "/clients/[clientId]": "Detail page, covered by its help article",

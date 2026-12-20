@@ -33,11 +33,13 @@ export const howTos: HowTo[] = [
     steps: [
       { text: "Open Leads from the menu on the left.", picture: "leads.board" },
       { text: "Click New Lead to add an enquiry by hand.", picture: "leads.new" },
+      { text: "Website enquiries wait at the top. Click Start Proposal on one.", picture: "leads.website" },
+      { text: "Email from someone new? Click Make a Lead on the email.", picture: "leads.email" },
       { text: "Open a lead to see the details and what to do next.", picture: "leads.open" },
       { text: "When the client says yes, start the project from the lead.", picture: "leads.won" },
     ],
     problems: [
-      { q: "Where do website enquiries go?", a: "They arrive here as new leads on their own." },
+      { q: "Where do website enquiries go?", a: "They arrive as new leads on their own. They also wait at the top of New Lead." },
       { q: "The client said no. What now?", a: "Open the lead and click Mark as Lost." },
       { q: "I added the same person twice.", a: "Open the extra lead and mark it as lost." },
     ],
