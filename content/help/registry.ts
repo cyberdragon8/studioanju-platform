@@ -337,7 +337,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "Save a product from any website while you look at it, into the catalogue or onto a project item, from Chrome or Edge.",
     category: "Suppliers and Products",
     audience: "studio",
-    keywords: ["clipper", "extension", "chrome", "edge", "browser", "token", "clip", "install", "load unpacked", "highlight", "right click", "spec sheet", "pdf"],
+    keywords: ["clipper", "extension", "chrome", "edge", "browser", "token", "connect", "connection", "disconnect", "clip", "install", "load unpacked", "highlight", "right click", "spec sheet", "pdf"],
   },
   {
     slug: "room-schemes",
@@ -790,6 +790,7 @@ export const routeHelp: Record<string, string> = {
   "/catalogue/import": "price-lists",
   "/catalogue/add-from-link": "add-from-a-link",
   "/catalogue/clipper": "web-clipper",
+  "/catalogue/clipper/connect": "web-clipper",
   "/settings/assistant": "search",
   "/catalogue/[productId]": "trade-pricing",
   "/finishes": "finishes",

@@ -28,44 +28,45 @@ Choose **Open in Studio Anju**. Check each photo's room on [Site Photos](/help/s
 
 Listing sites do not allow other software to read their pages. The Web Clipper only reads the listing you have open, and your own browser downloads the photos. Studio Anju never visits the listing site.
 
-## Installing It
+## Setting It Up
 
-The Web Clipper will be listed in the Chrome and Edge stores. Until then it is loaded by hand, which takes about two minutes. Everything you need is on the **Web Clipper** tab of the **Catalogue**. You can also choose **Add Products**, then **Install the Web Clipper**.
+Everything you need is on the **Web Clipper** tab of the **Catalogue**. You can also choose **Add Products**, then **Install the Web Clipper**. Three steps sit at the top of the page, and each shows a tick when it is done.
 
 <Steps>
-<Step title="Download and Unzip">
-Choose **Download the Web Clipper** and unzip the file. Keep the folder somewhere it will stay, such as Documents.
+<Step title="Download">
+Choose **Download**. It is a small zip file.
 </Step>
-<Step title="Open the Extensions Page">
-In Chrome, type `chrome://extensions` in the address bar. In Edge, type `edge://extensions`.
+<Step title="Install">
+The Web Clipper will be listed in the Chrome and Edge stores. Until then it is loaded by hand, which takes about two minutes. Choose **Show Me How** for the five short steps: unzip it, open `chrome://extensions` or `edge://extensions`, turn on **Developer Mode**, choose **Load Unpacked** and pick the folder, then pin it to the toolbar.
 </Step>
-<Step title="Turn On Developer Mode">
-Chrome has the switch at the top right. Edge has it in the left side menu.
-</Step>
-<Step title="Choose Load Unpacked">
-Pick the unzipped folder. **Studio Anju Web Clipper** appears in the list. Pin it to the toolbar so it is easy to reach.
+<Step title="Connect">
+Choose **Connect**, on the page or in the Web Clipper itself. A tab opens, connects this browser to your account and closes by itself. There is nothing to copy.
 </Step>
 </Steps>
 
-## Connecting It
+<Callout type="note" title="What a Connection Is">
+A private key that lets the Web Clipper save to your account. It never sees your password. It can only clip products into your catalogue and onto your projects' items, and property listings into your projects' Site Photos. It cannot read prices, clients, documents or anything else.
+</Callout>
 
-The Web Clipper signs in as you with a personal token.
+## Your Connections
+
+**Your Connections** lists each browser you connected, such as Chrome on Mac, and when it was last used. If a computer is lost or you no longer use it, choose **Disconnect** beside it and it stops working straight away.
+
+### Connect by Pasting a Key
+
+If **Connect** cannot find the Web Clipper, use this instead.
 
 <Steps>
-<Step title="Create a Token">
-Under **Web Clipper**, give the token a name, such as Work Laptop, and choose **Create Token**.
+<Step title="Make a Key">
+Under **Your Connections**, open **Connect by Pasting a Key**, check the name and choose **Make a Key**.
 </Step>
 <Step title="Copy It Straight Away">
-The token is shown once. Choose **Copy Token**.
+The key is shown once. Choose **Copy Key**.
 </Step>
 <Step title="Paste It Into the Web Clipper">
-Click the Web Clipper in your browser, check the Studio Anju address, paste the token and choose **Connect**.
+Click the Web Clipper in your browser, open **Connect by Pasting a Key**, check the Studio Anju address, paste the key and choose **Connect**.
 </Step>
 </Steps>
-
-<Callout type="note" title="What a Token Can Do">
-A token can only clip products into your catalogue and onto your projects' items, and property listings into your projects' Site Photos. It cannot read prices, clients, documents or anything else. Studio Anju keeps only a scrambled copy, so nobody can read it back, including us. If a computer is lost or you no longer use it, choose **Revoke** beside the token and it stops working straight away.
-</Callout>
 
 ## Clipping a Product
 
@@ -92,11 +93,14 @@ Dimensions written with labels, such as W160 x D90 x H76cm, are read into width,
 
 ## What Happens After You Send
 
-The product appears in the catalogue at once, marked **Added With the Web Clipper** with your name and the page it came from. Its pictures and specification files are copied into your studio's library in the background, and its look is described so it can be matched to rooms and shown in look-alikes. The latest clips are listed under **Recent Clips** on the Web Clipper tab.
+The product appears in the catalogue at once, marked **Added With the Web Clipper** with your name and the page it came from. Its pictures and specification files are copied into your studio's library in the background, and its look is described so it can be matched to rooms and shown in look-alikes. The latest products and listings are shown under **Recent Clips** on the Web Clipper tab, with a picture, who saved them and when.
 
 If the page is already in your catalogue, nothing is changed. It can still be added to a project item.
 
-## How It Treats Websites
+## Privacy
+
+Open **Privacy** at the foot of the Web Clipper page for the short version.
+
 
 <Compare
   left={{ title: "What It Does", points: ["Reads only the page you have open, when you click it.", "Sends only what you approve, when you choose Send.", "Works on pages you are signed in to, because it sees what you see."] }}
@@ -112,7 +116,8 @@ Before saving a supplier's trade-only prices or files, check your trade agreemen
 | What You See | What to Do |
 | --- | --- |
 | This Page Cannot Be Clipped | Browser pages and PDF viewers cannot be read. Open the product's own web page. |
-| That token is not valid | The token was revoked or mistyped. Create a new one under **Web Clipper** and connect again. |
+| This connection has ended | It was disconnected. Choose **Connect** in the Web Clipper again. |
+| We Could Not Find the Web Clipper | Install it first. If it is installed, download the new version and choose **Reload** on the extensions page. |
 | Studio Anju could not be reached | Check your connection and the address you connected with. |
 | No pictures were found | Tick none and send. Add an image link on the product afterwards. |
 

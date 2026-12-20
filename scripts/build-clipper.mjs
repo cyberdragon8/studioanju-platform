@@ -19,6 +19,9 @@ const FOLDER = "studio-anju-web-clipper";
 const LEFT_OUT = new Set(["README.md", "package.json", ".DS_Store"]);
 const LOGOS = ["studio-anju-logo.svg", "studio-anju-logo-white.svg"];
 export const LISTING_PICTURE_SERVERS = ["https://*.reastatic.net/*", "https://*.domainstatic.com.au/*", "https://*.domain.com.au/*"];
+// The only pages that may message the extension, for one click Connect: Studio Anju itself, and local work.
+// Kept the same as CONNECT_MATCHES in lib/clipper/connect.ts (a unit test checks).
+export const CONNECT_MATCHES = ["https://app.studioanju.com.au/*", "http://localhost:3000/*"];
 
 function listFiles(dir) {
   return readdirSync(dir)
@@ -96,6 +99,13 @@ export function checkManifest(files) {
   // Asked for only when the designer sends a listing: the picture servers of realestate.com.au and domain.com.au.
   const allowed = new Set(LISTING_PICTURE_SERVERS);
   for (const origin of manifest.optional_host_permissions ?? []) if (!allowed.has(origin)) problems.push(`optional host permission not allowed: ${origin}`);
+  const connectable = manifest.externally_connectable;
+  if (!connectable) problems.push("externally_connectable is missing, so one click Connect cannot reach the extension");
+  else {
+    if (connectable.ids?.length || connectable.accepts_tls_channel_id) problems.push("externally_connectable may only list Studio Anju's pages");
+    const matches = [...(connectable.matches ?? [])].sort();
+    if (JSON.stringify(matches) !== JSON.stringify([...CONNECT_MATCHES].sort())) problems.push(`externally_connectable must list exactly ${CONNECT_MATCHES.join(", ")}`);
+  }
   return problems;
 }
 

@@ -9,7 +9,7 @@ There is no build step. The extension is plain JavaScript modules and is loaded 
 1. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
 2. Turn on Developer Mode.
 3. Choose Load Unpacked and pick this `extension` folder (or the unzipped download from Catalogue, Web Clipper).
-4. Pin the Web Clipper, open it, and connect with your Studio Anju address and a token from Catalogue, Web Clipper. For local work the address is `http://localhost:3000`.
+4. Pin the Web Clipper, open it and choose Connect. A tab opens on Studio Anju, connects this browser and closes. For local work, open Connect by Pasting a Key, set the address to `http://localhost:3000`, then choose Connect.
 
 ## Package It
 
@@ -29,12 +29,18 @@ This checks the manifest and every script, copies the logos from `public/brand`,
 - `lib/listing.js`: turns what was collected on a listing into its address, beds, baths, car spaces, land size, photos and floor plans. Pure functions, covered by `tests/listings-clip.test.ts`.
 - `lib/extract.js`: turns what was collected into a product. Pure functions, covered by `tests/clipper.test.ts` in the platform.
 - `lib/api.js`: requests to the platform's `/api/clipper/*` routes with the personal token as a bearer token. No cookies are sent.
-- `background.js`: the right click menu for highlighted text (Use as Finish, Lead Time, Dimensions, Material, Product Code). The text is kept per page for the browser session and filled in when the panel next opens.
+- `background.js`: one click Connect (below), and the right click menu for highlighted text (Use as Finish, Lead Time, Dimensions, Material, Product Code). The text is kept per page for the browser session and filled in when the panel next opens.
+
+## One Click Connect
+
+`externally_connectable` lets only `https://app.studioanju.com.au` and `http://localhost:3000` send the extension messages, and `background.js` checks the sender's address again. The popup's Connect button opens `/catalogue/clipper/connect?extension=<id>`. That page makes a connection key for this browser (named from the user agent, such as Chrome on Mac) and sends it with `chrome.runtime.sendMessage`. The extension checks it with `/api/clipper/session`, keeps it with the page's address, and closes the tab. Pasting a key by hand stays as a fallback.
+
+The manifest carries a public `key`, so the hand loaded copy always has the id `ecjfkdgnknnkljdnhdbaanefdadnlpfh` (`PACKAGED_EXTENSION_ID` in `lib/clipper/connect.ts`). A store listing gets its own id: set `NEXT_PUBLIC_CLIPPER_EXTENSION_ID` to it. When the link's id is not the expected one, the Connect page asks for a click before it sends a key.
 
 ## Permissions
 
 - `activeTab` and `scripting`: read the open page when the button is clicked.
-- `storage`: keep the studio address and token on this computer, and drafts for the session.
+- `storage`: keep the studio address and connection key on this computer, and drafts for the session.
 - `contextMenus`: the right click menu.
 
 No host permissions are requested up front. The platform allows the extension's origin by CORS.

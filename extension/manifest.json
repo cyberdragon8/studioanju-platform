@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Studio Anju Web Clipper",
   "short_name": "Studio Anju",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Clip a product into your Studio Anju catalogue, or a property listing's photos and floor plans into a project, as you browse.",
   "minimum_chrome_version": "116",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
@@ -14,5 +14,7 @@
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
   "optional_host_permissions": ["https://*.reastatic.net/*", "https://*.domainstatic.com.au/*", "https://*.domain.com.au/*"],
+  "externally_connectable": { "matches": ["https://app.studioanju.com.au/*", "http://localhost:3000/*"] },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAidOsNvmavbytBlGZkmyY9STxg87yonpOqcwc0RU2LTSNpxWtX6yzocd3sAWMlipLw5s7i53FhCLqhIo59/InXFE58BB/7Vcu3SJ1SkjSWBJQO9mv8dXZ3wTQr9qd1rJzryUg9PhbDFyIvvDrQMwYRPaIjEgFDPB8wp8IayyJ7IrKZBIHuPUBOqc2whUhAqED+h8+1lVvuhDh7YKaDlu7km9Jo4Zd0+BZ38RmqorauneSbMKIdl3twTyWwt3F0wZn1BYYI4/wPeOGTBE/qnScEOH3IsZhBQf3Z4e5obM5sZeENeujnGyel+r90F2SMyB0yfRKHzihLhD/vkNphWhsTwIDAQAB",
   "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'" }
 }

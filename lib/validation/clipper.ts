@@ -51,7 +51,7 @@ export const clipRequestSchema = z.object({
 });
 export type ClipRequest = z.infer<typeof clipRequestSchema>;
 
-export const tokenNameSchema = z.object({ name: z.string().trim().min(2, "Give the token a name, such as Work Laptop").max(60, "Keep the name under 60 characters") });
+export const tokenNameSchema = z.object({ name: z.string().trim().min(2, "Give the connection a name, such as Work Laptop").max(60, "Keep the name under 60 characters") });
 export type TokenNameInput = z.infer<typeof tokenNameSchema>;
 
 // What a designer accepts after the supplier's page is read again.
