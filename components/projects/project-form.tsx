@@ -10,6 +10,7 @@ import { applyTemplate } from "@/app/(app)/projects/task-actions";
 import { applyServerErrors, CheckboxField, DateField, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { FormActions, FormPage, FormSection, FormSummary, RowList, Wide } from "@/components/form/form-page";
 import { SectionNav } from "@/components/form/section-nav";
+import { SiteAddressLookup } from "@/components/listings/address-lookup";
 import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
@@ -146,6 +147,7 @@ export function ProjectForm({
           ) : null}
           <Wide>
             <TextField<ProjectInput> name="siteAddress" label="Site Address" size="lg" maxLength={300} autoComplete="street-address" placeholder="Street, suburb, state and postcode" />
+            <SiteAddressLookup control={form.control} setup={!projectId} />
           </Wide>
           {!projectId && templates?.length ? (
             <SelectField<ProjectInput>

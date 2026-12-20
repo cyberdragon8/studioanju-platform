@@ -11,7 +11,9 @@ import { NotAnImageError, removeStoredFile, storeImage } from "@/lib/inspiration
 import { jobs } from "@/lib/jobs/start";
 import { listingsReady } from "@/lib/listings/ready";
 import { roomKindNames, roomKindOf } from "@/lib/listings/rooms";
-import { DomainApiError, downloadListingFile, domainApiEnabled, fetchDomainListing } from "@/lib/listings/domain-api";
+import { parseAuAddress } from "@/lib/listings/address";
+import { DomainApiError, downloadListingFile, domainApiEnabled, fetchDomainListing, searchDomainByAddress } from "@/lib/listings/domain-api";
+import { domainSearchable } from "@/lib/listings/domain-search";
 import { createListing, getListing, getSitePhoto, listingFileType, listingPrefix, NotAListingFileError, stagedItem, storeListingFile } from "@/lib/listings/store";
 import { applySuggestion, domainListingId, listingFacts, MAX_LISTING_FILE_BYTES, MAX_LISTING_FILES, planImport } from "@/lib/listings/tags";
 import { startPlanFromFile } from "@/lib/plans/start";
@@ -88,6 +90,14 @@ export async function stageDomainListing(projectId: string, input: unknown) {
   const id = domainListingId(parsed.data.url);
   if (!id) return { ok: false as const, fieldErrors: { url: ["Paste the link of one listing on domain.com.au"] } };
 
+  return stageDomainById(s, id, parsed.data.url);
+}
+
+type Scope = NonNullable<Awaited<ReturnType<typeof scope>>>;
+
+// Fetches one Domain listing by its id and stages its photos and floor plans for the listing picker.
+async function stageDomainById(s: Scope, id: string, url: string) {
+  const projectId = s.project.id;
   let found;
   try {
     found = await fetchDomainListing(id);
@@ -112,9 +122,36 @@ export async function stageDomainListing(projectId: string, input: unknown) {
   await Promise.all(Array.from({ length: 6 }, worker));
   const kept = items.filter((i): i is StagedListingItem => i !== null);
   if (!kept.length) return fail("None of that listing's photos could be downloaded. Try again shortly, or upload the photos.");
-  const listingId = await createListing({ studioId: s.ctx.studio.id, projectId, userId: s.ctx.user.id, source: "domain_api", facts: { ...found, url: parsed.data.url }, items: kept });
+  const listingId = await createListing({ studioId: s.ctx.studio.id, projectId, userId: s.ctx.user.id, source: "domain_api", facts: { ...found, url }, items: kept });
   await log(s.ctx, "listing.staged", projectId, listingId, { source: "domain_api", files: kept.length });
   return { ok: true as const, listing: { id: listingId, address: found.address, facts: listingFacts(found), items: kept }, skipped: found.files.length - kept.length };
+}
+
+// Looks for this project's home on Domain by its site address, through Domain's official search API. Shows the
+// designer the best match to confirm. Only when the studio has set DOMAIN_API_KEY.
+export async function findDomainListing(projectId: string) {
+  const s = await scope(projectId);
+  if (!s) return (await listingsReady()) ? missing : notReady;
+  if (!domainApiEnabled()) return fail("Domain search is not set up for this studio.");
+  const address = parseAuAddress(s.project.siteAddress);
+  if (!domainSearchable(address)) return fail("Add the full site address first, with the street number, suburb and state.");
+  try {
+    return { ok: true as const, match: await searchDomainByAddress(address) };
+  } catch (error) {
+    return fail(error instanceof DomainApiError ? error.message : "Domain could not search just now. Try again shortly, or upload the photos.");
+  }
+}
+
+const matchSchema = z.object({ id: z.string().regex(/^\d{5,12}$/, "That Domain listing could not be found.") });
+
+// Imports the match the designer confirmed, through the same path as a pasted Domain link.
+export async function stageDomainMatch(projectId: string, input: unknown) {
+  const parsed = matchSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "That Domain listing could not be found.");
+  const s = await scope(projectId);
+  if (!s) return (await listingsReady()) ? missing : notReady;
+  if (!domainApiEnabled()) return fail("Domain search is not set up for this studio.");
+  return stageDomainById(s, parsed.data.id, `https://www.domain.com.au/${parsed.data.id}`);
 }
 
 // Looks at one staged photo and suggests its tag and room. Each photo is looked at once. The designer confirms.
