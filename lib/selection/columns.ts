@@ -90,10 +90,3 @@ export const financialColumns = ["code", "item", "qty", "price", "cost", "margin
 export const MAX_LIST_FIELDS = 6;
 export const defaultListFields = ["supplier", "lead"];
 export const listFieldKeys = ["room", "supplier", "brand", "sku", "category", "type", "revision", "lead", "orderBy", "notes", "each", "costEach", "cost", "margin", "marginRate"];
-
-// The Item column never squashes below this, and the last column holds the row's actions. Both in rem.
-export const ITEM_MIN_WIDTH = 9.5;
-export const ACTIONS_WIDTH = 9.25;
-
-/** The width a table needs before its columns start to squash, in rem. */
-export const tableMinWidth = (columns: ColumnDef[]) => columns.reduce((sum, c) => sum + (c.width ?? ITEM_MIN_WIDTH), 0) + ACTIONS_WIDTH;

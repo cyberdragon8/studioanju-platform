@@ -2,7 +2,8 @@ import { z } from "zod";
 import { defaultListFields, financialColumns, MAX_LIST_FIELDS, resolveColumns, scheduleColumns, type ColumnDef } from "./columns";
 import type { FieldDef } from "./custom-fields";
 import { asScheduleType, categoryLabel, scheduleTypes, type ScheduleType } from "./schedule-types";
-import { chosenOption, itemLines, itemStatus, roomLines, statusLabels, type ItemStatus, type Line, type RoomView, type ScheduleView } from "./view-model";
+import { scheduleOrderBy } from "@/lib/planning/rules";
+import { chosenOption, itemLines, itemStatus, roomLines, statusLabels, type ItemStatus, type Line, type RoomView, type SchedulePlanning, type ScheduleView } from "./view-model";
 
 // Ways of looking at a schedule: the layout, which columns, how it is grouped and what is filtered out.
 // Pure functions, shared by the page and by saved views.
@@ -206,6 +207,38 @@ export function groupLines(view: ScheduleView, config: Pick<ViewConfig, "groupBy
   return [...groups.entries()]
     .sort(([a, ga], [b, gb]) => (order ? order.indexOf(a) - order.indexOf(b) : Number(a === NONE) - Number(b === NONE) || ga.label.localeCompare(gb.label)))
     .map(([, group]) => group);
+}
+
+// ----- Quick filters -----
+
+// The row of quick filters above the schedule. Not saved with a view, like the search box.
+export const quickFilters = ["all", "not_chosen", "chosen", "at_risk"] as const;
+export type QuickFilter = (typeof quickFilters)[number];
+export const quickFilterLabels: Record<QuickFilter, string> = { all: "All", not_chosen: "Not Chosen", chosen: "Chosen", at_risk: "At Risk" };
+
+/**
+ * What needs a second look on a line: the chosen product is discontinued or out of stock, will not fit, would
+ * arrive after the target date, or its order by day has passed or is within a week. Empty when all is well.
+ */
+export function lineRisks(line: Pick<Line, "item">, planning?: SchedulePlanning | null): string[] {
+  const chosen = chosenOption(line.item);
+  if (!chosen) return [];
+  const risks: string[] = [];
+  if (chosen.warning) risks.push(chosen.warning);
+  if (chosen.fit) risks.push(chosen.fit.text);
+  if (chosen.late) risks.push("Arrives after the target date");
+  const orderBy = scheduleOrderBy({ chosen: true, ordered: line.item.ordered, leadTimeDays: chosen.leadTimeDays, shiftDays: line.item.orderByShift, planning });
+  if (orderBy.state === "passed") risks.push("Order by day has passed");
+  else if (orderBy.state === "soon") risks.push("Order within a week");
+  return risks;
+}
+
+/** Whether a line passes the quick filter. */
+export function quickMatch(line: Pick<Line, "item">, quick: QuickFilter, planning?: SchedulePlanning | null): boolean {
+  if (quick === "all") return true;
+  if (quick === "not_chosen") return itemStatus(line.item) === "not_chosen";
+  if (quick === "chosen") return itemStatus(line.item) !== "not_chosen";
+  return lineRisks(line, planning).length > 0;
 }
 
 // ----- Saved views -----

@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreHorizontal, Plus } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
@@ -11,16 +11,19 @@ import { genericFailure } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { FieldDef } from "@/lib/selection/custom-fields";
-import { filterCount, groupLabels, groupLines, initialView, presetConfig, viewColumns, type SavedView, type ViewConfig } from "@/lib/selection/views";
+import { everyCollapsed } from "@/lib/selection/collapse";
+import { fitColumns, gridTemplate } from "@/lib/selection/grid-columns";
+import { filterCount, groupLabels, groupLines, initialView, presetConfig, quickMatch, viewColumns, type QuickFilter, type SavedView, type ViewConfig } from "@/lib/selection/views";
 import { applyChange, chosenOption, findItem, itemLines, scheduleSums, spentAgainstBudget, sumLines, type Line, type ScheduleChange, type ScheduleView } from "@/lib/selection/view-model";
 import { cn } from "@/lib/utils";
 import { IconButton } from "./bits";
 import { FieldsManager, type StudioFieldRow } from "./fields-manager";
-import { GroupSection, ScheduleHead } from "./group-section";
+import { GroupSection, ScheduleHead, type ScheduleGrid } from "./group-section";
 import { OptionsDrawer } from "./options-drawer";
 import { goToRoom, RoomPicker, RoomRail, RoomStrip, useActiveRoom, useRailCollapsed, type NavRoom } from "./room-nav";
 import { ScheduleProvider, type ActionResult, type DrawerTab, type ScheduleContextValue } from "./schedule-context";
 import { SummaryBar } from "./summary-bar";
+import { useCollapsedRooms } from "./use-collapsed";
 import { ViewControls } from "./view-controls";
 
 type Open = { itemId: string; tab: DrawerTab; removing: boolean; opened: number };
@@ -55,11 +58,16 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
   const [activeViewId, setActiveViewId] = useState<string | null>(start?.id ?? null);
   const [managingFields, setManagingFields] = useState(false);
   const [query, setQuery] = useState("");
+  const [quick, setQuick] = useState<QuickFilter>("all");
+  // How wide the schedule is, in rem, so the columns that fit are shown and the rest move under each item's name.
+  const [tableWidth, setTableWidth] = useState<number | null>(null);
+  const { collapsed: folded, toggle: toggleRoom, expand: expandRoom, setAll: setAllRooms } = useCollapsedRooms(saved.projectId);
   const [addRequest, setAddRequest] = useState<{ roomId: string; n: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const phoneBar = useRef<HTMLDivElement>(null);
-  const table = useRef<HTMLDivElement>(null);
+  // A state rather than a ref, so the width is measured again if the schedule is shown after a filter hid it.
+  const [table, setTable] = useState<HTMLDivElement | null>(null);
 
   const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
 
@@ -101,6 +109,7 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
   );
 
   const requestAdd = useCallback((roomId: string) => {
+    expandRoom(roomId);
     setAddRequest((prev) => ({ roomId, n: (prev?.n ?? 0) + 1 }));
     // Once the form is open, bring it into view and put the cursor in its first box.
     window.setTimeout(() => {
@@ -110,7 +119,7 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
       form.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
       form.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
     }, 60);
-  }, []);
+  }, [expandRoom]);
 
   // The height of whichever bar stays at the top sets where the column headings and room headings stick, and where a
   // room stops when it is jumped to. On a wide screen that is the figures; on a phone or tablet, the room picker.
@@ -133,31 +142,34 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
     };
   }, []);
 
-  // Each room's table scrolls sideways on its own when the columns are wider than the screen. The headings and
-  // every other room follow, so the columns always line up.
+  // The schedule never scrolls sideways. Its width decides which columns fit across each row.
   useEffect(() => {
-    const host = table.current;
+    const host = table;
     if (!host) return;
-    let syncing = false;
-    const onScroll = (e: Event) => {
-      const source = e.target as HTMLElement;
-      if (syncing || !(source instanceof HTMLElement) || !source.hasAttribute("data-sync-x")) return;
-      syncing = true;
-      host.querySelectorAll<HTMLElement>("[data-sync-x]").forEach((el) => {
-        if (el !== source && el.scrollLeft !== source.scrollLeft) el.scrollLeft = source.scrollLeft;
-      });
-      requestAnimationFrame(() => (syncing = false));
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const width = Math.floor((host.clientWidth / rem) * 4) / 4;
+      setTableWidth((prev) => (prev === width ? prev : width));
     };
-    host.addEventListener("scroll", onScroll, true);
-    return () => host.removeEventListener("scroll", onScroll, true);
-  }, []);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [table]);
 
   const sums = useMemo(() => scheduleSums(view), [view]);
   const words = useMemo(() => query.toLowerCase().split(/\s+/).filter(Boolean), [query]);
   // Searching leaves out the groups with nothing that matches.
   const groups = useMemo(() => {
     const all = groupLines(view, config);
-    return words.length ? all.map((g) => ({ ...g, lines: g.lines.filter((l) => matches(l, words)) })).filter((g) => g.lines.length) : all;
+    if (!words.length && quick === "all") return all;
+    const keep = (l: Line) => matches(l, words) && quickMatch(l, quick, view.planning);
+    return all.map((g) => ({ ...g, lines: g.lines.filter(keep) })).filter((g) => g.lines.length);
+  }, [view, config, words, quick]);
+  // How many items each quick filter would show, with the search and the view's own filters applied.
+  const quickCounts = useMemo(() => {
+    const lines = groupLines(view, config).flatMap((g) => g.lines.filter((l) => matches(l, words)));
+    return { all: lines.length, not_chosen: lines.filter((l) => quickMatch(l, "not_chosen")).length, chosen: lines.filter((l) => quickMatch(l, "chosen")).length, at_risk: lines.filter((l) => quickMatch(l, "at_risk", view.planning)).length } satisfies Record<QuickFilter, number>;
   }, [view, config, words]);
   const navRooms = useMemo<NavRoom[]>(
     () =>
@@ -169,13 +181,17 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
   );
   const active = useActiveRoom(navRooms.map((r) => r.id));
   const columns = useMemo(() => viewColumns(config, { canSeeCosts, fields }), [config, canSeeCosts, fields]);
+  const grid = useMemo<ScheduleGrid>(() => fitColumns(columns, tableWidth), [columns, tableWidth]);
+  const template = useMemo(() => gridTemplate(grid.shown, tableWidth != null), [grid, tableWidth]);
+  const groupKeys = useMemo(() => groups.map((g) => g.key), [groups]);
+  const allFolded = everyCollapsed(folded, groupKeys);
   const current = findItem(view, open?.itemId ?? null);
   const context = useMemo<ScheduleContextValue>(
     () => ({ projectId: view.projectId, canSeeCosts, view, fields, scheduleType: config.scheduleType, change, openItem, refresh, addRequest, requestAdd }),
     [view, canSeeCosts, fields, config.scheduleType, change, openItem, refresh, addRequest, requestAdd],
   );
   const many = navRooms.length > 1;
-  const narrowed = config.scheduleType !== "all" || filterCount(config.filters) > 0 || words.length > 0;
+  const narrowed = config.scheduleType !== "all" || filterCount(config.filters) > 0 || words.length > 0 || quick !== "all";
   const byRoom = config.groupBy === "room";
   const table_ = config.layout !== "cards";
   const uncoded = itemLines(view).filter((l) => !l.item.docCode).length;
@@ -224,6 +240,17 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
               onActiveView={setActiveViewId}
               query={query}
               onQuery={setQuery}
+              quick={quick}
+              onQuick={setQuick}
+              quickCounts={quickCounts}
+              collapse={
+                groups.length > 1 ? (
+                  <button type="button" data-guide="schedule.collapse" onClick={() => setAllRooms(groupKeys, !allFolded)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-foreground/85 outline-none transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:text-muted-foreground">
+                    {allFolded ? <ChevronsUpDown aria-hidden /> : <ChevronsDownUp aria-hidden />}
+                    <span className="max-xl:sr-only">{allFolded ? "Expand All" : "Collapse All"}</span>
+                  </button>
+                ) : null
+              }
               primary={
                 byRoom ? (
                   <DropdownMenu>
@@ -277,7 +304,7 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
               </DropdownMenu>
             </ViewControls>
 
-            <div className={cn("mt-4 grid items-start gap-x-6", many && (collapsed ? "min-[1400px]:grid-cols-[2.75rem_minmax(0,1fr)]" : "min-[1400px]:grid-cols-[12.5rem_minmax(0,1fr)]"))}>
+            <div className={cn("mt-4 grid items-start gap-x-6", many && (collapsed ? "min-[1400px]:grid-cols-[2.75rem_minmax(0,1fr)]" : "min-[1400px]:grid-cols-[11rem_minmax(0,1fr)]"))}>
               {many ? (
                 <div className="sticky top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1px+var(--schedule-bar,7rem)+0.75rem)] flex max-h-[calc(100dvh-var(--tabs-top,0px)-var(--tabs-h,0px)-var(--schedule-bar,7rem)-1.5rem)] max-[1399px]:hidden">
                   <RoomRail rooms={navRooms} active={active} collapsed={collapsed} onCollapsed={setCollapsed} label={navLabel} />
@@ -285,20 +312,28 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
               ) : null}
               {groups.length ? (
                 <div data-guide="schedule.table" className="@container min-w-0 overflow-clip rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-                  {/* The column headings show once, at the top, and stay in view under the figures while the rooms scroll. */}
-                  <div ref={table} className={cn(table_ ? "[--schedule-head:2.25rem] @max-[50rem]:[--schedule-head:0px]" : "[--schedule-head:0px]")}>
-                    {table_ ? <ScheduleHead columns={columns} /> : null}
+                  {/* The column headings show once, at the top, and stay in view under the figures while the rooms scroll.
+                      Every row shares the one grid, so nothing ever needs to scroll sideways. */}
+                  <div ref={setTable} style={{ ["--schedule-cols" as string]: template }} className={cn(table_ ? "[--schedule-head:2.25rem] max-lg:[--schedule-head:0px]" : "[--schedule-head:0px]")}>
+                    {table_ ? <ScheduleHead grid={grid} /> : null}
                     {groups.map((group) => (
-                      <GroupSection key={group.key} group={group} columns={columns} layout={config.layout} narrowed={narrowed} />
+                      <GroupSection key={group.key} group={group} grid={grid} layout={config.layout} narrowed={narrowed} collapsed={folded.includes(group.key)} onToggle={() => toggleRoom(group.key)} onExpand={() => expandRoom(group.key)} />
                     ))}
                   </div>
                 </div>
               ) : (
                 <p className="rounded-2xl bg-card px-5 py-8 text-center text-muted-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-                  {words.length ? `No items match "${query.trim()}".` : "Nothing on the schedule matches this view."}{" "}
-                  {words.length ? (
-                    <button type="button" className="text-foreground underline underline-offset-4" onClick={() => setQuery("")}>
-                      Clear Search
+                  {words.length ? `No items match "${query.trim()}".` : quick !== "all" ? "Nothing on the schedule matches this filter." : "Nothing on the schedule matches this view."}{" "}
+                  {words.length || quick !== "all" ? (
+                    <button
+                      type="button"
+                      className="text-foreground underline underline-offset-4"
+                      onClick={() => {
+                        setQuery("");
+                        setQuick("all");
+                      }}
+                    >
+                      {words.length ? "Clear Search" : "Show All"}
                     </button>
                   ) : (
                     "Clear the filters or choose another schedule."

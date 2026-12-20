@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { availableColumns, defaultListFields, listFieldKeys, MAX_LIST_FIELDS } from "@/lib/selection/columns";
 import { scheduleTypeLabels, scheduleTypes, type ScheduleType } from "@/lib/selection/schedule-types";
-import { filterChoices, filterCount, groupKeys, groupLabels, moveColumn, noFilters, presetColumns, sameConfig, savedViewSchema, toggleColumn, toggleListField, withLayout, withScheduleType, type Filters, type Layout, type SavedView, type SavedViewInput, type ViewConfig } from "@/lib/selection/views";
+import { filterChoices, filterCount, groupKeys, groupLabels, moveColumn, noFilters, presetColumns, quickFilterLabels, quickFilters, sameConfig, savedViewSchema, toggleColumn, toggleListField, withLayout, withScheduleType, type Filters, type Layout, type QuickFilter, type SavedView, type SavedViewInput, type ViewConfig } from "@/lib/selection/views";
 import { cn } from "@/lib/utils";
 import { IconButton, quietLink } from "./bits";
 import { useSchedule } from "./schedule-context";
@@ -97,6 +97,10 @@ export function ViewControls({
   onActiveView,
   query,
   onQuery,
+  quick,
+  onQuick,
+  quickCounts,
+  collapse,
   primary,
   children,
 }: {
@@ -108,6 +112,12 @@ export function ViewControls({
   /** Words to narrow the schedule to matching items. Not saved with a view. */
   query: string;
   onQuery: (query: string) => void;
+  /** The quick filter above the schedule: everything, only what is still to choose, what is chosen, or what is at risk. */
+  quick: QuickFilter;
+  onQuick: (quick: QuickFilter) => void;
+  quickCounts: Record<QuickFilter, number>;
+  /** Collapse All or Expand All, when there is more than one room. */
+  collapse?: ReactNode;
   /** The main action, at the right hand end of the bar. */
   primary?: ReactNode;
   /** More tools, in a menu beside the main action. */
@@ -178,6 +188,30 @@ export function ViewControls({
             </button>
           ) : null}
         </label>
+
+        <div role="radiogroup" aria-label="Show" data-guide="schedule.quick-filter" className="inline-flex h-9 shrink-0 items-center rounded-md bg-foreground/[0.05] p-0.5 pointer-coarse:h-11">
+          {quickFilters.map((q) => {
+            const on = quick === q;
+            const n = quickCounts[q];
+            return (
+              <button
+                key={q}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onQuick(q)}
+                className={cn(
+                  "inline-flex h-full items-center gap-1.5 rounded-[5px] px-2.5 text-[13px] font-medium whitespace-nowrap outline-none transition-[background-color,color,box-shadow] focus-visible:ring-3 focus-visible:ring-ring/50",
+                  on ? "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-foreground/[0.06]" : "text-muted-foreground hover:text-foreground",
+                  q === "at_risk" && n > 0 && !on && "text-clay hover:text-clay",
+                )}
+              >
+                {quickFilterLabels[q]}
+                <span className={cn("text-xs font-normal tabular-nums", on ? "text-muted-foreground" : "opacity-75")}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
 
         <div role="group" aria-label="Layout" className="inline-flex h-9 shrink-0 items-center rounded-md bg-foreground/[0.05] p-0.5 pointer-coarse:h-11">
           {switchLayouts.map(({ layout, label, help, Icon }) => {
@@ -384,6 +418,7 @@ export function ViewControls({
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          {collapse}
           <button
             type="button"
             role="switch"
