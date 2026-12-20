@@ -22,11 +22,28 @@ const sizeOf = (p: ShopPiece["piece"]) => [p.widthMm && `W ${p.widthMm}`, p.dept
  * so only one trigger on a page should keep it.
  */
 export function ShopThisPhoto({ projectId, source, id, className, look, children, guide = true }: { projectId: string; source: PictureSource; id: string; className?: string; look?: string; children?: ReactNode; guide?: boolean }) {
+  const shop = useShopThisPhoto(projectId, source);
+  return (
+    <>
+      <button type="button" data-guide={guide ? "photos.shop" : undefined} className={look ? cn(look, className) : cn(textAction, "text-[13px]", className)} onClick={() => shop.openFor(id)}>
+        {children ?? "Shop This Photo"}
+      </button>
+      {shop.sheet}
+    </>
+  );
+}
+
+/**
+ * The Shop This Photo panel without its button, for screens that open it from their own menu: call openFor with the
+ * picture's id from a click, and render `sheet` once.
+ */
+export function useShopThisPhoto(projectId: string, source: PictureSource) {
   const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState<string | null>(null);
   const [state, setState] = useState<{ status: "idle" | "loading" | "done" | "error"; pieces: ShopPiece[]; error: string | null }>({ status: "idle", pieces: [], error: null });
   const [picking, setPicking] = useState<ShopProduct | null>(null);
 
-  async function load() {
+  async function load(id: string) {
     setState({ status: "loading", pieces: [], error: null });
     const result = await shopThisPhoto(projectId, source, id).catch(() => null);
     if (!result) return setState({ status: "error", pieces: [], error: "Matching products could not be found just now. Try again in a moment." });
@@ -34,19 +51,17 @@ export function ShopThisPhoto({ projectId, source, id, className, look, children
     setState({ status: "done", pieces: result.pieces, error: null });
   }
 
-  return (
+  function openFor(id: string) {
+    setOpen(true);
+    if (id !== current) {
+      setCurrent(id);
+      setPicking(null);
+      void load(id);
+    } else if (state.status !== "done" && state.status !== "loading") void load(id);
+  }
+
+  const sheet = (
     <>
-      <button
-        type="button"
-        data-guide={guide ? "photos.shop" : undefined}
-        className={look ? cn(look, className) : cn(textAction, "text-[13px]", className)}
-        onClick={() => {
-          setOpen(true);
-          if (state.status !== "done" && state.status !== "loading") void load();
-        }}
-      >
-        {children ?? "Shop This Photo"}
-      </button>
       <Sheet open={open} onClose={() => setOpen(false)} eyebrow="Catalogue" title="Shop This Photo">
         {state.status === "loading" ? (
           <div role="status" className="grid gap-2">
@@ -59,7 +74,7 @@ export function ShopThisPhoto({ projectId, source, id, className, look, children
         {state.status === "error" ? (
           <div role="alert" className="grid gap-2 text-sm">
             <p>{state.error}</p>
-            <button type="button" className={cn(textAction, "justify-self-start")} onClick={() => void load()}>
+            <button type="button" className={cn(textAction, "justify-self-start")} onClick={() => current && void load(current)}>
               Try Again
             </button>
           </div>
@@ -122,6 +137,7 @@ export function ShopThisPhoto({ projectId, source, id, className, look, children
       </Sheet>
     </>
   );
+  return { openFor, sheet };
 }
 
 /** Use as Inspiration for any project picture: copies it to the project's Inspiration. */

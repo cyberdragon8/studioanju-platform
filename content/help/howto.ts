@@ -139,10 +139,10 @@ export const howTos: HowTo[] = [
     steps: [
       { text: "Open the project, then click Renders in its menu.", picture: "renders.gallery" },
       { text: "Pick a room and a starting point, then make the render.", picture: "renders.new" },
-      { text: "Open a render to look closer or make another version.", picture: "renders.share" },
+      { text: "Hover a render for View, Compare and Refine, or click More for the rest.", picture: "renders.share" },
     ],
     problems: [
-      { q: "The render looks wrong.", a: "Change one item, or make another version." },
+      { q: "The render looks wrong.", a: "Refine it with a note, swap a product, or make another version." },
       { q: "How long does it take?", a: "About a minute. You can keep working meanwhile." },
     ],
     related: ["room-schemes", "presentations"],

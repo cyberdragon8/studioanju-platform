@@ -1,52 +1,97 @@
-A render is a photoreal picture of a room showing the real products chosen for it, made by AI. Open the project's **Renders** tab.
+A render is a photoreal picture of a room showing the real products chosen for it, made by AI. Open the project's **Renders** tab. It is a studio with three parts: your rooms on the left, the composer and each room's renders in the middle, and **What Goes In** on the right.
 
 <Flow label="How a render is made" steps={[
-  { title: "Choose Products", text: "Pick a scheme or select products for the room.", icon: "sofa" },
-  { title: "Pick a Starting Point", text: "A room photo, a 3D view or a description.", icon: "camera" },
-  { title: "Make the Render", text: "About a minute. You can leave the page.", icon: "wand-sparkles" },
-  { title: "Check and Refine", text: "Change one item or make another version.", icon: "refresh-cw" },
+  { title: "Pick a Room", text: "From the room list or the Room chips.", icon: "sofa" },
+  { title: "Pick a Starting Point", text: "A site photo, 3D view, floor plan, inspiration or words.", icon: "camera" },
+  { title: "Make the Render", text: "It shows straight away and takes about a minute.", icon: "wand-sparkles" },
+  { title: "Compare and Refine", text: "Compare, refine, or swap a product.", icon: "refresh-cw" },
 ]} />
+
+## The Room List
+
+Each room on the left shows its latest render, how many renders and chosen products it has, and where it is up to, such as **Ready to Render**, **Making 2** or **No Products Yet**. Click a room to see its renders and set the composer to it. **All Rooms** shows every render, grouped by room.
 
 ## Only Real Products
 
-A render only ever shows products from your own catalogue: the pieces of a [room scheme](/help/room-schemes), or the products chosen for the room on the [Selections](/help/selections) page that can still be bought. A room with no chosen products cannot be rendered, so propose schemes and choose one first.
+A render only ever shows products from your own catalogue: the pieces of a [room scheme](/help/room-schemes), the products chosen for the room on the [Selections](/help/selections) page that can still be bought, and any product you add for that render. A room with no chosen products needs at least one added product before it can be rendered.
 
 <Callout type="note" title="Nothing Extra Is Added">
-The AI is told to show those pieces and nothing else: no extra plants, vases, art or throws. If you want those in the picture, add them as pieces with real products. Walls, floor and ceiling stay plain, or as they are in the room photo.
+The render is told to show those pieces and nothing else: no extra plants, vases, art or throws. If you want those in the picture, add them as products. Walls, floor and ceiling stay plain, or as they are in the starting photo.
 </Callout>
 
-Each scheme is rendered automatically when it is proposed. This page is for renders of the room's chosen products, for example from a photo of the room or a view of the floor plan.
+Each scheme is rendered automatically when it is proposed. This page is for renders of the room's chosen products.
 
-## Three Ways to Start
+## Five Ways to Start
 
 <ScreenMap label="Ways to start a render" items={[
-  { name: "From a Room Photo", text: "Keeps the real room and replaces the furnishings. Upload it under Inspiration as Photos of the Room as It Is Now.", icon: "camera", href: "/help/inspiration" },
-  { name: "From the Floor Plan", text: "Keeps the room's true shape. In the 3D view, choose Use This View for a Render.", icon: "box", href: "/help/viewing-in-3d" },
-  { name: "From a Description Only", text: "Quickest, but shows a typical room of that kind, not the client's actual room.", icon: "pen-line" },
+  { name: "Site Photo", text: "Keeps the real room and replaces the furnishings. Shows the room's site and listing photos, and room photos from Inspiration.", icon: "camera", href: "/help/site-photos" },
+  { name: "3D View", text: "Keeps the room's true shape and camera. Pick a view you saved before, or choose Open 3D View and then Use This View for a Render.", icon: "box", href: "/help/viewing-in-3d" },
+  { name: "Floor Plan", text: "The room is found on the plan picture and shown from inside, with its walls, doors and windows where they are drawn.", icon: "ruler", href: "/help/floor-plans" },
+  { name: "Inspiration", text: "Lends only its mood, light and colours. Its room and furniture are not copied.", icon: "images", href: "/help/inspiration" },
+  { name: "Description Only", text: "Quickest, but shows a typical room of that kind, not the client's actual room.", icon: "pen-line" },
 ]} />
 
-A room photo appears under **Start From** once it is uploaded. A render takes about a minute, and you can leave the page and come back.
+Each tile shows how many pictures it has. Click it, then click the picture to start from.
 
-## What Goes Into a Render
+## Style, Products and Options
 
-Everything below is added automatically for the room you choose. You can add **notes** of your own, such as "evening light".
+<Steps>
+<Step title="Style">
+The style words come from the room's style profile, or the project's. Click the cross on a word to drop it, or type a new one and press Enter. Changes apply to that render only.
+</Step>
+<Step title="Products">
+Every chosen product shows as a small picture. Click one to leave it out, and click again to put it back. **Add Product** searches the catalogue and adds a product to this render only. Your selections do not change.
+</Step>
+<Step title="Options">
+Choose the **Shape** (Landscape 3:2, Portrait 4:5, Square or Wide 16:9), the **Time of Day** (Morning, Midday, Golden Hour or Evening), the **Camera** (Eye Level, Corner Wide or Detail Close-Up) and how many **Variations**, from 1 to 4. A site photo, 3D view or earlier render sets the camera itself.
+</Step>
+<Step title="Notes">
+Type anything specific, or click a suggestion such as **Evening light**, **Fireplace lit**, **Styled for sale** or **Plants and books**.
+</Step>
+</Steps>
+
+**Make Render** shows how long it takes and the rough cost, such as "1 render, about a minute, about US$0.25". Variations are made at the same time.
+
+## What Goes In
+
+The **What Goes In** panel shows exactly what the next render is given, and it changes as you choose:
 
 <KeyFacts items={[
-  { label: "Products", value: "Every Selected Piece" },
-  { label: "Supplier Pictures", value: "Up to 12" },
-  { label: "Mood and Light", value: "Style Profile" },
+  { label: "Starting Point", value: "Its Picture" },
+  { label: "Product Pictures", value: "Up to 12" },
+  { label: "Style", value: "Words and Profile" },
   { label: "Room", value: "Its Size" },
 ]} />
 
-Each product's supplier picture sits right next to its name, so the render copies the real piece. The render is told exactly how many of each piece to show, such as "exactly one sofa and two armchairs", and not to add any furniture, lamps, art or decor that is not listed. The room's style profile sets the mood, or the project's if the room has none. The render's page lists every product in it and its supplier.
+It also lists the light, camera and shape, the finishes, your notes and the estimate. **Show the Full Instruction** shows the exact words that will be sent. Only the studio's own stored product pictures are sent, never a supplier's link. A product with no stored picture is described in words, and the panel says so.
+
+## While It Is Made
+
+A new render shows in the room's gallery straight away, with a progress bar and how long it has taken. The page updates by itself, so you can keep working or leave and come back. **Cancel** stops it.
+
+## Your Renders
+
+Each room's renders show as a gallery, newest first. Each card shows the room, the version, the date and how it started.
+
+- Click the star to make it a favourite. **Favourites** above the gallery shows only those.
+- Hover a render for **View**, **Compare** and **Refine**.
+- **More** has **Swap a Product**, **Shop This Photo**, **Use as Inspiration**, **Add to Presentation**, **Download Original** and **Delete**.
+
+**View** opens the render full screen. Use the Left and Right arrow keys to move between renders. **In This Render** beside it lists every product with its picture, name, supplier and price. Click one to open it in the catalogue.
+
+**Compare** shows a before and after slider: against the starting photo or view, or against another version of the room. Drag the slider, or use the arrow keys.
+
+**Refine** fills in the composer with that render as the starting point, with its notes and choices. Change the notes, such as "make the rug lighter", then click **Make Render**. The room, camera and layout stay.
+
+**Swap a Product** asks which item to swap and which product to put in its place, then makes a new version with only that piece changed. Your selections do not change.
+
+**Add to Presentation** adds the render to one of the project's presentations. Every render in a presentation carries the caption that says it is indicative, not exact.
+
+**Download Original** saves the picture at full size. Renders are made at the largest size the image model offers, so they print well.
 
 ## Versions
 
-Each render has its own page showing before and after side by side, what went into it, and the full instruction given to the AI.
-
-**Make Another Version** makes a fresh picture from the same starting image with the room's current selections. All versions are kept until you delete them.
-
-Hover over a render on the Renders page for quick buttons: **View** opens it full screen, **Delete** asks once more and then deletes that version, and **Download** saves the picture.
+Each render also has its own page, with before and after side by side, what went into it, and the full instruction. **Make Another Version** there makes a fresh picture from the same starting point and choices, with the room's current selections. All versions are kept until you delete them.
 
 ## Use This Picture
 

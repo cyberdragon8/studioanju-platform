@@ -500,7 +500,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "Make photoreal pictures of a room with its selected products and style.",
     category: "Plans and 3D",
     audience: "studio",
-    keywords: ["render", "visualisation", "visualization", "photoreal", "picture", "image", "before", "after", "version", "ai"],
+    keywords: ["render", "visualisation", "visualization", "photoreal", "picture", "image", "before", "after", "version", "compare", "refine", "swap", "favourite", "variations", "golden hour", "ai"],
   },
   {
     slug: "presentations",

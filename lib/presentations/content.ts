@@ -213,7 +213,8 @@ export async function imageBelongs(studioId: string, projectId: string, presenta
   if (kind === "render") {
     if (!sections.some((s) => s.kind === "render" && s.renderId === id)) return null;
     const [row] = await db.select().from(renders).where(and(eq(renders.studioId, studioId), eq(renders.projectId, projectId), eq(renders.id, id))).limit(1);
-    return row?.status === "ready" && row.resultPathname && row.resultContentType ? { pathname: row.resultPathname, contentType: row.resultContentType } : null;
+    // The large resized copy when it has been made: sharp on any screen and far lighter than the 4K original.
+    return row?.status === "ready" && row.resultPathname && row.resultContentType ? presentedPicture(row.resultPathname, row.resultContentType, row.largePathname) : null;
   }
   if (kind === "before") {
     // The photo a render was made from, shown beside it as the before view.

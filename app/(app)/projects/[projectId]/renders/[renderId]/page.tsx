@@ -15,6 +15,7 @@ import { CheckDetails, CheckStatus } from "@/components/renders/render-check";
 import { checkPending, loadCheck } from "@/lib/renders/checks";
 import { getRender } from "@/lib/renders/generate";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
+import { startOf, type RenderStart } from "@/lib/renders/studio";
 import { loadSchedule } from "@/lib/selection/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -22,7 +23,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Render" };
 
-const baseText = { photo: "The Room as It Is Now", view: "View From the 3D Plan", none: "" };
+const baseText: Record<RenderStart, string> = { site: "The Room as It Is Now", photo: "The Room as It Is Now", view: "View From the 3D Plan", plan: "The Floor Plan", inspiration: "Inspiration Picture", render: "Before This Version", none: "" };
 const changeText = "Before the Change";
 const refText = (r: RenderReference) => `${r.label}: ${r.productName}${r.supplierName ? ` from ${r.supplierName}` : ""}`;
 
@@ -38,6 +39,8 @@ export default async function RenderPage({ params }: { params: Promise<{ project
     return chosen ? [{ slotId: slot.id, label: `${slot.name}: ${chosen.productName}` }] : [];
   });
   const isChange = Boolean(render.editOfPathname);
+  const start = startOf(render);
+  const hasBase = start !== "none" && Boolean(render.basePathname);
   const check = render.status === "ready" ? await loadCheck(ctx.studio.id, render.id) : null;
   const checking = checkPending(check);
   const shown = render.references.filter((r) => r.used);
@@ -77,14 +80,14 @@ export default async function RenderPage({ params }: { params: Promise<{ project
         <div className="min-w-0">
           {render.status === "ready" ? (
             <>
-              <div className={`rise grid gap-4 ${render.baseKind === "none" ? "" : "xl:grid-cols-2"}`}>
-                {render.baseKind !== "none" ? (
+              <div className={`rise grid gap-4 ${hasBase ? "xl:grid-cols-2" : ""}`}>
+                {hasBase ? (
                   <figure>
-                    <Lightbox src={`/api/renders/${render.id}/image?which=base`} label={isChange ? changeText : baseText[render.baseKind]}>
+                    <Lightbox src={`/api/renders/${render.id}/image?which=base`} label={isChange ? changeText : baseText[start]}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
-                      <img src={`/api/renders/${render.id}/image?which=base`} alt={isChange ? changeText : baseText[render.baseKind]} className="w-full rounded-xl bg-muted ring-1 ring-foreground/10" />
+                      <img src={`/api/renders/${render.id}/image?which=base`} alt={isChange ? changeText : baseText[start]} className="w-full rounded-xl bg-muted ring-1 ring-foreground/10" />
                     </Lightbox>
-                    <figcaption className="mt-2 text-sm font-medium">{isChange ? changeText : baseText[render.baseKind]}</figcaption>
+                    <figcaption className="mt-2 text-sm font-medium">{isChange ? changeText : baseText[start]}</figcaption>
                   </figure>
                 ) : null}
                 <figure>
