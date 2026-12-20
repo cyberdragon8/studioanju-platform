@@ -1,4 +1,4 @@
-import { Activity, ArrowRight, CalendarClock, Camera, Check, ChevronRight, Images, ListChecks, Mail, Pencil, PlayCircle, Plus, Presentation, Receipt, Ruler, ShoppingCart, Sofa, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, CalendarClock, Camera, Check, ChevronRight, Images, ListChecks, Mail, Pencil, PlayCircle, Plus, Presentation, Receipt, House, Ruler, ShoppingCart, Sofa, Truck, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { type OverviewStep, type Phase, type WaitingRow } from "@/lib/projects/overview";
@@ -105,16 +105,27 @@ export function NextStepPanel({ step, allClear }: { step: OverviewStep | null; a
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-medium text-muted-foreground">Next Step</p>
-          <h2 className="mt-0.5 text-[1.4rem] leading-tight sm:text-[1.55rem]">{step ? step.title : "You Are Up to Date"}</h2>
+          <h2 className="mt-0.5 font-sans text-lg font-semibold leading-tight">{step ? step.title : "You Are Up to Date"}</h2>
           <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{step ? step.text : "Nothing needs doing at this stage right now."}</p>
         </div>
       </div>
       {step ? (
         <div className="grid justify-items-start gap-1.5 pl-16">
-          <Link href={step.href} className="inline-flex h-12 items-center gap-2 rounded-lg bg-foreground px-6 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
-            {step.action}
-            <ArrowRight aria-hidden className="size-4" strokeWidth={1.8} />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={step.href} className="inline-flex h-11 items-center gap-2 rounded-lg bg-foreground px-5 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
+              {step.action}
+              <ArrowRight aria-hidden className="size-4" strokeWidth={1.8} />
+            </Link>
+            {step.more?.map((m) => {
+              const MoreIcon = m.icon === "plan" ? Ruler : House;
+              return (
+                <Link key={m.href + m.label} href={m.href} className="inline-flex h-11 items-center gap-2 rounded-lg bg-card px-4 text-[14px] font-medium ring-1 ring-foreground/[0.12] transition-colors hover:bg-muted">
+                  <MoreIcon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.8} />
+                  {m.label}
+                </Link>
+              );
+            })}
+          </div>
           <Link href={`/learn/${step.learn}`} className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-fine:min-h-0">
             <PlayCircle aria-hidden className="size-3.5" strokeWidth={1.8} />
             Show Me How

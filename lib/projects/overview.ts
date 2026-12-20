@@ -45,6 +45,8 @@ export type OverviewStep = {
   href: string;
   /** The Learn module that shows how, by its slug. */
   learn: string;
+  /** Other ways to do the same thing, shown as quiet buttons beside the main one. */
+  more?: { label: string; href: string; icon: "plan" | "listing" }[];
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -59,9 +61,13 @@ export function overviewNextStep(f: OverviewFacts): OverviewStep | null {
   const phase = phaseFor(f.stage, f.deliveries.complete);
   const unsized = f.rooms.filter((r) => !r.hasSize).length;
 
+  const fromPlans: OverviewStep["more"] = [
+    { label: "Upload a Floor Plan", href: `${base}/plans`, icon: "plan" },
+    { label: "Import From realestate.com.au", href: `${base}/photos`, icon: "listing" },
+  ];
   const rooms = (): OverviewStep | null => {
-    if (!f.rooms.length) return { key: "rooms", title: "Add the Rooms and Their Sizes", text: "List each room you are designing, with its size. Everything else is done room by room.", action: "Add Rooms", href: `${base}/rooms`, learn: "project-setup" };
-    if (unsized) return { key: "sizes", title: "Add Room Sizes", text: `${plural(unsized, "room has", "rooms have")} no size yet. Sizes let schemes, plans and the fit check work.`, action: "Add Sizes", href: `${base}/rooms`, learn: "project-setup" };
+    if (!f.rooms.length) return { key: "rooms", title: "Add the Rooms and Their Sizes", text: "List each room with its size, or let a floor plan or the home's listing fill them in.", action: "Add Rooms", href: `${base}/rooms`, learn: "project-setup", more: fromPlans };
+    if (unsized) return { key: "sizes", title: "Add Room Sizes", text: `${plural(unsized, "room has", "rooms have")} no size yet. Type them in, or read them from a floor plan or the home's listing.`, action: "Add Sizes", href: `${base}/rooms`, learn: "project-setup", more: fromPlans };
     return null;
   };
   const budget = (): OverviewStep | null =>

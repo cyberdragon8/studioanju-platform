@@ -97,35 +97,6 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   // The main column, in reading order. A section with nothing to show is left out.
   const main: OverviewSection[] = [
     {
-      key: "do-next",
-      node: (
-        <div className={waitingRows.length ? "grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : undefined}>
-          <NextStepPanel step={step} allClear={!waitingRows.length} />
-          <WaitingPanel rows={waitingRows} />
-        </div>
-      ),
-    },
-    { key: "setup", node: checklist ? <SetupStrip projectId={project.id} items={checklist.items} done={checklist.done} /> : null },
-    {
-      key: "rooms",
-      node: (
-        <OverviewBlock
-          title="Rooms at a Glance"
-          icon={LayoutTemplate}
-          action={
-            rooms.total ? (
-              <Link href={`${base}/progress`} className={smallAction}>
-                <ArrowRight aria-hidden />
-                {rooms.total > rooms.rooms.length ? `All ${rooms.total} Rooms` : "Room Progress"}
-              </Link>
-            ) : undefined
-          }
-        >
-          <RoomsGlance rooms={rooms} roomsHref={`${base}/rooms`} />
-        </OverviewBlock>
-      ),
-    },
-    {
       key: "brief",
       node: (
         <div data-guide="project.brief">
@@ -154,6 +125,35 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
             </div>
           </OverviewBlock>
         </div>
+      ),
+    },
+    {
+      key: "do-next",
+      node: (
+        <div className={waitingRows.length ? "grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : undefined}>
+          <NextStepPanel step={step} allClear={!waitingRows.length} />
+          <WaitingPanel rows={waitingRows} />
+        </div>
+      ),
+    },
+    { key: "setup", node: checklist ? <SetupStrip projectId={project.id} items={checklist.items} done={checklist.done} /> : null },
+    {
+      key: "rooms",
+      node: (
+        <OverviewBlock
+          title="Rooms at a Glance"
+          icon={LayoutTemplate}
+          action={
+            rooms.total ? (
+              <Link href={`${base}/progress`} className={smallAction}>
+                <ArrowRight aria-hidden />
+                {rooms.total > rooms.rooms.length ? `All ${rooms.total} Rooms` : "Room Progress"}
+              </Link>
+            ) : undefined
+          }
+        >
+          <RoomsGlance rooms={rooms} roomsHref={`${base}/rooms`} />
+        </OverviewBlock>
       ),
     },
   ];
