@@ -25,14 +25,14 @@ export const config: VercelConfig = {
     { path: "/api/cron/payment-reminders", schedule: "5 23 * * *" },
     // 2am Brisbane time: bring the assistant's knowledge index up to date for every studio. Only changed records are embedded.
     { path: "/api/cron/knowledge", schedule: "0 16 * * *" },
-    // Every 15 minutes while the new catalogue catches up: queue the ingest pipeline for any supplier with products not
+    // 1am Brisbane time: queue the ingest pipeline for any supplier with products not
     // yet ready (pictures, search and look-alikes). A supplier already being processed is left to finish.
-    { path: "/api/cron/ingest", schedule: "*/15 * * * *" },
+    { path: "/api/cron/ingest", schedule: "0 15 * * *" },
     // 2:30am Brisbane time: understand any project picture missed during the day, within a nightly cost limit.
     { path: "/api/cron/pictures", schedule: "30 16 * * *" },
-    // 1:30am Brisbane time (and 11:30am too while the new catalogue catches up, then back to 1:30am only): profile products and embed their pictures, products on a project first, within the nightly
+    // 1:30am Brisbane time: profile products and embed their pictures, products on a project first, within the nightly
     // product cap and budget. Only products whose picture copy (the ingest runs above) is done or tried are taken.
-    { path: "/api/cron/product-knowledge", schedule: "30 1,15 * * *" },
+    { path: "/api/cron/product-knowledge", schedule: "30 15 * * *" },
     // 6am Brisbane time on the first of each month (8pm UTC on the last days of the month before; the route acts only
     // when it is the first in Brisbane): a draft Trend Brief for each studio that has Collect Monthly Trend Briefs on.
     { path: "/api/cron/trends", schedule: "0 20 28-31 * *" },
