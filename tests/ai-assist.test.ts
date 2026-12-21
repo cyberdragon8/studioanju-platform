@@ -10,7 +10,7 @@ import { applyBriefChange, draftFromAi, markDraftItem, meetingDraftSchema, mockM
 import { eligibleCandidates, lookMatch, rebalance, sizeCompatible, type RebalanceSettings, type SwapSlot } from "@/lib/pricing/rebalance";
 import { cleanSwapReason, standardSwapReason } from "@/lib/selection/swap-reason";
 import { acceptTaskSchema, newMeetingSchema, rebalanceSchema, taskSchema } from "@/lib/validation/assistants";
-import { chaseActions, detectStuck, groundContent, numbersGrounded, standardContent, type StuckInput, type WeeklyFacts } from "@/lib/weekly/facts";
+import { chaseActions, detectStuck, factsForModel, groundContent, numbersGrounded, standardContent, tidyActivity, usesGenderedPronoun, type StuckInput, type WeeklyFacts } from "@/lib/weekly/facts";
 import { weeklyEmail } from "@/lib/weekly/generate";
 import { brisbaneDate, daysBetween, daysSinceDate, isWeekStart, previousWeekStart, weekLabel, weekRange, weekStartOf } from "@/lib/weekly/week";
 
@@ -250,6 +250,26 @@ describe("weekly summary wording", () => {
     expect(content.chase[0].text).toBe("Ring the client about the Deposit Invoice today");
     expect(content.chase[1].text).toBe(standard.chase[1].text);
     expect(groundContent({ headline: "", moved: "", stuck: "", chase: [] }, facts)).toEqual(standard);
+  });
+
+  it("never lets a summary call a person he or she, and falls back to the standard wording when it does", () => {
+    for (const text of ["He also made 3 changes.", "Sam sent her the update.", "His order is late.", "She approved it."]) expect(usesGenderedPronoun(text)).toBe(true);
+    for (const text of ["Sam also made 3 changes.", "They approved it.", "The Shelf in the Hero Image arrived.", "Theme and hearth chosen."]) expect(usesGenderedPronoun(text)).toBe(false);
+    const standard = standardContent(facts);
+    const content = groundContent({ headline: "She had a busy week", moved: "Dana chose a product. He also made 1 change.", stuck: "The Deposit Invoice is 9 days overdue.", chase: [{ id: "invoice:i1", text: "Ask him about the Deposit Invoice" }] }, facts);
+    expect(content.headline).toBe(standard.headline);
+    expect(content.moved).toBe(standard.moved);
+    expect(content.stuck).toBe("The Deposit Invoice is 9 days overdue.");
+    expect(content.chase[0].text).toBe(standard.chase[0].text);
+    for (const text of [standard.headline, standard.moved, standard.stuck, ...standard.chase.map((c) => c.text)]) expect(usesGenderedPronoun(text)).toBe(false);
+  });
+
+  it("names each change once and never leaves a target empty", () => {
+    expect(tidyActivity(["Dana saved the style profile for the Lounge", "Dana saved the style profile", "Dana saved the style profile for the Lounge.", "Dana chose a product for the Sofa"])).toEqual(["Dana saved the style profile for the Lounge", "Dana chose a product for the Sofa"]);
+    expect(tidyActivity(["Dana saved the style profile for the Lounge", "Dana saved the style profile for the whole project"])).toHaveLength(2);
+    expect(tidyActivity(["Dana added a task", "Dana added a task: Book the painter", "  "])).toEqual(["Dana added a task: Book the painter"]);
+    const doubled = factsFor({}, { activity: ["Dana saved the style profile for the Lounge", "Dana saved the style profile", "Dana saved the style profile for the Lounge"] });
+    expect(factsForModel(doubled).activity).toEqual(["Dana saved the style profile for the Lounge"]);
   });
 
   it("builds one email for several projects, stuck projects first, with the way to turn it off", () => {
@@ -710,5 +730,13 @@ describe("activity entries for the assistants", () => {
     expect(entry("task.done", { title: "Book the painter" }).text).toBe("Dana finished a task: Book the painter");
     expect(entry("schedule.rebalanced", { swaps: 2 })).toMatchObject({ text: "Dana rebalanced the budget, swapping 2 products", href: "/projects/p1/schedule" });
     expect(entry("schedule.rebalanced", { swaps: 1 }).text).toBe("Dana rebalanced the budget, swapping 1 product");
+  });
+
+  it("says whose style profile was saved: a room, the whole project, or a room since removed", () => {
+    expect(entry("inspiration.profile_saved", { roomId: "r1" }).text).toBe("Dana saved the style profile for the Living Room");
+    expect(entry("inspiration.profile_saved", { roomId: null }).text).toBe("Dana saved the style profile for the whole project");
+    expect(entry("inspiration.profile_saved", { roomId: "gone" }).text).toBe("Dana saved the style profile for a room");
+    expect(entry("inspiration.key_image_added", { itemId: "i1", roomId: null }).text).toBe("Dana added an image to the style profile for the whole project");
+    expect(entry("inspiration.key_image_removed", { itemId: "i1", roomId: "r1" }).text).toBe("Dana took an image off the style profile for the Living Room");
   });
 });

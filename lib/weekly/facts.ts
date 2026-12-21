@@ -241,13 +241,33 @@ export function standardContent(facts: WeeklyFacts): WeeklyContent {
   return { headline, moved, stuck, chase: facts.chase.map((c) => ({ id: c.id, text: c.text })), source: "standard" };
 }
 
+const sentenceKey = (text: string) => text.trim().replace(/[.\s]+$/, "").replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * The activity sentences tidied for a summary: a sentence repeated word for word is kept once, and a sentence
+ * that is only the start of a fuller one (such as "Sam saved the style profile" beside "Sam saved the style
+ * profile for the Lounge") is dropped, so the wording never names the same change twice or leaves a target empty.
+ * Order is kept.
+ */
+export function tidyActivity(sentences: string[]): string[] {
+  const seen = new Set<string>();
+  const unique: { text: string; key: string }[] = [];
+  for (const text of sentences) {
+    const key = sentenceKey(text);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push({ text: text.trim(), key });
+  }
+  return unique.filter(({ key }) => !unique.some((other) => other.key !== key && other.key.startsWith(key) && /^[\s:,]/.test(other.key.slice(key.length)))).map((u) => u.text);
+}
+
 /** The facts as they are given to the model: counts, sentences and money already written out. Nothing to calculate. */
 export function factsForModel(facts: WeeklyFacts) {
   return {
     project: facts.projectName,
     week: facts.weekLabel,
     whatMoved: movedPhrases(facts.moved),
-    activity: facts.moved.activity,
+    activity: tidyActivity(facts.moved.activity),
     otherChanges: facts.moved.activityCount,
     stuck: facts.stuck.map((s) => s.text),
     chaseNext: facts.chase.map((c) => ({ id: c.id, action: c.text })),
@@ -262,6 +282,13 @@ export function numbersGrounded(text: string, facts: WeeklyFacts): boolean {
   return numberTokens(text).every((n) => allowed.has(n));
 }
 
+const gendered = /\b(he|she|him|her|hers|his|himself|herself)\b/i;
+
+/** True when the text calls a person he, she, him, her or his. Summaries use the person's name, or they. */
+export function usesGenderedPronoun(text: string): boolean {
+  return gendered.test(text);
+}
+
 const clean = (text: string, max: number) =>
   text
     .replace(/\s*[–—]\s*/g, ", ")
@@ -270,15 +297,15 @@ const clean = (text: string, max: number) =>
     .slice(0, max);
 
 /**
- * Checks what the model wrote against the facts. Any part that is empty, or that contains a figure the facts
- * do not, is replaced by the standard wording for that part. Chase actions keep their links and order from the
+ * Checks what the model wrote against the facts. Any part that is empty, that contains a figure the facts do
+ * not, or that calls a person he or she, is replaced by the standard wording for that part. Chase actions keep their links and order from the
  * facts: the model can only reword them.
  */
 export function groundContent(written: { headline: string; moved: string; stuck: string; chase: { id: string; text: string }[] }, facts: WeeklyFacts): WeeklyContent {
   const standard = standardContent(facts);
   const pick = (value: string, fallback: string, max: number) => {
     const text = clean(value ?? "", max);
-    return text && numbersGrounded(text, facts) ? text : fallback;
+    return text && numbersGrounded(text, facts) && !usesGenderedPronoun(text) ? text : fallback;
   };
   const chase = standard.chase.map((s) => {
     const reworded = written.chase.find((c) => c.id === s.id);
