@@ -9,12 +9,15 @@ import { toast } from "sonner";
 import { saveTrendSettings } from "@/app/(app)/settings/trends/actions";
 import { applyServerErrors, genericFailure } from "@/components/form/field";
 import { cardForm, ChoiceTiles, SaveBar, SwitchRow, type Choice } from "@/components/settings/kit";
+import { STRENGTH_CAP, strengthLabels } from "@/lib/trends/rules";
 import { trendSettingsSchema, type TrendSettingsInput } from "@/lib/trends/validation";
 
+// The same three parts on every tile: the name, the cap, and one short hint. The numbers come from STRENGTH_CAP.
+const pct = (s: TrendSettingsInput["strength"]) => `Up to ${Math.round(STRENGTH_CAP[s] * 100)}%`;
 const strengths: Choice<TrendSettingsInput["strength"]>[] = [
-  { value: "subtle", label: "Subtle", line: "Trends add up to 10% of a result's score.", icon: Feather },
-  { value: "balanced", label: "Balanced", line: "Up to 20%.", icon: Scale },
-  { value: "strong", label: "Strong", line: "Up to 30%. The brief and fit still lead.", icon: Zap },
+  { value: "subtle", label: strengthLabels.subtle, line: pct("subtle"), hint: "A light nudge", icon: Feather },
+  { value: "balanced", label: strengthLabels.balanced, line: pct("balanced"), hint: "A clear lean", icon: Scale },
+  { value: "strong", label: strengthLabels.strong, line: pct("strong"), hint: "Fit still leads", icon: Zap },
 ];
 
 function Switch({ name, label, line }: { name: keyof Omit<TrendSettingsInput, "strength">; label: string; line: string }) {
@@ -53,10 +56,11 @@ export function TrendSettingsForm({ initial }: { initial: TrendSettingsInput }) 
           <Switch name="useFinishes" label="Use Trends in Finish Selection" line="The suggested finishes when adding a finish to a room." />
           <Switch name="excludeFading" label="Exclude Fading Themes" line="Leave out themes that are losing ground." />
         </div>
-        <div className="mt-5 border-t border-border/70 pt-5">
-          <ChoiceTiles<TrendSettingsInput, TrendSettingsInput["strength"]> name="strength" legend="Strength" options={strengths} />
+        {/* mb-5 keeps a clear gap above the save bar, so a chosen tile's outline is never touched or covered. */}
+        <div className="mt-4 mb-5 border-t border-border/70 pt-4">
+          <ChoiceTiles<TrendSettingsInput, TrendSettingsInput["strength"]> name="strength" legend="Strength, the Most a Trend Adds to a Score" options={strengths} />
         </div>
-        <SaveBar label="Save Settings" error={error} />
+        <SaveBar label="Save Settings" error={error} sticky={false} />
       </form>
     </FormProvider>
   );

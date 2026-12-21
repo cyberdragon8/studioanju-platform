@@ -52,9 +52,13 @@ export function Step({ n, title, id, children }: { n: number; title: string; id?
   );
 }
 
-export type Choice<V extends string> = { value: V; label: string; line: string; icon: LucideIcon; note?: string };
+/** hint is an optional short second line, such as "A light nudge". Give every option one or none, so tiles match. */
+export type Choice<V extends string> = { value: V; label: string; line: string; icon: LucideIcon; note?: string; hint?: string };
 
-/** Two to four options as tiles, each with an icon and one line. A radio group underneath, so keys work as usual. */
+/**
+ * Two to four options as tiles, each with an icon and one line. A radio group underneath, so keys work as usual.
+ * Tiles in a row are always the same height, and the icon, the name and the tick sit on the same first line.
+ */
 export function ChoiceTiles<T extends FieldValues, V extends string>({ name, legend, options, onPick }: { name: Path<T>; legend: string; options: Choice<V>[]; onPick?: (value: V) => void }) {
   const { control } = useFormContext<T>();
   const { field } = useController<T>({ name, control });
@@ -68,7 +72,7 @@ export function ChoiceTiles<T extends FieldValues, V extends string>({ name, leg
             <label
               key={o.value}
               className={cn(
-                "relative flex cursor-pointer items-start gap-3 rounded-xl bg-card px-4 py-3 text-sm ring-1 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+                "relative grid h-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-xl bg-card px-3.5 py-3 text-sm ring-1 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
                 active ? "ring-2 ring-foreground/70" : "ring-foreground/12 hover:ring-foreground/30",
               )}
             >
@@ -84,13 +88,15 @@ export function ChoiceTiles<T extends FieldValues, V extends string>({ name, leg
                 onBlur={field.onBlur}
                 className="sr-only"
               />
-              <o.icon aria-hidden className={cn("mt-0.5 size-5 shrink-0", active ? "text-foreground" : "text-muted-foreground")} strokeWidth={1.6} />
+              <o.icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", active ? "text-foreground" : "text-muted-foreground")} strokeWidth={1.7} />
               <span className="min-w-0">
-                <span className="block font-medium">{o.label}</span>
-                <span className="block text-muted-foreground">{o.line}</span>
+                <span className="block leading-5 font-medium">{o.label}</span>
+                <span className="block leading-5 text-muted-foreground">{o.line}</span>
+                {o.hint ? <span className="mt-0.5 block text-xs leading-4 text-muted-foreground/80">{o.hint}</span> : null}
                 {o.note ? <span className="mt-1 block text-xs text-clay">{o.note}</span> : null}
               </span>
-              {active ? <Check aria-hidden className="absolute top-3 right-3 size-4 text-foreground" strokeWidth={2} /> : null}
+              {/* The tick keeps its place when not chosen, so the words never shift. */}
+              <Check aria-hidden className={cn("mt-0.5 size-4 shrink-0 text-foreground", active ? "opacity-100" : "opacity-0")} strokeWidth={2} />
             </label>
           );
         })}
@@ -124,7 +130,8 @@ export function SettingSwitch({ on, onChange, label, disabled }: { on: boolean; 
  * anything to save: No Changes, Unsaved Changes, or Saved just after a save.
  */
 // `valid` is kept so callers need no change. Save is never held back for it: saving an invalid form shows what to fix.
-export function SaveBar({ label, error }: { label: string; error?: string | null; valid?: boolean }) {
+// sticky={false} keeps the bar in its place at the foot of a short form, so it can never sit over a field.
+export function SaveBar({ label, error, sticky = true }: { label: string; error?: string | null; valid?: boolean; sticky?: boolean }) {
   const { isDirty, isSubmitting } = useFormState();
   // Saved shows once a save finishes and leaves nothing changed, until the next change. Worked out while rendering,
   // from the last render's state, rather than in an effect.
@@ -137,7 +144,13 @@ export function SaveBar({ label, error }: { label: string; error?: string | null
   }
   const status = isSubmitting ? "Saving" : isDirty ? "Unsaved Changes" : saved ? "Saved" : "No Changes";
   return (
-    <div data-slot="save-bar" className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-b-2xl border-t border-border/70 bg-card/95 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:-mx-6 sm:px-6">
+    <div
+      data-slot="save-bar"
+      className={cn(
+        "-mx-5 -mb-5 mt-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-b-2xl border-t border-border/70 px-5 py-2.5 sm:-mx-6 sm:px-6",
+        sticky ? "sticky bottom-0 z-10 bg-card/95 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-card/85" : "bg-card",
+      )}
+    >
       <div className="mr-auto flex min-w-0 flex-wrap items-center gap-3 text-sm">
         {error ? (
           <p role="alert" className="font-medium text-destructive">

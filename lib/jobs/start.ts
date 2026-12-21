@@ -43,7 +43,7 @@ export const jobs = {
   // The nightly product knowledge backfill: profiles and picture vectors, capped by products and budget.
   productKnowledge: () => launch(productKnowledgeWorkflow, []),
   repickScheme: (studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) => launch(repickSchemeWorkflow, [studioId, schemeId, needs, steer]),
-  // A Trend Brief for one studio (Make This Month's Brief Now), and every studio collecting them (the monthly job).
+  // A Trend Brief for one studio (Make This Month's Brief), and every studio collecting them (the monthly job).
   trendBrief: (studioId: string, briefId: string) => launch(trendBriefWorkflow, [studioId, briefId]),
   monthlyTrends: () => launch(monthlyTrendsWorkflow, []),
 };

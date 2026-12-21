@@ -1,17 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, Plus, RefreshCw } from "lucide-react";
+import { Armchair, ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, Layers, PaintRoller, Palette, Pencil, Plus, RefreshCw, Shapes, Sparkles, Trash2, Undo2, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { approveBrief, makeBriefNow, removeTheme, saveTheme, withdrawApproval } from "@/app/(app)/settings/trends/actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
-import { formActions, formBox, quiet, quietAction, secondAction, smallAction, smallPrimary } from "@/components/projects/workspace/ui";
+import { formActions, formBox, quietAction, secondAction, smallAction, smallPrimary } from "@/components/projects/workspace/ui";
+import { SourceMark, SourceStack } from "@/components/trends/source-mark";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
-import type { ThemeAttributes, ThemeEvidence, TrendMomentum, TrendThemeKind } from "@/lib/db/schema/trends";
+import type { ThemeAttributes, ThemeEvidence, TrendBriefStatus, TrendMomentum, TrendThemeKind } from "@/lib/db/schema/trends";
 import { momentumLabels, themeKindLabels, THEME_KINDS, MOMENTA } from "@/lib/trends/rules";
+import { distinctSources } from "@/lib/trends/source-mark";
 import { emptyTheme, themeSchema, type ThemeInput } from "@/lib/trends/validation";
 import { cn } from "@/lib/utils";
 
@@ -45,14 +47,35 @@ export function Momentum({ momentum }: { momentum: TrendMomentum }) {
   );
 }
 
-/** Make This Month's Brief Now, with what it costs. */
-export function MakeBriefButton({ label = "Make This Month's Brief Now", primary = false }: { label?: string; primary?: boolean }) {
+/** Just the arrow of a theme's momentum, in its colour, for inside a chip. */
+function MomentumIcon({ momentum }: { momentum: TrendMomentum }) {
+  const { icon: Icon, className } = momentumStyle[momentum];
+  return <Icon aria-hidden className={className} strokeWidth={2} />;
+}
+
+/** A quiet chip for a theme's facts: kind, momentum and confidence all share this one look. */
+const chip = "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md bg-muted/70 px-2 text-xs font-medium text-foreground/70 [&_svg]:size-3.5 [&_svg]:shrink-0";
+
+const statusWords: Record<TrendBriefStatus, string> = { draft: "Draft", approved: "Approved", making: "Being Made", failed: "Not Made" };
+
+/** A brief's state as a small calm badge beside its title. Plain words, never a dot or an alarm colour. */
+export function BriefStatus({ status }: { status: TrendBriefStatus }) {
+  return (
+    <span className={cn("inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium ring-1 ring-inset", status === "approved" ? "bg-[var(--success)]/8 text-[var(--success)] ring-[var(--success)]/20" : "bg-muted/60 text-foreground/70 ring-foreground/10")}>
+      {status === "approved" ? <Check aria-hidden className="size-3.5" strokeWidth={2} /> : null}
+      {statusWords[status]}
+    </span>
+  );
+}
+
+/** Make This Month's Brief, with what it costs. */
+export function MakeBriefButton({ label = "Make This Month's Brief", primary = false, className }: { label?: string; primary?: boolean; className?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
     <button
       type="button"
-      className={primary ? smallPrimary : smallAction}
+      className={cn(primary ? smallPrimary : smallAction, className)}
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -108,7 +131,8 @@ export function BriefActions({ briefId, status, themes }: { briefId: string; sta
         label="Withdraw Approval"
         confirmLabel="Confirm Withdraw"
         message="It goes back to a draft and stops influencing selection."
-        triggerClassName="text-sm"
+        triggerClassName={cn(smallAction, "no-underline")}
+        triggerIcon={<Undo2 aria-hidden />}
         onConfirm={() => run(() => withdrawApproval(briefId), "Approval withdrawn")}
       />
     );
@@ -167,36 +191,62 @@ function ThemeForm({ briefId, theme, onDone }: { briefId: string; theme: ThemeVi
   );
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** What a theme rests on, in one compact line with its sources' marks. Opens to list the articles it was read from. */
 function Evidence({ evidence }: { evidence: ThemeEvidence }) {
+  const sources = distinctSources(evidence.items);
   const facts = [
-    evidence.items.length ? `${evidence.items.length} ${evidence.items.length === 1 ? "article" : "articles"}` : null,
+    evidence.items.length ? `${plural(evidence.items.length, "article", "articles")} from ${plural(sources.length, "source", "sources")}` : null,
     evidence.catalogue ? `${evidence.catalogue} new in your catalogue` : null,
-    evidence.studio ? `${evidence.studio} in your studio's picks and saves` : null,
+    evidence.studio ? `${evidence.studio} in your picks and saves` : null,
     evidence.pinterest ? `${evidence.pinterest} in synced pins` : null,
   ].filter(Boolean);
+  const line = <span className="min-w-0 text-[13px] leading-5 text-muted-foreground">{facts.length ? facts.join(", ") : "Added by the studio"}</span>;
+  if (!evidence.items.length) return <div className="flex items-center gap-2">{line}</div>;
   return (
-    <div className="grid gap-1">
-      <p className={quiet}>{facts.length ? facts.join(", ") : "Added by the studio"}</p>
-      {evidence.items.length ? (
-        <details className="group text-[13px]">
-          <summary className="cursor-pointer text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground">Where It Comes From</summary>
-          <ul className="mt-1.5 grid gap-1">
-            {evidence.items.map((item, i) => (
-              <li key={i} className="min-w-0">
-                {item.url ? (
-                  <a href={item.url} target="_blank" rel="noreferrer noopener" className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
-                    {item.title}
-                  </a>
-                ) : (
-                  item.title
-                )}
-                <span className="text-muted-foreground">, {item.source}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </div>
+    <details className="group">
+      <summary className="grid cursor-pointer list-none justify-items-start gap-1 rounded-md [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-start gap-2">
+          <SourceStack names={sources} />
+          {line}
+        </span>
+        <span className="inline-flex items-center gap-1 text-[13px] font-medium text-foreground/80 group-hover:text-foreground">
+          Where It Comes From
+          <ChevronDown aria-hidden className="size-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
+        </span>
+      </summary>
+      <ul className="mt-2 grid gap-1.5 rounded-lg bg-muted/40 p-2.5">
+        {evidence.items.map((item, i) => (
+          <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-2 text-[13px] leading-5">
+            <SourceMark name={item.source} size={20} />
+            <span className="min-w-0 break-words">
+              {item.url ? (
+                <a href={item.url} target="_blank" rel="noreferrer noopener" className="font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+                  {item.title}
+                </a>
+              ) : (
+                <span className="font-medium">{item.title}</span>
+              )}
+              <span className="text-muted-foreground"> in {item.source}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+const kindIcons: Record<TrendThemeKind, LucideIcon> = { colour: Palette, material: Layers, finish: PaintRoller, form: Shapes, style: Armchair, mood: Sparkles };
+
+/** A theme's swatch: its colour, or for a theme with no colour, an icon for its kind. */
+function Swatch({ theme }: { theme: ThemeView }) {
+  if (theme.colourHex) return <span aria-hidden className="size-9 rounded-lg ring-1 ring-inset ring-foreground/10" style={{ backgroundColor: theme.colourHex }} />;
+  const Icon = kindIcons[theme.kind];
+  return (
+    <span aria-hidden className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground ring-1 ring-inset ring-foreground/[0.06]">
+      <Icon className="size-4" strokeWidth={1.7} />
+    </span>
   );
 }
 
@@ -205,47 +255,49 @@ export function ThemeList({ briefId, themes, editable, footer }: { briefId: stri
   const router = useRouter();
   const [editing, setEditing] = useState<string | null>(null);
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4">
       <ul aria-label="Themes" data-guide="trends.themes" className="divide-y divide-border/60">
         {themes.map((t) => (
-          <li key={t.id} className="py-3 first:pt-0">
+          <li key={t.id} className="py-4 first:pt-0 last:pb-0">
             {editing === t.id ? (
               <ThemeForm briefId={briefId} theme={t} onDone={() => setEditing(null)} />
             ) : (
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-                <span aria-hidden className="mt-0.5 size-9 shrink-0 rounded-lg ring-1 ring-inset ring-foreground/10" style={t.colourHex ? { backgroundColor: t.colourHex } : undefined}>
-                  {t.colourHex ? null : <span className="flex size-full items-center justify-center rounded-lg bg-muted text-[11px] font-medium text-muted-foreground">{themeKindLabels[t.kind].slice(0, 2)}</span>}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                    <h3 className="font-sans text-[15px] font-semibold">{t.name}</h3>
-                    <span className={quiet}>{themeKindLabels[t.kind]}</span>
-                    <Momentum momentum={t.momentum} />
-                    <span className={quiet}>Confidence {Math.round(t.confidence * 100)}%</span>
-                    {t.edited ? <span className={quiet}>Changed by the studio</span> : null}
+              <div className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-3.5 gap-y-2 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto]">
+                <Swatch theme={t} />
+                <div className="grid min-w-0 gap-1.5">
+                  <h3 className="font-sans text-[15px] leading-6 font-semibold break-words">{t.name}</h3>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={chip}>{themeKindLabels[t.kind]}</span>
+                    <span className={chip}>
+                      <MomentumIcon momentum={t.momentum} />
+                      {momentumLabels[t.momentum]}
+                    </span>
+                    <span className={chip}>Confidence {Math.round(t.confidence * 100)}%</span>
+                    {t.edited ? <span className={chip}>Changed by the Studio</span> : null}
                   </div>
-                  {t.description ? <p className="mt-0.5 text-sm leading-relaxed text-foreground/85">{t.description}</p> : null}
-                  <div className="mt-1">
-                    <Evidence evidence={t.evidence} />
-                  </div>
+                  {t.description ? <p className="text-sm leading-relaxed text-foreground/85">{t.description}</p> : null}
+                  <Evidence evidence={t.evidence} />
                 </div>
                 {editable ? (
-                  <span className="flex items-center gap-1">
+                  <div className="col-start-2 flex flex-wrap items-center gap-1 sm:col-start-3 sm:-mr-2.5 sm:justify-end">
                     <button type="button" className={quietAction} aria-label={`Change ${t.name}`} onClick={() => setEditing(t.id)}>
+                      <Pencil aria-hidden />
                       Change
                     </button>
                     <ConfirmInline
                       label="Remove"
                       ariaLabel={`Remove ${t.name}`}
                       confirmLabel="Confirm Remove"
-                      triggerClassName="text-[13px] text-muted-foreground"
+                      triggerClassName={cn(quietAction, "no-underline")}
+                      triggerIcon={<Trash2 aria-hidden />}
+                      className="justify-end gap-x-3"
                       onConfirm={async () => {
                         const result = await removeTheme(briefId, t.id).catch(() => null);
                         if (!result?.ok) return void toast.error(result && "formError" in result ? result.formError : genericFailure);
                         router.refresh();
                       }}
                     />
-                  </span>
+                  </div>
                 ) : null}
               </div>
             )}
