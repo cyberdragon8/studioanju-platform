@@ -772,14 +772,18 @@ function applyChange(rooms: RoomRow[], change: Change): RoomRow[] {
 
 const checkbox = "size-4 cursor-pointer rounded accent-foreground";
 
-export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { projectId: string; rooms: RoomRow[]; plansHref: string; listingHref: string | null }) {
+export function RoomsManager({ projectId, rooms, plansHref, listingHref, initialOpen = null }: { projectId: string; rooms: RoomRow[]; plansHref: string; listingHref: string | null; initialOpen?: string | null }) {
   const router = useRouter();
   const [shown, change] = useOptimistic(rooms, applyChange);
   const [, startTransition] = useTransition();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const [seen, setSeen] = useState<string[]>([]);
+  // A link such as Rooms?room=<id> (from a room card on the overview) opens that room's panel and scrolls to it.
+  const [open, setOpen] = useState<string | null>(initialOpen);
+  const [seen, setSeen] = useState<string[]>(initialOpen ? [initialOpen] : []);
+  useEffect(() => {
+    if (initialOpen) document.getElementById(`room-${initialOpen}`)?.scrollIntoView({ block: "start" });
+  }, [initialOpen]);
   const [bulk, setBulk] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
 
@@ -971,7 +975,7 @@ export function RoomsManager({ projectId, rooms, plansHref, listingHref }: { pro
               const isOpen = open === room.id;
               const tick = (className: string) => <input type="checkbox" className={cn(checkbox, className)} aria-label={`Choose ${room.name}`} checked={isPicked} onChange={(e) => toggle(room.id, e.target.checked)} />;
               return (
-                <li key={room.id} className={cn("px-4 transition-colors hover:bg-foreground/[0.035] sm:px-6", isPicked && "bg-foreground/[0.04] hover:bg-foreground/[0.05]")}>
+                <li key={room.id} id={`room-${room.id}`} className={cn("scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1rem)] px-4 transition-colors hover:bg-foreground/[0.035] sm:px-6", isPicked && "bg-foreground/[0.04] hover:bg-foreground/[0.05]")}>
                   {editing === room.id ? (
                     <div className="py-4">
                       <RoomForm projectId={projectId} roomId={room.id} initial={room.values} onDone={() => setEditing(null)} />

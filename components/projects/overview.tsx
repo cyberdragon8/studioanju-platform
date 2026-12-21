@@ -202,11 +202,15 @@ export type RoomGlance = { total: number; rooms: RoomCard[] };
 // A picture for each room step's button.
 const roomStepIcons: Record<string, LucideIcon> = { inspiration: Images, schemes: Sofa, choose: ListChecks, render: Camera };
 
+// A part of a room card that is also a link: a calm tint on hover and a ring for the keyboard.
+const cardLink = "rounded-md outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/60";
+
 /**
  * One card for each room: its name, its four steps as short bars with their names under them, its spend against its
- * budget, and one small button for its next step pinned to the bottom, so cards in a row line up.
+ * budget, and one small button for its next step pinned to the bottom, so cards in a row line up. The name opens the
+ * room on Rooms, each step opens that step for the room, and the spend opens the room's line on Budget.
  */
-export function RoomsGlance({ rooms, roomsHref }: { rooms: RoomGlance; roomsHref: string }) {
+export function RoomsGlance({ rooms, roomsHref, budgetHref }: { rooms: RoomGlance; roomsHref: string; budgetHref: string }) {
   if (!rooms.total) {
     return (
       <div className={cn(card, "flex flex-wrap items-center justify-between gap-3 p-4")}>
@@ -227,27 +231,38 @@ export function RoomsGlance({ rooms, roomsHref }: { rooms: RoomGlance; roomsHref
         const share = spend && spend.budgetCents > 0 ? Math.min(100, Math.round((spend.selectedCents / spend.budgetCents) * 100)) : over ? 100 : 0;
         return (
           <li key={journey.roomId} className={cn(card, "flex min-w-0 flex-col gap-3 p-4")}>
-            <p className="text-[15px] font-semibold leading-snug">{journey.roomName}</p>
+            <p className="text-[15px] font-semibold leading-snug">
+              <Link href={`${roomsHref}?room=${journey.roomId}`} aria-label={`Open the ${journey.roomName} on Rooms`} className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/60">
+                {journey.roomName}
+              </Link>
+            </p>
             <ol aria-label={`Steps for the ${journey.roomName}`} className="grid grid-cols-4 gap-1.5">
               {journey.steps.map((st) => (
-                <li key={st.key} className="grid min-w-0 gap-1">
-                  <span aria-hidden className={cn("block h-1.5 rounded-full", st.done ? "bg-sage" : next?.key === st.key ? "bg-foreground/35" : "bg-muted")} />
-                  <span className={cn("text-[11px] leading-tight", st.done ? "text-foreground" : "text-muted-foreground")}>
-                    {st.label}
-                    <span className="sr-only">{st.done ? ", done" : ", still to do"}</span>
-                  </span>
+                <li key={st.key} className="min-w-0">
+                  <Link
+                    href={st.pageHref}
+                    aria-label={`${st.label} for ${journey.roomName}, ${st.done ? "done" : "still to do"}`}
+                    className={cn(cardLink, "-mx-0.5 -my-1 grid gap-1 px-0.5 py-1")}
+                  >
+                    <span aria-hidden className={cn("block h-1.5 rounded-full", st.done ? "bg-sage" : next?.key === st.key ? "bg-foreground/35" : "bg-muted")} />
+                    <span className={cn("text-[11px] leading-tight", st.done ? "text-foreground" : "text-muted-foreground")}>{st.label}</span>
+                  </Link>
                 </li>
               ))}
             </ol>
             {spend ? (
-              <div className="grid gap-1">
-                <p className={cn("text-[13px]", over ? "font-medium text-destructive" : "text-muted-foreground")}>
+              <Link
+                href={`${budgetHref}#room-${journey.roomId}`}
+                aria-label={`Budget for ${journey.roomName}, ${formatMoney(spend.selectedCents)} of ${formatMoney(spend.budgetCents)}${over ? ", over budget" : ""}`}
+                className={cn(cardLink, "-mx-1.5 -my-1 grid gap-1 px-1.5 py-1")}
+              >
+                <span className={cn("text-[13px]", over ? "font-medium text-destructive" : "text-muted-foreground")}>
                   <span className={over ? undefined : "font-medium text-foreground"}>{formatMoney(spend.selectedCents)}</span> of {formatMoney(spend.budgetCents)}
-                </p>
+                </span>
                 <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-muted">
                   <span className={cn("block h-full rounded-full", over ? "bg-destructive" : "bg-foreground")} style={{ width: `${share}%` }} />
                 </span>
-              </div>
+              </Link>
             ) : null}
             <div className="mt-auto pt-1">
               {next ? (

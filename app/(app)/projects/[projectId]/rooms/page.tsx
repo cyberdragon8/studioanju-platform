@@ -24,9 +24,11 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Rooms" };
 
-export default async function RoomsPage({ params }: { params: Promise<{ projectId: string }> }) {
+export default async function RoomsPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ room?: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const [rooms, schedule, journeys, listings] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchedule(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id), listingsReady()]);
+  const [rooms, schedule, journeys, listings, query] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchedule(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id), listingsReady(), searchParams]);
+  // ?room=<id> opens that room's details, for links from elsewhere (such as a room card on the overview).
+  const openRoom = rooms.find((r) => r.id === query.room)?.id ?? null;
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
 
   // Selected spend per room, on the same GST basis as the room budgets.
@@ -45,6 +47,8 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
 
       <Panel id="rooms" data-guide="rooms.list" className="rise mb-6" flush bodyClassName="border-t-0">
         <RoomsManager
+          key={openRoom ?? ""}
+          initialOpen={openRoom}
           projectId={project.id}
           plansHref={`/projects/${project.id}/plans`}
           listingHref={listings ? `/projects/${project.id}/photos` : null}

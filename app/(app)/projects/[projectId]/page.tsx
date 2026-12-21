@@ -157,7 +157,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
             ) : undefined
           }
         >
-          <RoomsGlance rooms={rooms} roomsHref={`${base}/rooms`} />
+          <RoomsGlance rooms={rooms} roomsHref={`${base}/rooms`} budgetHref={`${base}/budget`} />
         </OverviewBlock>
       ),
     },
