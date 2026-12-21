@@ -24,20 +24,26 @@ export type AlertCard = {
   supplierName: string;
   image: string | null;
   headline: string;
-  budgetLines: string[];
-  marginLine: string | null;
+  /** For a price change: the new and old retail price, and how far it moved as a whole percentage. */
+  price: { now: string; was: string; percent: number | null; down: boolean } | null;
+  /** The effect of the change, one short figure each: client price, room and project budget, and margin. */
+  facts: AlertFact[];
   stillSelected: boolean;
   substitutes: SimilarView[];
   swappedToName: string | null;
 };
 
+export type AlertFact = { label: string; value: string; note: string | null; tone: "good" | "bad" | null };
+
 const stamp = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Brisbane" });
 
-function budgetLine(name: string, b: BudgetAfter | null): string | null {
+function budgetFact(label: string, b: BudgetAfter | null): AlertFact | null {
   if (!b) return null;
-  if (b.overByCents > 0) return `${name} is ${b.wasOver ? "still" : "now"} over its ${formatMoney(b.budgetCents)} budget, by ${formatMoney(b.overByCents)}.`;
-  return `${name} stays within its ${formatMoney(b.budgetCents)} budget, with ${formatMoney(b.budgetCents - b.spentCents)} left.`;
+  if (b.overByCents > 0) return { label, value: `Over by ${formatMoney(b.overByCents)}`, note: `${b.wasOver ? "Still over" : "Now over"} its ${formatMoney(b.budgetCents)}`, tone: "bad" };
+  return { label, value: `${formatMoney(b.budgetCents - b.spentCents)} Left`, note: `Of ${formatMoney(b.budgetCents)}`, tone: null };
 }
+
+const moved = (cents: number, upIsGood: boolean): AlertFact["tone"] => (cents > 0) === upIsGood ? "good" : "bad";
 
 export function toAlertCard(view: AlertView, showCosts: boolean): AlertCard {
   const e = view.effect;
@@ -48,18 +54,31 @@ export function toAlertCard(view: AlertView, showCosts: boolean): AlertCard {
       : view.kind === "discontinued"
         ? "The supplier no longer lists this product."
         : "The supplier shows this product as out of stock.";
-  const budgetLines =
-    view.kind === "price"
-      ? [
-          e.oldSellCents != null && e.newSellCents != null
-            ? e.budgetDeltaCents
-              ? `The client price for ${view.quantity === 1 ? "this item" : `all ${view.quantity}`} goes ${deltaWords(e.budgetDeltaCents, formatMoney).toLowerCase()}.`
-              : "The client price does not change, since this item has its own client price or the project is priced another way."
-            : null,
-          e.budgetDeltaCents ? budgetLine(view.roomName, e.room) : null,
-          e.budgetDeltaCents ? budgetLine("The project", e.project) : null,
-        ].filter((line): line is string => Boolean(line))
-      : [];
+  const isPrice = view.kind === "price";
+  const price =
+    isPrice && view.newRetailCents != null && view.oldRetailCents != null
+      ? {
+          now: formatSupplierPrice(view.newRetailCents),
+          was: formatSupplierPrice(view.oldRetailCents),
+          percent: view.oldRetailCents > 0 ? Math.round((Math.abs(view.newRetailCents - view.oldRetailCents) / view.oldRetailCents) * 100) : null,
+          down: view.newRetailCents < view.oldRetailCents,
+        }
+      : null;
+  const facts: AlertFact[] = [];
+  if (isPrice && e.oldSellCents != null && e.newSellCents != null) {
+    const label = view.quantity === 1 ? "Client Price" : `Client Price, All ${view.quantity}`;
+    facts.push(e.budgetDeltaCents ? { label, value: deltaWords(e.budgetDeltaCents, formatMoney), note: view.quantity === 1 ? `Now ${formatMoney(e.newSellCents)}` : `Now ${formatMoney(e.newSellCents)} Each`, tone: moved(e.budgetDeltaCents, false) } : { label, value: "No Change", note: "Set its own way", tone: null });
+  }
+  if (isPrice && e.budgetDeltaCents) {
+    const room = budgetFact(`${view.roomName} Budget`, e.room);
+    const project = budgetFact("Project Budget", e.project);
+    if (room) facts.push(room);
+    if (project) facts.push(project);
+  }
+  // Studio margin before GST. Never sent to anyone who cannot see costs.
+  if (showCosts && isPrice && e.marginDeltaCents != null) {
+    facts.push(e.marginDeltaCents ? { label: "Your Margin", value: deltaWords(e.marginDeltaCents, formatMoney), note: "Before GST", tone: moved(e.marginDeltaCents, true) } : { label: "Your Margin", value: "No Change", note: "Before GST", tone: null });
+  }
   return {
     id: view.id,
     kind: view.kind,
@@ -78,9 +97,8 @@ export function toAlertCard(view: AlertView, showCosts: boolean): AlertCard {
     supplierName: view.supplierName,
     image: view.image,
     headline,
-    budgetLines,
-    // Studio margin before GST. Never sent to anyone who cannot see costs.
-    marginLine: showCosts && view.kind === "price" && e.marginDeltaCents != null ? (e.marginDeltaCents ? `Your margin on this line goes ${deltaWords(e.marginDeltaCents, formatMoney).toLowerCase()}, before GST.` : "Your margin on this line does not change.") : null,
+    price,
+    facts,
     stillSelected: view.stillSelected,
     substitutes: view.substitutes.map(toSimilarView),
     swappedToName: view.swappedToName,
