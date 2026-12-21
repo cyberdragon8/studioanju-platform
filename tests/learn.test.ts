@@ -212,6 +212,7 @@ describe("help centre home", () => {
     const { getStep } = await import("@/content/learn/modules");
     const { helpIcon } = await import("@/components/help/icons");
     const { taskShowMeHref } = await import("@/lib/help/show-me");
+    const { captured } = await import("@/content/learn/manifest");
     expect(popularTasks.length).toBeGreaterThanOrEqual(8);
     expect(popularTasks.length).toBeLessThanOrEqual(12);
     for (const t of popularTasks) {
@@ -220,8 +221,11 @@ describe("help centre home", () => {
       expect(helpIcon(t.icon), t.icon).toBeDefined();
       expect(taskShowMeHref(t), t.title).toMatch(/^\/learn\/go\//);
       for (const id of t.showMe ?? []) expect(getStep(id), id).toBeDefined();
+      // Every card shows a picture of the real screen from our own Learn captures.
+      const card = captured(t.cover ?? t.picture);
+      expect(card?.light ?? card?.dark, `${t.title} card picture`).toBeDefined();
     }
-    expect(suggestedTasks).toHaveLength(6);
+    expect(suggestedTasks).toHaveLength(4);
     for (const title of suggestedTasks) expect(popularTasks.map((t) => t.title)).toContain(title);
   });
 
