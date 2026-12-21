@@ -11,7 +11,7 @@ import { pictureBlobPath, planPictureCopies, type HeldPicture } from "./pictures
 import { clearedProductVariants, productVariantColumns, tryStoreVariants } from "./picture-store";
 import { refreshProductRollups } from "./rollups";
 import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
-import { isSharedImageHost, isTurnedAway, OWN_HOST_GAP_MS, pictureHost, SHARED_HOST_CONCURRENCY } from "./picture-pace";
+import { isSharedPace, isTurnedAway, OWN_HOST_GAP_MS, paceGroup, SHARED_HOST_CONCURRENCY } from "./picture-pace";
 import { cleanText, decodeEntities } from "@/lib/scraping/entities";
 import type { ScrapedProduct } from "@/lib/scraping/types";
 
@@ -263,7 +263,7 @@ export async function copyImagesWhere(studioId: string, where: SQL, limit = 40):
   type Job = (typeof plan.fetch)[number];
   const byHost = new Map<string, Job[]>();
   for (const job of plan.fetch) {
-    const host = pictureHost(job.imageUrl) ?? "";
+    const host = paceGroup(job.imageUrl) ?? "";
     byHost.set(host, [...(byHost.get(host) ?? []), job]);
   }
 
@@ -291,7 +291,7 @@ export async function copyImagesWhere(studioId: string, where: SQL, limit = 40):
   await Promise.all(
     [...byHost].map(async ([host, list]) => {
       const queue = [...list];
-      if (host && isSharedImageHost(host)) {
+      if (host && isSharedPace(host)) {
         await Promise.all(
           Array.from({ length: Math.min(SHARED_HOST_CONCURRENCY, queue.length) }, async () => {
             for (let job = queue.shift(); job; job = queue.shift()) await copyOne(job);

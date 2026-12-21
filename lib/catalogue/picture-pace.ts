@@ -31,6 +31,27 @@ export function pictureHost(url: string): string | null {
   }
 }
 
+// A Shopify store serves its pictures through Shopify's own image network at /cdn/shop/ on the store's address,
+// not from the supplier's server, so they are paced like cdn.shopify.com. Anything else on that address is the
+// supplier's own site.
+const SHOPIFY_STORE_CDN = "#shopify-network";
+
+/** How pictures are grouped for pacing: the host, marked when the address is a Shopify store's picture network. */
+export function paceGroup(url: string): string | null {
+  const host = pictureHost(url);
+  if (!host) return null;
+  try {
+    return new URL(url).pathname.startsWith("/cdn/shop/") ? `${host}${SHOPIFY_STORE_CDN}` : host;
+  } catch {
+    return host;
+  }
+}
+
+/** True for a pacing group on a big shared image network, false for a supplier's own site. */
+export function isSharedPace(group: string): boolean {
+  return group.endsWith(SHOPIFY_STORE_CDN) || isSharedImageHost(group);
+}
+
 /** True for a big shared image network, false for a supplier's own site. */
 export function isSharedImageHost(host: string): boolean {
   return SHARED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));

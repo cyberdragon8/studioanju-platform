@@ -10,7 +10,7 @@ import { allowedByRobots, loadRobots } from "@/lib/scraping/supplier-fetch";
 import { galleryPosition, picturesToCopy } from "./gallery-plan";
 import { pictureBlobPath } from "./pictures";
 import { galleryVariantColumns, tryStoreVariants } from "./picture-store";
-import { isSharedImageHost, isTurnedAway, looksLikeChallenge, OWN_HOST_GAP_MS, pictureHost, SHARED_HOST_CONCURRENCY } from "./picture-pace";
+import { isSharedPace, isTurnedAway, looksLikeChallenge, OWN_HOST_GAP_MS, paceGroup, SHARED_HOST_CONCURRENCY } from "./picture-pace";
 
 // The ingest step that copies gallery pictures into the studio's private storage, by the same rules as main
 // pictures (upsert.ts copyImagesWhere): a picture address the studio already holds is reused and never downloaded
@@ -123,7 +123,7 @@ export async function copyGalleryWhere(studioId: string, where: SQL, limit: numb
   const byHost = new Map<string, string[]>();
   for (const [url, state] of outcome) {
     if (state !== "untried") continue;
-    const host = pictureHost(url);
+    const host = paceGroup(url);
     if (!host) {
       outcome.set(url, "failed");
       continue;
@@ -135,7 +135,7 @@ export async function copyGalleryWhere(studioId: string, where: SQL, limit: numb
   await Promise.all(
     [...byHost].map(async ([host, list]) => {
       const queue = [...list];
-      if (isSharedImageHost(host)) {
+      if (isSharedPace(host)) {
         let stopped = false;
         await Promise.all(
           Array.from({ length: Math.min(SHARED_HOST_CONCURRENCY, queue.length) }, async () => {
