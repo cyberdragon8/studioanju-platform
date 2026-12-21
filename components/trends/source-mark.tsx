@@ -1,6 +1,16 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { sourceHue, sourceInitials } from "@/lib/trends/source-mark";
 import { cn } from "@/lib/utils";
+
+/** Each source's stored logo address, by its name in lower case (lib/trends/source-logo.ts, loadSourceLogos). */
+const SourceLogoContext = createContext<Record<string, string>>({});
+
+/** Gives every mark inside it the studio's stored source logos. A source with none shows its initials. */
+export function SourceLogos({ logos, children }: { logos: Record<string, string>; children: ReactNode }) {
+  return <SourceLogoContext.Provider value={logos}>{children}</SourceLogoContext.Provider>;
+}
 
 const sizes = {
   20: "size-5 rounded-[5px] text-[9px]",
@@ -9,10 +19,21 @@ const sizes = {
 } as const;
 
 /**
- * A source's mark: its initials on a tinted square. Drawn from the name alone, so no picture is ever loaded from the
- * publisher's site. The tile is the same size everywhere it is used, so rows line up.
+ * A source's mark: its stored logo on a white tile, or its initials on a tinted square when it has none (or the logo
+ * cannot be shown). The logo is served from our own storage, so no picture is ever loaded from the publisher's site.
+ * The tile is the same size everywhere it is used, so rows line up.
  */
 export function SourceMark({ name, size = 24, className }: { name: string; size?: keyof typeof sizes; className?: string }) {
+  const src = useContext(SourceLogoContext)[name.trim().toLowerCase()];
+  const [failed, setFailed] = useState<string | null>(null);
+  if (src && failed !== src) {
+    return (
+      <span aria-hidden className={cn("inline-flex shrink-0 overflow-hidden border border-black/10 bg-white select-none", sizes[size], className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small stored logo served by our own route */}
+        <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} onError={() => setFailed(src)} className="size-full object-contain" />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden

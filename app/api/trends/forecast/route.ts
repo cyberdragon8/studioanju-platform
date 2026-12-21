@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const sourceId = String(data?.get("sourceId") ?? "");
   if (!(file instanceof File)) return error("Choose a file to upload");
   if (file.size === 0 || file.size > MAX_BYTES) return error("The file must be under 4 MB. Upload just the forecast's palette pages.");
-  const [source] = /^[0-9a-f-]{36}$/i.test(sourceId) ? await db.select().from(trendSources).where(and(eq(trendSources.studioId, ctx.studio.id), eq(trendSources.id, sourceId))).limit(1) : [];
+  const [source] = /^[0-9a-f-]{36}$/i.test(sourceId) ? await db.select({ id: trendSources.id, name: trendSources.name }).from(trendSources).where(and(eq(trendSources.studioId, ctx.studio.id), eq(trendSources.id, sourceId))).limit(1) : [];
   if (!source) return error("That source no longer exists.");
   const bytes = Buffer.from(await file.arrayBuffer());
   const image = sniffImage(bytes);

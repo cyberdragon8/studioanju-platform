@@ -1,5 +1,6 @@
-// A trend source's mark: its initials on a softly tinted square, worked out from its name alone. Nothing is fetched
-// or stored for it, so the Trends page never loads a picture from a publisher's site (no hot links, no referrer).
+// A trend source's fallback mark: its initials on a softly tinted square, worked out from its name alone, shown when
+// the source has no stored logo (lib/trends/source-logo.ts). The Trends page never loads a picture from a
+// publisher's site (no hot links, no referrer): a logo is served from our own storage.
 // The same name always gets the same initials and tint, so a source looks the same in the Sources list and in a
 // theme's Where It Comes From. Pure, so it is tested.
 

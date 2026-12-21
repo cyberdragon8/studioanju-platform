@@ -1,5 +1,6 @@
 import { ArrowUpRight, CalendarDays, History, Rss, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { after } from "next/server";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { smallAction } from "@/components/projects/workspace/ui";
@@ -9,6 +10,7 @@ import { SettingsGrid, SettingsHeader, SettingsPage } from "@/components/setting
 import { BriefCard } from "@/components/trends/brief-card";
 import { BriefActions, BriefStatus, MakeBriefButton, Momentum, RefreshWhileMaking, ThemeList, type ThemeView } from "@/components/trends/brief-panel";
 import { SourceList, type SourceView } from "@/components/trends/source-list";
+import { SourceLogos } from "@/components/trends/source-mark";
 import { TrendSettingsForm } from "@/components/trends/trend-settings-form";
 import { EmptyState } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
@@ -19,6 +21,7 @@ import { costText, TYPICAL_BRIEF_USD } from "@/lib/trends/cost";
 import { momentumTable } from "@/lib/trends/history";
 import { ensureSources, getTrendSettings, listBriefs, listSources, themesOf } from "@/lib/trends/queries";
 import { trendsReady } from "@/lib/trends/ready";
+import { fetchSourceLogos, loadSourceLogos } from "@/lib/trends/source-logo";
 import { activeBrief, monthLabel, monthOf, strengthLabels, STRENGTH_CAP, themeKindLabels } from "@/lib/trends/rules";
 import { describeCounts } from "@/lib/trends/signal-counts";
 import { isSeedKey } from "@/lib/trends/sources";
@@ -77,7 +80,10 @@ export default async function TrendsSettingsPage({ searchParams }: { searchParam
 
   const studioId = ctx.studio.id;
   await ensureSources(studioId);
-  const [settings, briefs] = await Promise.all([getTrendSettings(studioId), listBriefs(studioId)]);
+  // Any source without a logo yet has its site icon looked for once the page has been sent, never holding it up.
+  // Each site is asked at most once a month (lib/trends/source-logo.ts), and nothing happens before the migration.
+  after(() => fetchSourceLogos(studioId));
+  const [settings, briefs, logos] = await Promise.all([getTrendSettings(studioId), listBriefs(studioId), tab === "month" || tab === "sources" ? loadSourceLogos(studioId) : Promise.resolve({})]);
   const active = activeBrief(briefs);
   const thisMonth = monthOf(new Date());
 
@@ -215,8 +221,8 @@ export default async function TrendsSettingsPage({ searchParams }: { searchParam
           explain={
             <div className="grid gap-2">
               <p>Each month the official RSS or Atom feed of every switched on source is read. From each item only five things are kept: the headline, the link, the date, the source and the short summary the feed itself gives.</p>
-              <p>Articles are never copied, websites are never scraped, and no pictures are stored. Each site&apos;s robots.txt is read first and followed. A site that says no is skipped.</p>
-              <p>Each source shows a small square with its initials, made from its name here. Nothing is loaded from the publisher&apos;s site to show it.</p>
+              <p>Articles are never copied, websites are never scraped, and no article pictures are stored. Each site&apos;s robots.txt is read first and followed. A site that says no is skipped.</p>
+              <p>One small logo per source is stored: the site icon its home page names, read once and kept here. Nothing else is taken from its site. Your screens show our stored copy, never a picture from the publisher. A source with no logo shows its initials.</p>
               <p>A forecast you upload is read once into a short note of its palettes and colours. The file is not kept.</p>
             </div>
           }
@@ -334,7 +340,7 @@ export default async function TrendsSettingsPage({ searchParams }: { searchParam
       {header}
       <div className="mb-6">{strip}</div>
       {tabBar}
-      {body}
+      <SourceLogos logos={logos}>{body}</SourceLogos>
     </SettingsPage>
   );
 }

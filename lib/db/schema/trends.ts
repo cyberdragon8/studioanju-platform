@@ -71,6 +71,11 @@ export const trendSources = pgTable(
     notes: text("notes"),
     lastCollectedAt: stamp("last_collected_at"),
     lastError: text("last_error"),
+    // The source's small logo, read once from its home page's site icon (lib/trends/source-logo.ts) and kept as a
+    // 128px PNG in private storage. Null until one is found. logo_checked_at is when it was last looked for, so a
+    // site with no usable icon is tried again at most once a month.
+    logoPathname: text("logo_pathname"),
+    logoCheckedAt: stamp("logo_checked_at"),
     createdAt: stamp("created_at").notNull().defaultNow(),
     updatedAt: stamp("updated_at").notNull().defaultNow(),
   },
