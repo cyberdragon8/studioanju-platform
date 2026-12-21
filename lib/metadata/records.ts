@@ -12,6 +12,7 @@ import { getAgreement } from "@/lib/proposals/queries";
 import { getTemplate } from "@/lib/sourcing/queries";
 import { loadMemberDetail } from "@/lib/team/queries";
 import { nameForTitle } from "./index";
+import { isPrerenderAbort, safeError } from "@/lib/log/safe-error";
 
 // A page that names its record in the tab title reads that record through one of these, and so does the page
 // itself. React keeps the answer for the length of the request, so the title never costs a second lookup.
@@ -37,7 +38,7 @@ export async function recordForTitle<T>(permission: Action, id: string, find: (s
     if (!ctx || !can({ platformRole: ctx.user.platformRole, role: ctx.role }, permission)) return null;
     return valid(id) ? await find(ctx.studio.id, id) : null;
   } catch (error) {
-    console.error("Title lookup failed", error);
+    if (!isPrerenderAbort(error)) console.error("Title lookup failed", safeError(error));
     return null;
   }
 }
