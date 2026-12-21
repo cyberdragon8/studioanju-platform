@@ -240,3 +240,14 @@ describe("grouping a backfill batch", () => {
     ]);
   });
 });
+
+describe("telling a busy file store from a bad picture", () => {
+  it("retries rate limits and outages on the next run, but stamps unreadable pictures for a week", async () => {
+    const { isBusyError } = await import("@/lib/catalogue/picture-store");
+    expect(isBusyError(new Error("Vercel Blob: Failed to fetch blob: 429 Too Many Requests"))).toBe(true);
+    expect(isBusyError(new Error("Vercel Blob: Failed to fetch blob: 503 Service Unavailable"))).toBe(true);
+    expect(isBusyError(new Error("fetch failed: ECONNRESET"))).toBe(true);
+    expect(isBusyError(new Error("Input buffer contains unsupported image format"))).toBe(false);
+    expect(isBusyError(new Error("Vercel Blob: Failed to fetch blob: 404 Not Found"))).toBe(false);
+  });
+});

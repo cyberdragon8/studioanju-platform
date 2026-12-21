@@ -73,6 +73,15 @@ async function eachLimited<T>(items: T[], fn: (item: T) => Promise<void>): Promi
 const BATCH_BUDGET_MS = 120_000;
 
 /**
+ * Whether an error is the file store asking us to slow down (or briefly unavailable) rather than a picture that cannot
+ * be read. Those are tried again on the next run, not stamped for a week. Pure, so the tests can check it.
+ */
+export function isBusyError(error: unknown): boolean {
+  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+  return /\b(429|502|503|504)\b|too many requests|rate limit|service unavailable|timed? ?out|ECONNRESET|ETIMEDOUT/i.test(text);
+}
+
+/**
  * Groups the main pictures of a batch: each stored picture once, with the ids of the batch's products holding it.
  * Products whose copies were made or tried in the last week are left out. Pure, so the tests can check it.
  */
@@ -88,8 +97,10 @@ export function groupMainPictures(rows: { id: string; pathname: string | null; t
  * gallery of up to `limit` products that `where` picks. A main picture shared by several products in the batch is
  * read once. Every row is updated by its own id (never by picture path, which has no index and meant a full scan
  * of the products table per picture), all in one round trip at the end. A picture whose copies cannot be made is
- * stamped as checked and tried again after a week, so it never loops. A picture that throws is caught here: this
- * step never fails because of one bad picture. Returns how many products were tried.
+ * stamped as checked and tried again after a week, so it never loops. When the file store is busy (429 and the like)
+ * the picture is left unstamped and the batch stops starting new pictures, so the next run picks them all up again.
+ * A picture that throws is caught here: this step never fails because of one bad picture. Returns how many products
+ * were tried.
  */
 export async function makeVariantsWhere(studioId: string, where: SQL, limit: number): Promise<number> {
   const started = Date.now();
@@ -101,10 +112,15 @@ export async function makeVariantsWhere(studioId: string, where: SQL, limit: num
     .from(productImages)
     .where(and(eq(productImages.studioId, studioId), inArray(productImages.productId, rows.map((r) => r.id)), galleryMissingVariants));
 
-  const make = async (pathname: string) => {
+  let busy = false;
+  const make = async (pathname: string): Promise<StoredVariants | null | "busy"> => {
     try {
       return await storeVariants(studioId, await readPrivateFile(pathname));
     } catch (error) {
+      if (isBusyError(error)) {
+        busy = true;
+        return "busy";
+      }
       console.warn("Making picture copies failed; tried again in a week", { pathname, error: error instanceof Error ? error.message : String(error) });
       return null;
     }
@@ -112,14 +128,19 @@ export async function makeVariantsWhere(studioId: string, where: SQL, limit: num
   const updateProducts = (ids: string[], made: StoredVariants | null) => db.update(products).set(productVariantColumns(made, new Date())).where(and(eq(products.studioId, studioId), inArray(products.id, ids)));
   const updateGallery = (id: string, made: StoredVariants | null) => db.update(productImages).set(galleryVariantColumns(made, new Date())).where(and(eq(productImages.studioId, studioId), eq(productImages.id, id)));
   const updates: (ReturnType<typeof updateProducts> | ReturnType<typeof updateGallery>)[] = [];
-  const inBudget = () => Date.now() - started < BATCH_BUDGET_MS;
+  const inBudget = () => !busy && Date.now() - started < BATCH_BUDGET_MS;
   // Pictures not started within the budget are left unstamped, so the next batch picks them up.
   await eachLimited(mains, async ({ pathname, ids }) => {
-    if (inBudget()) updates.push(updateProducts(ids, await make(pathname)));
+    if (!inBudget()) return;
+    const made = await make(pathname);
+    if (made !== "busy") updates.push(updateProducts(ids, made));
   });
   await eachLimited(gallery, async (image) => {
-    if (inBudget()) updates.push(updateGallery(image.id, await make(image.pathname)));
+    if (!inBudget()) return;
+    const made = await make(image.pathname);
+    if (made !== "busy") updates.push(updateGallery(image.id, made));
   });
+  if (busy) console.warn("The file store asked us to slow down; the rest of this batch is tried on the next run");
   if (updates.length) await db.batch(updates as [(typeof updates)[number], ...(typeof updates)[number][]]);
   return rows.length;
 }
