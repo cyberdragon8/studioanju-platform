@@ -5,7 +5,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { backfillOrder, estimateCostUsd, mayContinue, nextBatchSize, nightlyLimits, priorityTier, profileNeed, usageCostUsd } from "@/lib/catalogue/knowledge-plan";
 import { matchWhere } from "@/lib/catalogue/match";
 import { averageVector, cosineSimilarity, familiesFromWords, fuseRanks, matchLimits, matchReason, traitsFromAnalysis, traitsFromLook, traitsFromProfile } from "@/lib/catalogue/match-rank";
-import { colourFamily, lookFromProfile, normaliseProfile, parseStoredProfile, pickPictures, PROFILE_VERSION, profileColumns, profileSchema, profileText, scaleFrom, type RawProfile } from "@/lib/catalogue/profile";
+import { clipWords, colourFamily, lookFromProfile, normaliseProfile, parseStoredProfile, pickPictures, PROFILE_VERSION, profileColumns, profileSchema, profileText, scaleFrom, wholeSummary, type RawProfile } from "@/lib/catalogue/profile";
 
 const raw = (extra: Partial<RawProfile> = {}): RawProfile => ({
   productType: "Sofa",
@@ -278,5 +278,26 @@ describe("backfill priority and cost guard", () => {
     expect(nightlyLimits({})).toEqual({ maxProducts: 3000, budgetUsd: 5, batchSize: 25 });
     expect(nightlyLimits({ KNOWLEDGE_NIGHTLY_MAX: "500", KNOWLEDGE_NIGHTLY_BUDGET_USD: "2.5" })).toMatchObject({ maxProducts: 500, budgetUsd: 2.5 });
     expect(nightlyLimits({ KNOWLEDGE_NIGHTLY_MAX: "999999", KNOWLEDGE_NIGHTLY_BUDGET_USD: "nope" })).toMatchObject({ maxProducts: 20000, budgetUsd: 5 });
+  });
+});
+
+describe("profile text lengths", () => {
+  it("cuts long text after a whole word, never on a joining word", () => {
+    expect(clipWords("rounded plinth base on timber ball feet with black slatted detail", 60)).toBe("rounded plinth base on timber ball feet with black slatted");
+    expect(clipWords("oak legs with a brass cap", 18)).toBe("oak legs");
+    expect(clipWords("short", 60)).toBe("short");
+    expect(clipWords("averyveryverylongword", 5)).toBe("avery");
+  });
+
+  it("keeps a whole base in a new profile", () => {
+    const base = "rounded plinth base on timber ball feet with black slatted detail";
+    expect(normaliseProfile(raw({ base }), { widthMm: null, depthMm: null, heightMm: null, pictures: 1 }).base).toBe(base);
+  });
+
+  it("ends a stored summary that was cut on its last whole sentence", () => {
+    const cut = `${"A low sofa. ".repeat(41)}Soft and wi`.slice(0, 500);
+    expect(cut.length).toBe(500);
+    expect(wholeSummary(cut).endsWith("sofa.")).toBe(true);
+    expect(wholeSummary("A low sofa.")).toBe("A low sofa.");
   });
 });

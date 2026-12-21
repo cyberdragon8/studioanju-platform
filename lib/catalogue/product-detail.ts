@@ -6,7 +6,7 @@ import { WALKWAY_MM } from "@/lib/plans/layout";
 import { formatMoney } from "@/lib/pricing/money";
 import { isPriceOnApplication, POA_LABEL } from "@/lib/pricing/poa";
 import { productTypeName } from "./product-types";
-import type { ProductProfile } from "./profile";
+import { wholeWords, type ProductProfile } from "./profile";
 
 // ----- About This Piece -----
 
@@ -65,26 +65,43 @@ export function profileRows(p: ProductProfile | null | undefined): AttributeRow[
   };
 
   const type = p.productType && p.productType !== "other" ? productTypeName(p.productType) : "";
-  const sub = (p.subType ?? "").trim();
+  // Text read back without a part word at its end: older profiles were cut at these lengths, sometimes mid word.
+  const w = wholeWords;
+  const sub = w(p.subType, 60);
   const category = CATEGORY_NAMES[p.category] ?? "";
   text("category", "Category", [category, sub ? titleWords(sub) : type].filter(Boolean).join(", "));
-  chips("style", "Style", (p.styles ?? []).map((s) => s.tag));
-  const swatches = (p.palette ?? []).filter((c) => HEX.test(c.hex ?? "")).map((c) => ({ hex: c.hex.toLowerCase(), name: titleWords(c.name || c.family || "") }));
+  chips("style", "Style", (p.styles ?? []).map((s) => w(s.tag, 40)));
+  const swatches = (p.palette ?? []).filter((c) => HEX.test(c.hex ?? "")).map((c) => ({ hex: c.hex.toLowerCase(), name: titleWords(w(c.name, 40) || c.family || "") }));
   if (swatches.length) rows.push({ key: "palette", label: "Palette", kind: "swatches", swatches });
-  text("materials", "Materials", listWords([p.primaryMaterial ?? "", ...(p.secondaryMaterials ?? [])]));
-  text("finishes", "Finishes", listWords(p.finishes ?? []));
+  text("materials", "Materials", listWords([w(p.primaryMaterial, 40), ...(p.secondaryMaterials ?? []).map((m) => w(m, 40))]));
+  text("finishes", "Finishes", listWords((p.finishes ?? []).map((f) => w(f, 60))));
   const u = p.upholstery;
-  if (u && u.type && u.type !== "none") text("upholstery", "Upholstery", listWords([u.fabric ?? "", u.texture ?? "", u.type === "fixed" ? "fixed cover" : u.type]));
-  text("base", "Base and Legs", listWords([p.base ?? ""]));
-  text("shape", "Shape", listWords([p.shape ?? "", ...(p.silhouette ?? [])]));
+  if (u && u.type && u.type !== "none") text("upholstery", "Upholstery", listWords([w(u.fabric, 40), w(u.texture, 30), u.type === "fixed" ? "fixed cover" : u.type]));
+  text("base", "Base and Legs", listWords([w(p.base, 60)]));
+  text("shape", "Shape", listWords([p.shape ?? "", ...(p.silhouette ?? []).map((x) => w(x, 40))]));
   text("scale", "Scale", p.scale ? SCALE_NAMES[p.scale] ?? "" : "");
   chips("rooms", "Best In", (p.rooms ?? []).map((r) => ROOM_NAMES[r] ?? r));
   text("indoor", "Indoor or Outdoor", p.indoorOutdoor === "both" ? "Indoor and outdoor" : p.indoorOutdoor === "outdoor" ? "Outdoor" : p.indoorOutdoor === "indoor" ? "Indoor" : "");
   text("feel", "Feel", feelWords(p.formality));
-  chips("era", "Influence", p.era ?? []);
-  text("care", "Care", listWords(p.care ?? []));
-  text("sustainability", "Sustainability", listWords(p.sustainability ?? []));
+  chips("era", "Influence", (p.era ?? []).map((e) => w(e, 40)));
+  text("care", "Care", listWords((p.care ?? []).map((c) => w(c, 80))));
+  text("sustainability", "Sustainability", listWords((p.sustainability ?? []).map((c) => w(c, 80))));
   return rows;
+}
+
+export type AttributeGroup = { key: string; title: string; rows: AttributeRow[] };
+
+// Which group each row sits in under About This Piece, in the order they are shown.
+const GROUPS: { key: string; title: string; rows: string[] }[] = [
+  { key: "look", title: "Look", rows: ["style", "era", "feel", "palette"] },
+  { key: "made", title: "Made Of", rows: ["materials", "finishes", "upholstery", "base", "shape", "care", "sustainability"] },
+  { key: "suits", title: "Where It Suits", rows: ["category", "rooms", "indoor", "scale"] },
+];
+
+/** The rows under About This Piece in three groups: Look, Made Of and Where It Suits. Empty groups are left out. */
+export function aboutGroups(rows: readonly AttributeRow[]): AttributeGroup[] {
+  const byKey = new Map(rows.map((r) => [r.key, r]));
+  return GROUPS.map((g) => ({ key: g.key, title: g.title, rows: g.rows.map((k) => byKey.get(k)).filter((r): r is AttributeRow => Boolean(r)) })).filter((g) => g.rows.length);
 }
 
 // ----- Options and price -----
@@ -259,6 +276,11 @@ export function whenText(at: Date, now: Date = new Date()): string {
   if (ago === 1) return `Yesterday ${time}`;
   if (ago > 1 && ago < 7) return `${WEEKDAYS[b.getUTCDay()]} ${time}`;
   return new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Brisbane" }).format(at);
+}
+
+/** "Today, 2:14 pm" or "Monday, 2:14 pm" within the week, otherwise "14 Dec 2026". For a Catalogue Updated label. */
+export function updatedText(at: Date, now: Date = new Date()): string {
+  return whenText(at, now).replace(/^([A-Za-z]+) (\d)/, "$1, $2");
 }
 
 // ----- Price history -----

@@ -8,6 +8,13 @@ import { cn } from "@/lib/utils";
 
 const round = "inline-flex size-10 items-center justify-center rounded-full bg-card/90 text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.08] backdrop-blur transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40";
 
+// A small picture in a strip. Its edge is drawn inside the box, on a layer above the picture, so the strip's
+// scrolling never clips it, the chosen one's darker edge shows evenly on all four sides, and nothing moves when the
+// choice changes. Keyboard focus is an outline drawn inside too. The pictures sit on white in both themes, so the
+// edges are a fixed near black rather than the theme's text colour, which is pale in the dark theme.
+const thumb =
+  "relative block overflow-hidden bg-white transition-opacity after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-inset after:ring-black/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#141311]";
+
 /** A swipe this far sideways, in CSS pixels, moves to the next or previous picture. */
 const SWIPE_PX = 40;
 
@@ -70,7 +77,7 @@ export function ProductGallery({ items, name }: { items: GalleryItem[]; name: st
       </div>
 
       {count > 1 ? (
-        <ul aria-label="All pictures" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+        <ul aria-label="All pictures" className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
           {items.map((p, i) => (
             <li key={p.original} className="shrink-0">
               <button
@@ -78,7 +85,7 @@ export function ProductGallery({ items, name }: { items: GalleryItem[]; name: st
                 aria-label={`Show picture ${i + 1}`}
                 aria-current={i === index ? "true" : undefined}
                 onClick={() => setIndex(i)}
-                className={cn("block size-16 overflow-hidden rounded-xl bg-white ring-1 transition sm:size-20", i === index ? "ring-2 ring-foreground" : "ring-foreground/[0.08] opacity-80 hover:opacity-100")}
+                className={cn(thumb, "size-16 rounded-xl sm:size-20", i === index ? "after:ring-2 after:ring-[#141311]" : "opacity-80 hover:opacity-100")}
               >
                 <CataloguePicture picture={p.thumb} alt="" className="size-full object-contain p-1.5" />
               </button>
@@ -218,7 +225,7 @@ function Lightbox({ items, name, index, onIndex, onClose }: { items: GalleryItem
         <ul aria-label="All pictures" className="flex justify-center gap-2 overflow-x-auto px-4 py-3">
           {items.map((p, i) => (
             <li key={p.original} className="shrink-0">
-              <button type="button" aria-label={`Show picture ${i + 1}`} aria-current={i === index ? "true" : undefined} onClick={() => onIndex(i)} className={cn("block size-14 overflow-hidden rounded-lg bg-white ring-1", i === index ? "ring-2 ring-foreground" : "ring-foreground/[0.08] opacity-70 hover:opacity-100")}>
+              <button type="button" aria-label={`Show picture ${i + 1}`} aria-current={i === index ? "true" : undefined} onClick={() => onIndex(i)} className={cn(thumb, "size-14 rounded-lg", i === index ? "after:ring-2 after:ring-[#141311]" : "opacity-70 hover:opacity-100")}>
                 <CataloguePicture picture={p.thumb} alt="" className="size-full object-contain p-1" />
               </button>
             </li>

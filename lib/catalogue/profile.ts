@@ -96,8 +96,50 @@ export const profileSchema = z.object({
 });
 export type RawProfile = z.infer<typeof profileSchema>;
 
+// Short joining words a clipped phrase should not end on, such as "with" in "ball feet with".
+const JOINERS = new Set(["and", "or", "of", "the", "a", "an", "in", "on", "with", "to", "for", "at", "by", "from", "over", "under"]);
+const tidyEnd = (text: string) => {
+  const words = text.replace(/[\s,;:/&(-]+$/, "").split(" ");
+  while (words.length > 1 && JOINERS.has(words[words.length - 1].toLowerCase())) words.pop();
+  return words.join(" ").replace(/[\s,;:/&(-]+$/, "");
+};
+
+/**
+ * Text of at most max characters, cut after the last whole word rather than in the middle of one, and never ending
+ * on a joining word such as "with". A single word longer than max is the only thing ever cut inside a word.
+ */
+export function clipWords(text: string, max: number): string {
+  const t = text.trim().replace(/\s+/g, " ");
+  if (t.length <= max) return t;
+  if (t[max] === " ") return tidyEnd(t.slice(0, max));
+  const space = t.lastIndexOf(" ", max);
+  return space > 0 ? tidyEnd(t.slice(0, space)) : t.slice(0, max);
+}
+
+/**
+ * Text read back from a stored profile, without a part word at the end. Profiles stored before clipWords were cut at
+ * a fixed length, sometimes inside a word ("black slatted d"), so text exactly that long loses its last word.
+ */
+export function wholeWords(text: string | null | undefined, cappedAt: number): string {
+  const t = (text ?? "").trim();
+  if ((text ?? "").length !== cappedAt || !t.includes(" ")) return t;
+  return tidyEnd(t.slice(0, t.lastIndexOf(" ")));
+}
+
+/** The longest a stored summary and a stored base are. Bases were 60 before clipWords. */
+const SUMMARY_MAX = 500;
+const BASE_MAX = 120;
+
+/** A stored summary, ending on a whole sentence where it was cut, or else on a whole word. */
+export function wholeSummary(text: string | null | undefined): string {
+  const t = (text ?? "").trim();
+  if ((text ?? "").length !== SUMMARY_MAX || /[.!?]$/.test(t)) return t;
+  const stop = Math.max(t.lastIndexOf(". "), t.lastIndexOf("! "), t.lastIndexOf("? "));
+  return stop > 0 ? t.slice(0, stop + 1) : wholeWords(t, t.length);
+}
+
 const clean = (items: readonly (string | null | undefined)[], max: number, maxLength = 60) =>
-  [...new Set(items.map((t) => (t ?? "").trim().toLowerCase().replace(/\s+/g, " ").slice(0, maxLength)).filter(Boolean))].slice(0, max);
+  [...new Set(items.map((t) => clipWords((t ?? "").toLowerCase(), maxLength)).filter(Boolean))].slice(0, max);
 const unit = (n: number) => (Number.isFinite(n) ? Math.round(Math.max(0, Math.min(1, n)) * 100) / 100 : 0);
 const pick = <T extends string>(value: string, allowed: readonly T[]): T | null => {
   const v = value.trim().toLowerCase();
@@ -170,27 +212,27 @@ export function normaliseProfile(raw: RawProfile, ctx: { widthMm: number | null;
   const typeKey = raw.productType.trim().toLowerCase().replace(/\s+/g, "_");
   const productType = raw.isSwatchOrSample ? "swatch_or_sample" : isProductType(typeKey) ? typeKey : "other";
   const styles = raw.styles
-    .map((s) => ({ tag: s.tag.trim().toLowerCase().slice(0, 40), weight: unit(s.weight) }))
+    .map((s) => ({ tag: clipWords(s.tag.toLowerCase(), 40), weight: unit(s.weight) }))
     .filter((s) => s.tag)
     .filter((s, i, all) => all.findIndex((o) => o.tag === s.tag) === i)
     .sort((a, b) => b.weight - a.weight)
     .slice(0, 6);
   const palette = raw.palette
-    .map((c) => ({ hex: c.hex.trim().toLowerCase().replace(/^(?!#)/, "#"), name: c.name.trim().toLowerCase().slice(0, 40), share: unit(c.share) }))
+    .map((c) => ({ hex: c.hex.trim().toLowerCase().replace(/^(?!#)/, "#"), name: clipWords(c.name.toLowerCase(), 40), share: unit(c.share) }))
     .filter((c) => HEX.test(c.hex))
     .map((c) => ({ ...c, family: colourFamily(c.hex, c.name) }))
     .sort((a, b) => b.share - a.share)
     .slice(0, 5);
   const fabric = raw.upholstery.fabric.trim().toLowerCase();
   const uType = raw.upholstery.type.trim().toLowerCase();
-  const upholstery = uType && uType !== "none" ? { type: uType.slice(0, 30), fabric: fabric ? fabric.slice(0, 40) : null, texture: raw.upholstery.texture.trim().toLowerCase().slice(0, 30) || null } : null;
+  const upholstery = uType && uType !== "none" ? { type: uType.slice(0, 30), fabric: fabric ? clipWords(fabric, 40) : null, texture: clipWords(raw.upholstery.texture.toLowerCase(), 30) || null } : null;
   const io = pick(raw.indoorOutdoor, ["indoor", "outdoor", "both"] as const) ?? (categoryOf(productType) === "outdoor" ? "outdoor" : "indoor");
-  const primary = raw.primaryMaterial.trim().toLowerCase().slice(0, 40) || null;
+  const primary = clipWords(raw.primaryMaterial.toLowerCase(), 40) || null;
   return {
     version: PROFILE_VERSION,
     productType,
     category: categoryOf(productType),
-    subType: raw.subType.trim().toLowerCase().slice(0, 60) || productTypeName(productType).toLowerCase(),
+    subType: clipWords(raw.subType.toLowerCase(), 60) || productTypeName(productType).toLowerCase(),
     placeable: isPlaceableType(productType),
     styles,
     palette,
@@ -198,7 +240,7 @@ export function normaliseProfile(raw: RawProfile, ctx: { widthMm: number | null;
     secondaryMaterials: clean(raw.secondaryMaterials, 5, 40).filter((m) => m !== primary),
     finishes: clean(raw.finishes, 5),
     upholstery,
-    base: raw.base.trim().toLowerCase().slice(0, 60) || null,
+    base: clipWords(raw.base.toLowerCase(), BASE_MAX) || null,
     silhouette: clean(raw.silhouette, 5, 40),
     shape: pick(raw.shape, ["round", "oval", "square", "rectangular", "organic", "irregular"] as const),
     scale: scaleFrom(productType, ctx),
@@ -210,7 +252,7 @@ export function normaliseProfile(raw: RawProfile, ctx: { widthMm: number | null;
     care: clean(raw.care, 4, 80),
     sustainability: clean(raw.sustainability, 4, 80),
     features: clean(raw.features, 6, 40),
-    summary: raw.summary.trim().replace(/\s+/g, " ").slice(0, 500),
+    summary: clipWords(raw.summary, SUMMARY_MAX),
     pictures: ctx.pictures,
   };
 }

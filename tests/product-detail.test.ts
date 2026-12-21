@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceOf, dimensionsText, leadTimeText, optionAxes, pickVariant, pricePoints, priceSpread, priceView, profileRows, scaleNote, sparkline, whenText, type DetailVariant } from "@/lib/catalogue/product-detail";
+import { aboutGroups, choiceOf, dimensionsText, leadTimeText, optionAxes, pickVariant, pricePoints, priceSpread, priceView, profileRows, scaleNote, sparkline, updatedText, whenText, type DetailVariant } from "@/lib/catalogue/product-detail";
 import type { ProductProfile } from "@/lib/catalogue/profile";
 import { POA_LABEL } from "@/lib/pricing/poa";
 
@@ -150,5 +150,26 @@ describe("Size, lead time and dates", () => {
     expect(whenText(new Date("2026-12-20T16:14:00Z"), now)).toBe("Today 2:14 am");
     expect(whenText(new Date("2026-12-18T05:30:00Z"), now)).toBe("Friday 3:30 pm");
     expect(whenText(new Date("2026-12-01T05:30:00Z"), now)).toBe("1 Dec 2026");
+  });
+
+  it("writes Catalogue Updated with a comma after the day", () => {
+    const now = new Date("2026-12-21T02:00:00Z");
+    expect(updatedText(new Date("2026-12-21T04:42:00Z"), now)).toBe("Today, 2:42 pm");
+    expect(updatedText(new Date("2026-12-18T05:30:00Z"), now)).toBe("Friday, 3:30 pm");
+    expect(updatedText(new Date("2026-12-01T05:30:00Z"), now)).toBe("1 Dec 2026");
+  });
+
+  it("groups About This Piece into Look, Made Of and Where It Suits, leaving out empty groups", () => {
+    const groups = aboutGroups(profileRows(profile()));
+    expect(groups.map((g) => g.title)).toEqual(["Look", "Made Of", "Where It Suits"]);
+    expect(groups.flatMap((g) => g.rows).length).toBe(profileRows(profile()).length);
+    expect(aboutGroups([{ key: "materials", label: "Materials", kind: "text", text: "Oak" }]).map((g) => g.key)).toEqual(["made"]);
+  });
+
+  it("never shows a stored base cut inside a word", () => {
+    const base = "rounded plinth base on timber ball feet with black slatted d";
+    expect(base.length).toBe(60);
+    const row = profileRows(profile({ base })).find((r) => r.key === "base");
+    expect(row?.kind === "text" && row.text).toBe("Rounded plinth base on timber ball feet with black slatted");
   });
 });

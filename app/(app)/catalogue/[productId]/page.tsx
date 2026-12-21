@@ -14,8 +14,9 @@ import { ProductGallery } from "@/components/catalogue/product-gallery";
 import { AboutThisPiece, pill, PriceSparkline, ProductRow, SupplierCard, UsedInProjects } from "@/components/catalogue/product-detail-sections";
 import { routeHelp } from "@/content/help/registry";
 import { leadDaysFromText } from "@/lib/catalogue/alternatives";
-import { dimensionsText, leadTimeText, pricePoints, profileRows, scaleNote, whenText, type DetailVariant } from "@/lib/catalogue/product-detail";
+import { dimensionsText, leadTimeText, pricePoints, profileRows, scaleNote, updatedText, type DetailVariant } from "@/lib/catalogue/product-detail";
 import { alsoFromSupplier, lastSupplierUpdate, loadGallery, loadProfile, shopTheLook, usedInProjects } from "@/lib/catalogue/product-page";
+import { wholeSummary } from "@/lib/catalogue/profile";
 import { isFlat } from "@/lib/plans/layout";
 import { loadSupplierAddresses } from "@/lib/suppliers/address";
 import { supplierLocation } from "@/lib/suppliers/location";
@@ -183,7 +184,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       </div>
 
       <div className="mt-10 grid gap-6 sm:mt-12 sm:gap-8">
-        <AboutThisPiece summary={profile?.summary?.trim() || null} rows={profileRows(profile)} />
+        <AboutThisPiece summary={wholeSummary(profile?.summary) || null} rows={profileRows(profile)} />
 
         <SupplierCard
           supplier={{
@@ -198,7 +199,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
             contactName: supplier.contactName,
             email: supplier.orderEmail,
             phone: supplier.phone,
-            updated: updatedAt ? `Updated ${whenText(updatedAt)}` : null,
+            updated: updatedAt ? updatedText(updatedAt) : null,
           }}
           askHref={askHref}
           productUrl={product.url}
