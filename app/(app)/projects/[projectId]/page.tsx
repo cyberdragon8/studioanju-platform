@@ -60,9 +60,10 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const base = `/projects/${project.id}`;
-  const summary = await loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive);
-  const [overview, setupFacts, journeys, designers] = await Promise.all([
-    loadOverviewOnce(ctx.studio.id, ctx.user.id, project.id, project.stage, project.budgetCents, showCosts, summary.unreadMessages),
+  // The summary (shared with the layout) feeds the overview; everything else is read alongside it, not after it.
+  const [summary, overview, setupFacts, journeys, designers] = await Promise.all([
+    loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive),
+    loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive).then((s) => loadOverviewOnce(ctx.studio.id, ctx.user.id, project.id, project.stage, project.budgetCents, showCosts, s.unreadMessages)),
     // The setup checklist never stops the overview loading.
     checklistFacts(ctx.studio.id, project).catch(() => null),
     loadRoomJourneys(ctx.studio.id, project.id),

@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
-import { isActive, NavCount, navIcons, type AccountLink, type NavItem } from "./nav";
-import { InboxBell } from "./inbox-bell";
+import { isActive, ItemCount, navIcons, type AccountLink, type NavItem } from "./nav";
+import { inboxTotal, LiveInboxBell, WithCounts } from "./shell-counts";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "./nav-cookies";
 import { SidebarSearchButton } from "./command-palette";
 import { AccountMenu } from "./account-menu";
@@ -31,7 +31,7 @@ export function Sidebar({
   email,
   initialCollapsed,
   initialClosed,
-  inboxCount,
+  hasInbox,
   canSearch = false,
 }: {
   items: NavItem[];
@@ -44,8 +44,8 @@ export function Sidebar({
   email: string;
   initialCollapsed: boolean;
   initialClosed: string[];
-  /** New items in the inbox, or null for people who have no inbox. */
-  inboxCount: number | null;
+  /** Whether this person has an inbox, and so the bell. Its number arrives with the shell's counts. */
+  hasInbox: boolean;
   /** Studio users get the Search button for the command palette. */
   canSearch?: boolean;
 }) {
@@ -91,7 +91,7 @@ export function Sidebar({
           )}
         </Link>
         <div className={cn("flex shrink-0 items-center", collapsed ? "flex-col gap-3" : "gap-0.5")}>
-          {inboxCount !== null ? <InboxBell count={inboxCount} placement="sidebar" /> : null}
+          {hasInbox ? <LiveInboxBell placement="sidebar" /> : null}
           <button
             type="button"
             onClick={toggleRail}
@@ -154,7 +154,7 @@ export function Sidebar({
                           >
                             <Icon aria-hidden className={cn("size-[18px] shrink-0", active ? "text-brand-soft" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground/80")} strokeWidth={1.6} />
                             <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
-                            {collapsed ? (item.count ? <span className="sr-only">, {item.count} unread</span> : null) : <NavCount count={item.count} />}
+                            {collapsed ? <CollapsedCount item={item} /> : <ItemCount item={item} />}
                           </Link>
                         </li>
                       );
@@ -194,4 +194,10 @@ export function Sidebar({
       </div>
     </aside>
   );
+}
+
+/** In the slim strip the number is read out, not shown. */
+function CollapsedCount({ item }: { item: NavItem }) {
+  if (item.liveCount) return <WithCounts render={(c) => (inboxTotal(c) ? <span className="sr-only">, {inboxTotal(c)} unread</span> : null)} />;
+  return item.count ? <span className="sr-only">, {item.count} unread</span> : null;
 }

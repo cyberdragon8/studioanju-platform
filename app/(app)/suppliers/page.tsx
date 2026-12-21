@@ -18,6 +18,8 @@ import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
 import { loadUpdateStatus } from "@/lib/scraping/updates";
 import { loadSupplierLogos } from "@/lib/suppliers/logo";
 import { tierLabels } from "@/lib/validation/catalogue";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -33,7 +35,7 @@ function daysAgo(days: number) {
 
 const percent = (bps: number) => String(Math.round(bps) / 100).replace(/\.0+$/, "");
 
-export default async function SuppliersPage({ searchParams }: { searchParams: Promise<{ open?: string | string[] }> }) {
+async function SuppliersPage({ searchParams }: { searchParams: Promise<{ open?: string | string[] }> }) {
   const ctx = await requirePermission("suppliers.manage");
   const studioId = ctx.studio.id;
   const { open } = await searchParams;
@@ -156,5 +158,14 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
         <SupplierList rows={data} initialOpen={typeof open === "string" ? open : null} week={{ added: Number(added?.n ?? 0), priceChanges: Number(changes?.n ?? 0) }} />
       )}
     </>
+  );
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof SuppliersPage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="figures-list" compactHeader />}>
+      <SuppliersPage {...props} />
+    </Suspense>
   );
 }

@@ -43,7 +43,10 @@ export const auth = betterAuth({
       platformRole: { type: "string", required: false, input: false },
     },
   },
-  session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
+  // The session is also kept in a short-lived signed cookie, so most page loads skip the session lookup in the
+  // database. getContext still checks the session row in the same query as the studio, so a device signed out
+  // elsewhere is turned away on its next page. The app refreshes the cookie in the background (SessionKeepAlive).
+  session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 5 * 60 } },
   // Every new session is a sign in. It is recorded with the way in, the device and the approximate place, for the
   // Team pages and each person's own Security page. Recording never blocks a sign in.
   // Sending the code happens after the response, so a real address and an unknown one answer in the same time

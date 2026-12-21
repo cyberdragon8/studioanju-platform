@@ -1,10 +1,10 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { memberships, studios } from "@/lib/db/schema";
+import { memberships, sessions, studios, users } from "@/lib/db/schema";
 import { auth } from "./index";
 import { can, type Action, type StudioRole } from "./permissions";
 
@@ -14,18 +14,28 @@ export type StudioContext = {
   role: StudioRole;
 };
 
-// The Better Auth session for this request. One lookup per request.
+// The Better Auth session for this request. Usually read from the signed session cookie cache, so most requests
+// skip the database here. One lookup per request.
 const getAuthSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
 // The signed-in user with their studio and role, or null. One lookup per request.
+// The session cookie cache can be a few minutes old, so this one query also checks that the session row still
+// exists and has not expired, and reads the person's name and platform role fresh. Signing a device out, removing
+// someone from the team or changing their role therefore applies on the very next page, as it did before.
 export const getContext = cache(async (): Promise<StudioContext | null> => {
   const session = await getAuthSession();
   if (!session) return null;
 
   const rows = await db
-    .select({ role: memberships.role, studio: studios })
+    .select({
+      role: memberships.role,
+      studio: { id: studios.id, name: studios.name, slug: studios.slug },
+      user: { id: users.id, name: users.name, email: users.email, platformRole: users.platformRole },
+    })
     .from(memberships)
     .innerJoin(studios, eq(memberships.studioId, studios.id))
+    .innerJoin(users, eq(memberships.userId, users.id))
+    .innerJoin(sessions, and(eq(sessions.id, session.session.id), eq(sessions.userId, memberships.userId), gt(sessions.expiresAt, new Date())))
     .where(eq(memberships.userId, session.user.id))
     .orderBy(memberships.createdAt)
     .limit(1);
@@ -33,13 +43,8 @@ export const getContext = cache(async (): Promise<StudioContext | null> => {
   if (!membership) return null;
 
   return {
-    user: {
-      id: session.user.id,
-      name: session.user.name,
-      email: session.user.email,
-      platformRole: (session.user as { platformRole?: string | null }).platformRole ?? null,
-    },
-    studio: { id: membership.studio.id, name: membership.studio.name, slug: membership.studio.slug },
+    user: { id: membership.user.id, name: membership.user.name, email: membership.user.email, platformRole: membership.user.platformRole ?? null },
+    studio: membership.studio,
     role: membership.role,
   };
 });

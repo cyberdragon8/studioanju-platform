@@ -10,6 +10,8 @@ import { requirePermission } from "@/lib/auth/session";
 import { loadClientsOverview } from "@/lib/clients/overview";
 import { formatMoney } from "@/lib/pricing/money";
 import { todayInBrisbane } from "@/lib/xero/drafts";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -20,7 +22,7 @@ const primaryLink = "inline-flex h-10 items-center gap-2 rounded-md bg-primary p
 const whole = (cents: number) => formatMoney(Math.round(cents / 100) * 100);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
+async function ClientsPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const [ctx, { open }] = await Promise.all([requirePermission("projects.manage"), searchParams]);
   // What clients owe is invoice money, so only people who may see costs get it, as on the client page.
   const canSeeMoney = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
@@ -65,5 +67,14 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </>
       )}
     </>
+  );
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof ClientsPage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="figures-list" />}>
+      <ClientsPage {...props} />
+    </Suspense>
   );
 }

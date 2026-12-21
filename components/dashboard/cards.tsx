@@ -211,6 +211,17 @@ export function RecentActivityCard({ activity, now }: { activity: StudioActivity
 }
 
 /** Cash expected in and out over the next four weeks: four figures and a bar for each week. */
+/** The Next Four Weeks card's place while the forecast loads. */
+export function CashSkeleton({ className }: { className?: string }) {
+  return <div role="status" aria-label="Loading" className={cn("h-72 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none", className)} />;
+}
+
+/** The Next Four Weeks card once the forecast arrives. Nothing if it could not be read. */
+export async function CashCardAsync({ cash, className }: { cash: Promise<NextFourWeeks | null>; className?: string }) {
+  const weeks = await cash;
+  return weeks ? <CashCard cash={weeks} className={className} /> : null;
+}
+
 export function CashCard({ cash, className }: { cash: NextFourWeeks; className?: string }) {
   const low = cash.lowest;
   const flat = cash.weeks.every((w) => w.closingCents === cash.weeks[0]?.closingCents);

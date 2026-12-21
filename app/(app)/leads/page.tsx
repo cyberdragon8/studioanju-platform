@@ -17,6 +17,8 @@ import { listLeads } from "@/lib/leads/queries";
 import { leadTabHref, leadTabStatus, resolveLeadTab, type LeadTab } from "@/lib/leads/tabs";
 import { formatMoney } from "@/lib/pricing/money";
 import { todayInBrisbane } from "@/lib/xero/drafts";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -34,7 +36,7 @@ const stageEmpty: Record<Exclude<LeadTab, "overview" | "all">, string> = {
   lost: "Nothing lost.",
 };
 
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ view?: string; tab?: string }> }) {
+async function LeadsPage({ searchParams }: { searchParams: Promise<{ view?: string; tab?: string }> }) {
   const [ctx, params] = await Promise.all([requirePermission("projects.manage"), searchParams]);
   const rows = await listLeads(ctx.studio.id);
   const cards = rows.map(toLeadCard);
@@ -144,5 +146,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         </EmptyState>
       )}
     </>
+  );
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof LeadsPage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="board" />}>
+      <LeadsPage {...props} />
+    </Suspense>
   );
 }

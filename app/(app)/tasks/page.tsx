@@ -13,6 +13,8 @@ import { loadMyTasks, loadStudioTasks, openTaskLoad, projectChoices } from "@/li
 import { cn } from "@/lib/utils";
 import { phaseFromParam, pickablePhases } from "@/lib/projects/steps";
 import { brisbaneDate } from "@/lib/weekly/week";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -23,14 +25,15 @@ const one = (value: string | string[] | undefined) => (typeof value === "string"
 const isId = (value: string) => /^[0-9a-f-]{36}$/.test(value);
 
 // My Tasks for everyone in the studio, and Studio Tasks for studio admins. Clients never reach this page.
-export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
+async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const [ctx, query] = await Promise.all([requirePermission("projects.manage"), searchParams]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
   const seesStudio = canSeeStudioTasks(actor);
   const studio = seesStudio && query.view === "studio";
   const now = new Date();
   const today = brisbaneDate(now);
-  const projects = await projectChoices(ctx.studio.id);
+  // My Tasks is read alongside the project list rather than after it.
+  const [projects, myTasks] = await Promise.all([projectChoices(ctx.studio.id), studio ? null : loadMyTasks(ctx.studio.id, ctx.user.id)]);
 
   const tab = (href: string, label: string, current: boolean) => (
     <Link href={href} aria-current={current ? "page" : undefined} className={cn("inline-flex h-11 items-center rounded-md px-5 font-medium transition-colors pointer-fine:h-9", current ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}>
@@ -51,12 +54,15 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         </nav>
       ) : null}
 
-      {studio ? <StudioTasks studioId={ctx.studio.id} query={query} projects={projects} today={today} now={now} /> : <MyTasks tasks={await loadMyTasks(ctx.studio.id, ctx.user.id)} projects={projects} userId={ctx.user.id} today={today} now={now.toISOString()} />}
+      {studio ? <StudioTasks studioId={ctx.studio.id} query={query} projects={projects} today={today} now={now} /> : <MyTasks tasks={myTasks ?? []} projects={projects} userId={ctx.user.id} today={today} now={now.toISOString()} />}
     </>
   );
 }
 
 async function StudioTasks({ studioId, query, projects, today, now }: { studioId: string; query: Record<string, string | string[] | undefined>; projects: { id: string; name: string }[]; today: string; now: Date }) {
+  // The open task load needs no filter, so it is read alongside the team.
+  const loadPromise = openTaskLoad(studioId);
+  loadPromise.catch(() => {}); // Awaited below. This only keeps an early failure above from being reported as unhandled.
   const team = await listDesigners(studioId);
   const person = one(query.person);
   const project = one(query.project);
@@ -70,7 +76,7 @@ async function StudioTasks({ studioId, query, projects, today, now }: { studioId
     phase: phase === "custom" ? phase : phaseFromParam(phase) === "installation" ? null : phaseFromParam(phase),
     status: isStatus(status) ? status : null,
   };
-  const [tasks, load] = await Promise.all([loadStudioTasks(studioId, filter), openTaskLoad(studioId)]);
+  const [tasks, load] = await Promise.all([loadStudioTasks(studioId, filter), loadPromise]);
   const strip = workload(load.map((t) => ({ assigneeId: t.assigneeId, dueDate: t.dueDate, status: "todo" as const })), team, now);
   const filtered = Boolean(filter.userId || filter.projectId || filter.phase || filter.status);
 
@@ -179,5 +185,14 @@ async function StudioTasks({ studioId, query, projects, today, now }: { studioId
       </p>
       <StudioTaskList tasks={tasks} today={today} />
     </section>
+  );
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof TasksPage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="figures-list" action={false} />}>
+      <TasksPage {...props} />
+    </Suspense>
   );
 }

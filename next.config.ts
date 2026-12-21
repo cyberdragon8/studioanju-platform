@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   // These run as plain Node packages on the server.
   serverExternalPackages: ["@react-pdf/renderer", "mammoth", "undici", "exceljs"],
   partialPrefetching: true,
+  experimental: {
+    // A screen visited in the last 30 seconds opens again from the browser's copy, with no wait. Actions that call
+    // updateTag or revalidatePath clear these copies, and router.refresh() redraws the screen it is on.
+    staleTimes: { dynamic: 30 },
+  },
   poweredByHeader: false,
   // The assistant reads help articles as text so it can quote their steps, and indexes them for search.
   outputFileTracingIncludes: {
