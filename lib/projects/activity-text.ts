@@ -40,6 +40,16 @@ function roomName(meta: Record<string, unknown>, ctx: ActivityContext) {
   return (id ? ctx.rooms.find((r) => r.id === id)?.name : null) ?? str(meta.room);
 }
 
+/**
+ * " for the Lounge" for a room's style profile, " for the whole project" when the entry has no room, and " for a room"
+ * when it names a room that has since been removed, so a sentence never ends on a bare, unnamed target.
+ */
+function profileTarget(meta: Record<string, unknown>, ctx: ActivityContext) {
+  const room = roomName(meta, ctx);
+  if (room) return ` for ${theRoom(room)}`;
+  return str(meta.roomId) ? " for a room" : " for the whole project";
+}
+
 function roomByName(name: string | null, ctx: ActivityContext) {
   return name ? ctx.rooms.find((r) => r.name === name) ?? null : null;
 }
@@ -169,15 +179,13 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
       break;
     case "inspiration.key_image_added":
     case "inspiration.key_image_removed": {
-      const room = roomName(meta, ctx);
       const added = entry.action === "inspiration.key_image_added";
-      text = `${who} ${added ? "added an image to" : "took an image off"} the style profile${room ? ` for ${theRoom(room)}` : ""}`;
+      text = `${who} ${added ? "added an image to" : "took an image off"} the style profile${profileTarget(meta, ctx)}`;
       to(`${base}/inspiration`, "View Inspiration");
       break;
     }
     case "inspiration.profile_saved": {
-      const room = roomName(meta, ctx);
-      text = `${who} saved the style profile${room ? ` for ${theRoom(room)}` : ""}`;
+      text = `${who} saved the style profile${profileTarget(meta, ctx)}`;
       to(`${base}/moodboard`, "View Moodboard");
       break;
     }

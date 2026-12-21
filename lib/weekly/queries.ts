@@ -20,7 +20,7 @@ import {
 import { loadProjectActivity } from "@/lib/projects/activity";
 import { waitingSlotIds, type ApprovalItem } from "@/lib/projects/next-step";
 import { loadSchedule } from "@/lib/selection/queries";
-import { chaseActions, detectStuck, type WeeklyContent, type WeeklyFacts } from "./facts";
+import { chaseActions, detectStuck, tidyActivity, type WeeklyContent, type WeeklyFacts } from "./facts";
 import { weekLabel, weekRange } from "./week";
 
 // Reads the facts for one project's weekly summary. Every query filters on the studio and the project.
@@ -170,7 +170,7 @@ export async function gatherWeeklyFacts(studioId: string, project: { id: string;
     weekLabel: weekLabel(weekStart),
     asOf: now.toISOString(),
     moved: {
-      activity: activity.items.slice(0, 10).map((item) => item.text),
+      activity: tidyActivity(activity.items.map((item) => item.text)).slice(0, 10),
       activityCount: activity.items.length,
       clientMessages: n(messageRows.find((r) => !r.fromStudio)?.total),
       studioMessages: n(messageRows.find((r) => r.fromStudio)?.total),
