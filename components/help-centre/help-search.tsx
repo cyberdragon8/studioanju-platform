@@ -82,12 +82,14 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const chip = "inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-3.5 text-sm ring-1 ring-foreground/10 transition-colors hover:ring-foreground/30 pointer-coarse:h-10";
+const chip = "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-card px-3 text-[13px] ring-1 ring-foreground/10 transition-colors hover:ring-foreground/30 pointer-coarse:h-10";
+// One line of chips: on a narrow screen the row scrolls sideways instead of leaving one or two on a line of their own.
+const chipRow = "-mx-1 flex items-center gap-2 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 /**
  * The Help search box. Suggestions show from the first letter, grouped as Do It (tasks, each with Show Me),
  * Guides and Lessons. Arrow keys move, Enter opens the highlighted row (the top one to start with) and Escape
- * closes the list. Before anything is typed, recent searches and six suggestions sit under the box.
+ * closes the list. Before anything is typed, recent searches and four suggestions sit on one line under the box.
  */
 export function HelpSearch({ tasks, articles, role, suggestions }: { tasks: TaskTile[]; articles: HelpArticle[]; role: LearnRole | null; suggestions: SearchSuggestion[] }) {
   const id = useId();
@@ -173,7 +175,7 @@ export function HelpSearch({ tasks, articles, role, suggestions }: { tasks: Task
   const found = options.length;
 
   return (
-    <div data-guide="help.search" className="relative max-w-2xl">
+    <div data-guide="help.search" className="relative w-full">
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.6} />
         <label htmlFor={`${id}-input`} className="sr-only">
@@ -315,24 +317,24 @@ export function HelpSearch({ tasks, articles, role, suggestions }: { tasks: Task
       ) : null}
 
       {!typing ? (
-        <div className="mt-4 grid gap-3">
+        <div className="mt-3 grid gap-2">
           {recent.length ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-sm text-muted-foreground">Recent</span>
+            <div className={chipRow}>
+              <span className="shrink-0 pr-1 text-sm text-muted-foreground">Recent</span>
               {recent.map((r) => (
                 <button key={r} type="button" onClick={() => fill(r)} className={chip}>
                   <History aria-hidden className="size-3.5 text-muted-foreground" strokeWidth={1.7} />
                   {r}
                 </button>
               ))}
-              <button type="button" onClick={() => writeRecent([])} className="h-9 px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              <button type="button" onClick={() => writeRecent([])} className="h-8 shrink-0 px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                 Clear
               </button>
             </div>
           ) : null}
           {suggestions.length ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-sm text-muted-foreground">Try</span>
+            <div className={chipRow}>
+              <span className="shrink-0 pr-1 text-sm text-muted-foreground">Try</span>
               {suggestions.map((s) =>
                 s.href ? (
                   <Link key={s.label} href={s.href} className={chip}>
