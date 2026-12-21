@@ -19,6 +19,7 @@ import { builtInTemplate } from "@/lib/mail/templates";
 import { textToHtml } from "@/lib/mail/sanitize";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { signatureSchema, studioMailSchema, templateSchema } from "@/lib/validation/mail";
+import { safeError } from "@/lib/log/safe-error";
 
 // Settings, Email. Studio wide choices (addresses, project codes, AI drafts, the studio signature) are for studio
 // admins. Everyone in the studio team sets their own signature and digest, and can look after templates.
@@ -145,7 +146,7 @@ export async function sendTestEmail() {
       replyTo: book ? `${book.shared ? book.slug : "inbox"}@${book.domain}` : undefined,
     });
   } catch (error) {
-    console.error("Test email failed", (error as Error).message);
+    console.error("Test email failed", safeError(error));
     return fail("The test email could not be sent. Check that your email domain is set up for sending.");
   }
   return { ok: true as const, to: ctx.user.email };

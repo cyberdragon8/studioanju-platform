@@ -4,6 +4,7 @@ import { audit } from "@/lib/db/audit";
 import { memberships, signInEvents, users } from "@/lib/db/schema";
 import { peopleMeta } from "@/lib/team/people";
 import { geoFromHeaders, ipFromHeaders, parseUserAgent } from "./device";
+import { safeError } from "@/lib/log/safe-error";
 
 type HeaderSource = { get(name: string): string | null } | null | undefined;
 export type SignInMethod = "email_code" | "passkey" | "other";
@@ -53,7 +54,7 @@ export async function recordSignIn(input: {
       deviceType: agent.deviceType,
     });
   } catch (error) {
-    console.error("Sign in record failed", error);
+    console.error("Sign in record failed", safeError(error));
   }
 }
 
@@ -64,7 +65,7 @@ export async function recordFailedCode(email: string | null | undefined, headers
     const [user] = await db.select({ id: users.id }).from(users).where(eq(users.email, email.trim().toLowerCase())).limit(1);
     if (user) await recordSignIn({ userId: user.id, method: "email_code", success: false, headers });
   } catch (error) {
-    console.error("Failed sign in record failed", error);
+    console.error("Failed sign in record failed", safeError(error));
   }
 }
 
@@ -75,6 +76,6 @@ export async function auditPasskey(userId: string, action: "security.passkey_add
     const [person] = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
     await audit({ studioId: await studioFor(userId), userId, action, targetType: "user", targetId: userId, meta: { ...meta, ...peopleMeta(person, person) } });
   } catch (error) {
-    console.error("Passkey audit failed", error);
+    console.error("Passkey audit failed", safeError(error));
   }
 }

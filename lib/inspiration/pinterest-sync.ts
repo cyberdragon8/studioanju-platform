@@ -7,6 +7,7 @@ import { mapLimit } from "./analysis";
 import { MAX_IMAGE_BYTES } from "./image-type";
 import { parseBoardFeed, parseBoardUrl } from "./pinterest";
 import { storeImage } from "./store";
+import { safeError } from "@/lib/log/safe-error";
 
 type Board = typeof pinterestBoards.$inferSelect;
 
@@ -50,7 +51,7 @@ export async function syncBoard(board: Board): Promise<{ ok: true; added: number
         .returning({ id: inspirationItems.id });
       if (inserted.length) added++;
     } catch (error) {
-      console.error("Pin import failed", pin.externalId, error);
+      console.error("Pin import failed", pin.externalId, safeError(error));
     }
   });
 

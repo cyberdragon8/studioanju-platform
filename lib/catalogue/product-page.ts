@@ -8,6 +8,7 @@ import { pictureLink } from "./picture-links";
 import { galleryPicture, productPicture, type ShownPicture } from "./picture-src";
 import { parseStoredProfile, type ProductProfile } from "./profile";
 import { loadProductCards, type ProductCard } from "./queries";
+import { safeError } from "@/lib/log/safe-error";
 
 // The extra reads behind a catalogue product's page: every picture in its sizes, its profile, the supplier's last
 // update, more from the same supplier, products that go with it, and where the studio has used it. Each is an
@@ -55,7 +56,7 @@ export async function loadProfile(studioId: string, productId: string): Promise<
     const [row] = await db.select({ profile: productKnowledge.profile }).from(productKnowledge).where(and(eq(productKnowledge.studioId, studioId), eq(productKnowledge.productId, productId))).limit(1);
     return parseStoredProfile(row?.profile);
   } catch (error) {
-    console.error("Product profile could not be read", error);
+    console.error("Product profile could not be read", safeError(error));
     return null;
   }
 }
@@ -100,7 +101,7 @@ export async function alsoFromSupplier(studioId: string, supplierId: string, pro
       .limit(limit);
     return await cardsInOrder(studioId, rows.map((r) => r.id));
   } catch (error) {
-    console.error("Also from this supplier could not be found", error);
+    console.error("Also from this supplier could not be found", safeError(error));
     return [];
   }
 }
@@ -136,7 +137,7 @@ export async function shopTheLook(studioId: string, productId: string, limit = 8
     }
     return [...first, ...rest].slice(0, limit);
   } catch (error) {
-    console.error("Shop the Look could not be found", error);
+    console.error("Shop the Look could not be found", safeError(error));
     return [];
   }
 }
@@ -157,7 +158,7 @@ export async function usedInProjects(studioId: string, productId: string): Promi
       .orderBy(desc(slotOptions.selected), desc(slotOptions.createdAt))
       .limit(24);
   } catch (error) {
-    console.error("Used in projects could not be found", error);
+    console.error("Used in projects could not be found", safeError(error));
     return [];
   }
 }

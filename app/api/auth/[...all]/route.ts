@@ -1,6 +1,7 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { checkBotId } from "botid/server";
 import { auth } from "@/lib/auth";
+import { safeError } from "@/lib/log/safe-error";
 
 const handlers = toNextJsHandler(auth);
 
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
       }
     } catch (error) {
       // A failure of the check itself never stops someone signing in.
-      console.error("Bot check failed", error);
+      console.error("Bot check failed", safeError(error));
     }
   }
   return handlers.POST(request);

@@ -8,6 +8,7 @@ import { combinePayments, type ProjectPlan } from "./figures";
 import { brisbaneDate } from "./periods";
 import { defaultFinanceSettings, financeSettingsFrom, type FinanceSettings } from "./settings";
 import { notPractice, notPracticeProject } from "@/lib/learn/practice";
+import { safeError } from "@/lib/log/safe-error";
 
 // Every query takes the studio id and filters on it. Trade cost and margin never leave the studio.
 
@@ -17,7 +18,7 @@ export async function getFinanceSettings(studioId: string): Promise<FinanceSetti
     return financeSettingsFrom(row);
   } catch (error) {
     // Money screens keep working on the defaults if the settings cannot be read.
-    console.error("Reading finance settings failed", error);
+    console.error("Reading finance settings failed", safeError(error));
     return defaultFinanceSettings;
   }
 }

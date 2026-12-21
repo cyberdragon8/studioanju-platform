@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, IMAGE_EMBEDDING_DIMENSIONS, productFavourites, products, productVariants, suppliers } from "@/lib/db/schema";
 import { photoAttributes, pickSubstitutes, substitutePriceRange, type LookAttributes, type SubstituteTarget } from "./similar";
 import type { TrendContext } from "@/lib/trends/rules";
+import { safeError } from "@/lib/log/safe-error";
 
 // Find Similar: the closest products in the studio's own catalogue to a product or a photo, through the one product
 // matcher (lib/catalogue/match.ts): picture to picture, by the look made from each product's profile, and blended.
@@ -129,7 +130,7 @@ export async function readPhoto(image: Buffer, contentType: string): Promise<Pho
     knowledgeReady()
       .then((ready) => (ready ? embedPictures([{ data: image, contentType }]) : null))
       .catch((error) => {
-        console.error("Embedding a photo failed", error instanceof Error ? error.message : error);
+        console.error("Embedding a photo failed", safeError(error));
         return null;
       }),
   ]);

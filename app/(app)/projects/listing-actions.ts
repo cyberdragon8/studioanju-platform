@@ -23,6 +23,7 @@ import { getProject, listRooms } from "@/lib/projects/queries";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { setPictureRoom } from "@/lib/pictures/retrieve";
 import { readPrivateFile } from "@/lib/storage";
+import { safeError } from "@/lib/log/safe-error";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 const missing = fail("That project or listing no longer exists.");
@@ -119,7 +120,7 @@ async function stageDomainById(s: Scope, id: string, url: string) {
         const stored = await storeListingFile(s.ctx.studio.id, projectId, await downloadListingFile(next.file.url));
         items[next.i] = stagedItem(stored, { caption: next.file.caption, floorPlan: next.file.floorPlan }, rooms);
       } catch (error) {
-        if (!(error instanceof NotAListingFileError)) console.error("Could not download a Domain listing file", error);
+        if (!(error instanceof NotAListingFileError)) console.error("Could not download a Domain listing file", safeError(error));
       }
     }
   };
@@ -227,7 +228,7 @@ export async function suggestListingItem(projectId: string, listingId: string, k
     const kind = seen.roomLabel ? roomKindOf(seen.roomLabel) : null;
     next = applySuggestion(item, { tag: seen.tag, roomLabel: seen.roomLabel && rooms.some((r) => r.name === seen.roomLabel) ? seen.roomLabel : kind ? roomKindNames[kind] : seen.roomLabel }, rooms);
   } catch (error) {
-    console.error("Could not look at listing photo", error);
+    console.error("Could not look at listing photo", safeError(error));
     // The designer can still tag it by hand. It is not looked at again.
     next = { ...item, suggested: true };
   }

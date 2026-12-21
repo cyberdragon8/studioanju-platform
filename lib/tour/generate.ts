@@ -20,6 +20,7 @@ import { chooseCentreYaw, insidePolygon, openingCentres, roomPolygon, rollForYaw
 import { encodeBase, finishPanorama, PANORAMA_WIDTH, prepareBase } from "./image";
 import { buildPanoramaPrompt, buildPhotoPanoramaPrompt, MAX_PHOTO_TOUR_REFERENCES, MAX_SITE_PHOTOS, MAX_TOUR_REFERENCES } from "./prompt";
 import { getTourById, getTourRoom, roomInputs } from "./queries";
+import { safeError } from "@/lib/log/safe-error";
 
 const mm = (v: number | null) => (v ? `${v} mm` : null);
 export const PANORAMA_FAILED = "This room's picture could not be made. Try again in a moment.";
@@ -132,7 +133,7 @@ export async function generatePanorama(studioId: string, tourRoomId: string, las
     if (!updated) await removeStoredFile(pathname);
     else if (row.resultPathname && row.resultPathname !== pathname) await removeStoredFile(row.resultPathname);
   } catch (error) {
-    console.error("Photo tour room failed", tourRoomId, error);
+    console.error("Photo tour room failed", tourRoomId, safeError(error));
     if (!lastAttempt) throw error;
     await db.update(photoTourRooms).set({ status: "failed", stage: null, error: PANORAMA_FAILED, updatedAt: new Date() }).where(where);
   }

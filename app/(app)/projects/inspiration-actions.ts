@@ -21,6 +21,7 @@ import { FetchBlockedError, safeFetch } from "@/lib/net/safe-fetch";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 import { boardSchema, conceptSchema, formToProfile, itemSchema, linkSchema, profileSchema, registerImageSchema, saveLinkSchema } from "@/lib/validation/inspiration";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -72,7 +73,7 @@ export async function saveLinkImages(projectId: string, input: unknown) {
       await db.insert(inspirationItems).values({ studioId: s.ctx.studio.id, projectId, roomId: s.room?.id ?? null, source: "link", sourceUrl: parsed.data.pageUrl, title: parsed.data.title || null, createdBy: s.ctx.user.id, ...stored });
       saved++;
     } catch (error) {
-      if (!(error instanceof FetchBlockedError) && !(error instanceof NotAnImageError)) console.error("Link image save failed", error);
+      if (!(error instanceof FetchBlockedError) && !(error instanceof NotAnImageError)) console.error("Link image save failed", safeError(error));
     }
   }
   if (!saved) return fail("None of those images could be saved. The site may block downloads. Try uploading the image instead.");
@@ -163,7 +164,7 @@ export async function generateConcepts(projectId: string, input: unknown) {
   try {
     images = await generateConceptImages(prompt, Number(parsed.data.count));
   } catch (error) {
-    console.error("Concept image generation failed", error);
+    console.error("Concept image generation failed", safeError(error));
     return fail("The images could not be made just now. Try again in a moment.");
   }
   for (const image of images) {
@@ -230,7 +231,7 @@ export async function draftProfile(projectId: string, roomId: string) {
     });
     return { ok: true as const, content, imagesUsed: inspiration.length };
   } catch (error) {
-    console.error("Style profile draft failed", error);
+    console.error("Style profile draft failed", safeError(error));
     return fail("The profile could not be drafted just now. Try again in a moment.");
   }
 }
@@ -245,7 +246,7 @@ export async function saveProfile(projectId: string, roomId: string, input: unkn
   const content = { ...formToProfile(parsed.data), ...(existing?.content.keyImages?.length ? { keyImages: existing.content.keyImages } : {}) };
   // The embedding lets products be matched to this profile later. Saving still works if it cannot be made.
   const embedding = await embedText(profileText(content)).catch((error) => {
-    console.error("Profile embedding failed", error);
+    console.error("Profile embedding failed", safeError(error));
     return null;
   });
   const values = { content, embedding, updatedBy: s.ctx.user.id, updatedAt: new Date() };
@@ -272,7 +273,7 @@ export async function setKeyImage(projectId: string, itemId: string, on: boolean
   const start = existing?.content ?? (inherited ? { ...inherited.content, keyImages: [] } : null);
   const content = on ? addKeyImage(start, item.id, item.analysis) : removeKeyImage(existing!.content, item.id);
   const embedding = await embedText(profileText(content)).catch((error) => {
-    console.error("Profile embedding failed", error);
+    console.error("Profile embedding failed", safeError(error));
     return null;
   });
   const values = { content, embedding, updatedBy: s.ctx.user.id, updatedAt: new Date() };

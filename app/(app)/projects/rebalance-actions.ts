@@ -13,6 +13,7 @@ import { getProject } from "@/lib/projects/queries";
 import { getSlot } from "@/lib/selection/queries";
 import { buildRebalance } from "@/lib/selection/rebalance";
 import { applyRebalanceSchema, rebalanceSchema } from "@/lib/validation/assistants";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -43,7 +44,7 @@ export async function proposeRebalance(projectId: string, input: unknown) {
     );
     return { ok: true as const, proposal };
   } catch (error) {
-    console.error("Budget rebalance failed", error);
+    console.error("Budget rebalance failed", safeError(error));
     return fail("Swaps could not be worked out just now. Try again in a moment.");
   }
 }

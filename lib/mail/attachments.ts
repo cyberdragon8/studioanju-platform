@@ -4,6 +4,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { documents, mailAttachments } from "@/lib/db/schema";
 import { projectPrefix, safeFilename } from "@/lib/storage";
+import { safeError } from "@/lib/log/safe-error";
 
 // Files that arrive with email, and files attached to outgoing mail. Only common document and picture types are
 // kept, each capped in size. Received files are also saved to the project's documents, marked as from email.
@@ -49,7 +50,7 @@ export async function storeInboundAttachment(input: { studioId: string; projectI
     const stored = await put(`${mailFilePrefix(input.studioId, input.projectId)}${input.messageId}/${filename}`, input.content, { access: "private", contentType, addRandomSuffix: true });
     blobPath = stored.pathname;
   } catch (error) {
-    console.error("Saving an email attachment failed", (error as Error).message);
+    console.error("Saving an email attachment failed", safeError(error));
   }
   let documentId: string | null = null;
   if (blobPath && input.projectId) {

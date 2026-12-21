@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { projects, projectTasks, taskComments, taskMentions, users } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
 import { oneLine, overdueFrom, todayIn, type InboxItem } from "@/lib/inbox/group";
+import { safeError } from "@/lib/log/safe-error";
 
 // Task items for one person's inbox: tasks someone else gave them, their tasks that are overdue, and comments
 // that name them. Read from records that already exist, like the rest of the inbox. Every query filters on the studio.
@@ -50,7 +51,7 @@ export async function taskInboxItems(studioId: string, userId: string, limit: nu
     ];
   } catch (error) {
     // The rest of the inbox still loads.
-    console.error("Task inbox items failed", error instanceof Error ? error.message : error);
+    console.error("Task inbox items failed", safeError(error));
     return [];
   }
 }

@@ -5,6 +5,7 @@ import { products, suppliers } from "@/lib/db/schema";
 import { formatPriceRange } from "@/lib/pricing/poa";
 import { matchInspiration } from "./inspiration-match";
 import { productPicture } from "./picture-src";
+import { safeError } from "@/lib/log/safe-error";
 
 // Products Like This on an inspiration image's page: the closest catalogue products to the whole picture, through
 // the one product matcher (picture to picture and by its description), as small tiles.
@@ -41,7 +42,7 @@ export async function productsLikeInspiration(studioId: string, itemId: string, 
       return [{ id: p.id, name: p.name, supplierName: p.supplierName, image: productPicture(p, "tile")?.src ?? null, price: formatPriceRange(p.minCents == null ? null : Number(p.minCents), p.maxCents == null ? null : Number(p.maxCents), p.variantCount ?? 1) }];
     });
   } catch (error) {
-    console.error("Products Like This failed", error instanceof Error ? error.message : error);
+    console.error("Products Like This failed", safeError(error));
     return [];
   }
 }

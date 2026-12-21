@@ -19,6 +19,8 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
   // An error screen cannot set a title the usual way, so the tab is renamed while it shows. Trying again puts the
   // page's own title back, unless the next page has already set a new one.
   useEffect(() => {
+    // In the person's own browser console, where the full error helps and no server log is written.
+    // eslint-disable-next-line no-restricted-syntax
     console.error("Page error", error);
     if (!error.digest) {
       // Failed in the browser, so the server never saw it: send it to the server log so it can be found and fixed.

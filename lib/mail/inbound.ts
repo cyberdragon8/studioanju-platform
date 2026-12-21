@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { emailMessages, mailMessages, mailThreads, memberships, projects, studioMailSettings, studios, supplierRequests, users } from "@/lib/db/schema";
 import { stripQuotedReply } from "@/lib/orders/compose";
 import { parseMailbox, parseMailboxList, parseMessageIds } from "./address";
+import { senderAuthenticated, UNVERIFIED_SENDER_NOTE } from "./authentication";
 import { allowedAttachment, MAX_INBOUND_FILE_BYTES, MAX_INBOUND_FILES, storeInboundAttachment } from "./attachments";
 import { baseSubject } from "./codes";
 import { isForwardSubject, parseForwarded, parseLooseDate } from "./forwarded";
@@ -14,6 +15,7 @@ import { routeInbound, type RouteLookups } from "./routing";
 import { htmlToText, sanitizeEmailHtml } from "./sanitize";
 import { sharedInboundDomain } from "./settings";
 import { createThread, type Thread } from "./send";
+import { safeError } from "@/lib/log/safe-error";
 
 // Receives one email from the mail provider's webhook, files it on the right thread, and says what to do next.
 // The body is never logged.
@@ -45,7 +47,7 @@ async function loadContent(data: Raw, emailId: string | null): Promise<Content> 
   const resend = new Resend(key);
   const { data: email, error } = await resend.emails.receiving.get(emailId);
   if (error || !email) {
-    console.error("Fetching a received email failed", error?.message);
+    console.error("Fetching a received email failed", safeError(error));
     return inline;
   }
   const files = (email.attachments ?? []).length ? await resend.emails.receiving.attachments.list({ emailId }).catch(() => null) : null;
@@ -171,8 +173,11 @@ export async function receiveInbound(data: Raw, fallbackId: string | null): Prom
   const cc = list(data.cc).slice(0, 50);
   const subject = (str(data.subject) ?? "").slice(0, 300) || "(No Subject)";
   const content = await loadContent(data, emailId);
+  // Whether the sender's domain vouched for the From address. Only then is the From address trusted to file the
+  // mail or to mark it as the studio's own.
+  const senderVerified = senderAuthenticated(content.headers, parseMailbox(fromRaw)?.email ?? fromRaw).verified;
   const routed = await routeInbound(
-    { from: fromRaw, to, cc, subject, inReplyTo: header(content.headers, "in-reply-to") ?? str(data.in_reply_to), references: header(content.headers, "references") ?? str(data.references) },
+    { from: fromRaw, to, cc, subject, inReplyTo: header(content.headers, "in-reply-to") ?? str(data.in_reply_to), references: header(content.headers, "references") ?? str(data.references), senderVerified },
     { shared: sharedInboundDomain(), own: await ownDomains() },
     lookups,
   );
@@ -191,7 +196,7 @@ export async function receiveInbound(data: Raw, fallbackId: string | null): Prom
 
   // Mail the studio sent in to a project or studio address: a forward is recorded as the original email, and a
   // blind copy of the studio's own email is recorded as sent.
-  const fromStudio = routed.viaStudioAddress && sender.email && (await isTeamMember(studioId, sender.email));
+  const fromStudio = routed.viaStudioAddress && senderVerified && sender.email && (await isTeamMember(studioId, sender.email));
   if (fromStudio) {
     source = "logged";
     const forwarded = isForwardSubject(subject) || /forwarded message|begin forwarded|original message/i.test(text) ? parseForwarded(text) : null;
@@ -238,6 +243,8 @@ export async function receiveInbound(data: Raw, fallbackId: string | null): Prom
       referenceIds: parseMessageIds(header(content.headers, "references")).join(" ") || null,
       providerId: emailId,
       deliveryStatus: direction === "out" ? "sent" : null,
+      // Received mail has no delivery detail, so the warning about an unconfirmed sender is kept here.
+      deliveryDetail: routed.senderUnverified && direction === "in" ? UNVERIFIED_SENDER_NOTE : null,
       sentAt,
     })
     .onConflictDoNothing()

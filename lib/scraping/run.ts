@@ -18,6 +18,7 @@ import { chooseChildSitemaps, fallbackSitemaps, linkedChildren, parseSitemap, pa
 import { choosePagesToRead, pageChoiceText, splitUnchanged, type KnownPage, type StoredProduct } from "./differential";
 import { LoginError, signInToPortal } from "./session";
 import { allowedByRobots, fetchSupplierPage, loadRobots } from "./supplier-fetch";
+import { safeError } from "@/lib/log/safe-error";
 
 // One unit of work in a scrape. Each runs as its own durable step, so a long scrape survives restarts.
 export type ScrapeTask =
@@ -396,7 +397,7 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
       if (result.stopped || result.checked < 40) break;
     }
   } catch (error) {
-    console.error("Reading product sizes failed", error);
+    console.error("Reading product sizes failed", safeError(error));
   }
 
   const status = outcome.seen === 0 ? "failed" : outcome.failures || outcome.capped ? "partial" : "succeeded";

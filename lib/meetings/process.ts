@@ -8,6 +8,7 @@ import { listRooms } from "@/lib/projects/queries";
 import { readPrivateFile } from "@/lib/storage";
 import { meetingKindLabel } from "@/lib/validation/assistants";
 import { getMeetingById, listAudioParts } from "./queries";
+import { safeError } from "@/lib/log/safe-error";
 
 // The background work for a meeting: transcribe each part of the recording, then draft the notes.
 // Each function is one step of the workflow, records its own outcome and is safe to run again.
@@ -29,7 +30,7 @@ export async function transcribePart(studioId: string, partId: string) {
   try {
     transcript = (await transcribeMeetingAudio(await readPrivateFile(part.blobPathname))) || null;
   } catch (error) {
-    console.error("Meeting audio transcription failed", error);
+    console.error("Meeting audio transcription failed", safeError(error));
   }
   await db.update(meetingAudioParts).set({ transcript, transcribedAt: new Date() }).where(where);
 }
@@ -83,7 +84,7 @@ export async function draftMeeting(studioId: string, meetingId: string) {
     await db.update(projectMeetings).set({ transcript, draft, summary: draft.summary || null, status: "ready", error: null, updatedAt: new Date() }).where(where);
     await reindexNow(studioId, { type: "meeting", id: meetingId });
   } catch (error) {
-    console.error("Meeting notes could not be drafted", error);
+    console.error("Meeting notes could not be drafted", safeError(error));
     const message = error instanceof UserFacingError ? error.message : "The meeting could not be summarised just now. Try again in a moment.";
     await db.update(projectMeetings).set({ status: "failed", error: message, updatedAt: new Date() }).where(where);
   }

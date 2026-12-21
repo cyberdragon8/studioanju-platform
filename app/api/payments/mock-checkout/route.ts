@@ -5,6 +5,7 @@ import { completeCheckout } from "@/lib/payments/complete";
 import { notifyCardPayment } from "@/lib/payments/notify";
 import { paymentStore, stripeMocked } from "@/lib/payments/stripe";
 import { recordCardPayment } from "@/lib/xero/sync";
+import { safeError } from "@/lib/log/safe-error";
 
 // Only exists for the pretend payment provider used in local work and browser tests (STRIPE_MOCK=1). It stands
 // in for Stripe's checkout page: the payment succeeds at once and goes through the same steps a real webhook
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
 
   const result = await completeCheckout({ sessionId, paymentIntentId: `pi_mock_${sessionId.slice(8)}`, amountCents: row.amountCents, studioId: row.studioId, invoiceId: row.invoiceId }, paymentStore);
   if (result.outcome === "recorded") {
-    await recordCardPayment(row.studioId, result.paymentId).catch((error) => console.error("Recording a card payment in Xero failed", error));
+    await recordCardPayment(row.studioId, result.paymentId).catch((error) => console.error("Recording a card payment in Xero failed", safeError(error)));
     await notifyCardPayment(row.studioId, result.paymentId);
   }
   return Response.redirect(new URL(`/portal/paid?invoice=${row.invoiceId}&session=${sessionId}`, url), 303);

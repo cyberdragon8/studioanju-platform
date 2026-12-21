@@ -7,6 +7,7 @@ import { todayInBrisbane } from "@/lib/xero/drafts";
 import { invoiceableItems } from "@/lib/xero/queries";
 import { orderTotal } from "./compose";
 import { allPaymentsDue, balanceDueOn, clientShareCheck, defaultTerms, deliverySettingsFrom, paymentsDueBetween, sellValue, type BalanceDueWhen, type DeliveryDefaults, type DepositTerms, type OrderForPayments, type PaymentDue } from "./deposits";
+import { safeError } from "@/lib/log/safe-error";
 
 // Every query takes the studio id and filters on it. These figures are trade cost, so callers must have checked
 // projects.view_costs before showing them.
@@ -17,7 +18,7 @@ export async function getDeliverySettings(studioId: string): Promise<DeliveryDef
     return { ...deliverySettingsFrom(row), saved: Boolean(row) };
   } catch (error) {
     // Ordering keeps working on the defaults if the settings cannot be read.
-    console.error("Reading delivery settings failed", error);
+    console.error("Reading delivery settings failed", safeError(error));
     return { ...deliverySettingsFrom(null), saved: false };
   }
 }

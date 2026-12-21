@@ -405,6 +405,7 @@ function MessageBody({ message: m, flags, latestIn }: { message: MessageRow; fla
         </div>
       </div>
       {m.deliveryDetail && status && ["bounced", "complained", "failed"].includes(status) ? <p className="text-sm font-medium text-destructive">{m.deliveryDetail}</p> : null}
+      {m.direction === "in" && m.deliveryDetail ? <p className="rounded-xl bg-ochre/[0.08] px-3 py-2 text-sm font-medium text-foreground ring-1 ring-ochre/30">{m.deliveryDetail}</p> : null}
       {flagged.length ? <p className="text-sm text-destructive">{flagged.map((e) => `${e}: ${flags[e].status === "complained" ? "marked an email as spam" : "mail bounced"}`).join(". ")}.</p> : null}
       {m.bodyHtml && m.direction === "in" ? <EmailFrame html={m.bodyHtml} remoteImages={hasRemoteImages(m.bodyHtml)} title={`Email from ${m.fromName ?? m.fromAddress}`} /> : <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.bodyText}</p>}
       {m.attachments.length ? (

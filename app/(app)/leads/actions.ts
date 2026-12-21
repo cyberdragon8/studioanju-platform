@@ -17,6 +17,7 @@ import { parseMoney } from "@/lib/pricing/money";
 import { convertLead } from "@/lib/proposals/conversion";
 import { roomsFromText } from "@/lib/proposals/form";
 import { enquirySchema, leadSchema, lostReasonText, lostSchema, startProjectSchema, type LeadInput } from "@/lib/validation/leads";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -183,7 +184,7 @@ export async function startProjectFromLead(leadId: string, input: unknown) {
   try {
     conversion = await convertLead(ctx.studio.id, lead, agreement, { actorUserId: ctx.user.id, invitePortal: parsed.data.invitePortal, depositInvoice: parsed.data.depositInvoice });
   } catch (error) {
-    console.error("Starting the project from a lead failed", error);
+    console.error("Starting the project from a lead failed", safeError(error));
     return fail("The project could not be set up just now. Nothing was changed. Try again in a moment.");
   }
   if (!conversion) return gone;

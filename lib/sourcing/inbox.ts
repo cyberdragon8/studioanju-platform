@@ -5,6 +5,7 @@ import { openAlertsForInbox } from "./alerts-server";
 import { overdueSamplesForInbox } from "./queries";
 import { daysOverdue } from "./sample-library";
 import { formatSupplierPrice } from "@/lib/pricing/poa";
+import { safeError } from "@/lib/log/safe-error";
 
 // Sourcing items for the inbox: price and stock alerts still waiting, and samples that are overdue.
 // Both are read from records that already exist, like the rest of the inbox. Retail prices only, never trade cost.
@@ -42,7 +43,7 @@ export async function sourcingInboxItems(studioId: string, limit: number, now: D
     ];
   } catch (error) {
     // The rest of the inbox still loads.
-    console.error("Sourcing inbox items failed", error instanceof Error ? error.message : error);
+    console.error("Sourcing inbox items failed", safeError(error));
     return [];
   }
 }

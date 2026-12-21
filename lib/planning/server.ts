@@ -52,6 +52,7 @@ import {
   type PlanLine,
   type Risk,
 } from "./rules";
+import { safeError } from "@/lib/log/safe-error";
 
 // The database side of planning: the studio's default lead time, each project's installation day, order by dates,
 // expected deliveries and what is at risk. Every query filters on the studio. Every date that moves is written to the
@@ -219,7 +220,7 @@ export async function planningAttention(ctx: StudioContext, now: Date): Promise<
     }
     return items;
   } catch (error) {
-    console.error("Planning attention failed", error instanceof Error ? error.message : error);
+    console.error("Planning attention failed", safeError(error));
     return [];
   }
 }

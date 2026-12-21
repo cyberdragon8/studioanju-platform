@@ -11,6 +11,7 @@ import { productKnowledgeWorkflow } from "@/workflows/product-knowledge";
 import { monthlyTrendsWorkflow, trendBriefWorkflow } from "@/workflows/trends";
 import { meetingNotesWorkflow, weeklySummariesWorkflow } from "@/workflows/assistants";
 import { analyseImagesWorkflow, buildTourWorkflow, photoTourWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
+import { safeError } from "@/lib/log/safe-error";
 
 // Starts a durable background job. If the job system cannot be reached, the same work is run straight
 // after the response instead, so the person is never left waiting on something that did not start.
@@ -21,7 +22,7 @@ async function launch<A extends unknown[]>(workflow: (...args: A) => Promise<unk
     return "queued";
   } catch (error) {
     if (token && HookConflictError.is(error)) return "running";
-    console.error("Background job could not be queued, running it directly", error);
+    console.error("Background job could not be queued, running it directly", safeError(error));
     after(() => workflow(...args).catch((inner) => console.error("Background job failed", inner)));
     return "inline";
   }

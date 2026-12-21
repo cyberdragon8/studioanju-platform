@@ -9,6 +9,7 @@ import { replyAddress } from "@/lib/orders/compose";
 import { tagSubject } from "./codes";
 import { createThread } from "./send";
 import { ensureProjectCode, getMailSettings, senderIdentity } from "./settings";
+import { safeError } from "@/lib/log/safe-error";
 
 // Supplier requests (stock checks and purchase orders) are sent from the ordering pages. Each one gets a mail
 // thread linked to the request, sharing the request's reply token, so the supplier's replies land in both places.
@@ -62,7 +63,7 @@ export async function sendSupplierRequestEmail(input: {
   await db
     .insert(emailMessages)
     .values({ studioId: studio.id, requestId: request.id, direction: "out", fromAddress: user.email, toAddress: input.to, subject: input.subject, bodyText: input.body })
-    .catch((error: Error) => console.error("Keeping a supplier email with its request failed", error.message));
+    .catch((error: Error) => console.error("Keeping a supplier email with its request failed", safeError(error)));
   await recordSupplierRequestEmail({
     studioId: studio.id,
     projectId: request.projectId,
@@ -124,7 +125,7 @@ export async function recordSupplierRequestEmail(input: {
     }
     await db.update(mailThreads).set({ status: "waiting", lastMessageAt: now, updatedAt: now }).where(eq(mailThreads.id, thread.id));
   } catch (error) {
-    console.error("Recording a supplier email on its thread failed", (error as Error).message);
+    console.error("Recording a supplier email on its thread failed", safeError(error));
   }
 }
 
@@ -136,6 +137,6 @@ export async function recordPastedSupplierReply(input: { studioId: string; proje
     await db.insert(mailMessages).values({ studioId: input.studioId, threadId: thread.id, direction: "in", source: "pasted", fromAddress: "", fromName: input.supplierName, subject: input.subject, bodyText: input.text, sentAt: now, sentBy: input.userId });
     await db.update(mailThreads).set({ lastMessageAt: now, updatedAt: now }).where(eq(mailThreads.id, thread.id));
   } catch (error) {
-    console.error("Recording a pasted supplier reply failed", (error as Error).message);
+    console.error("Recording a pasted supplier reply failed", safeError(error));
   }
 }

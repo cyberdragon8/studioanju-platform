@@ -14,6 +14,7 @@ import { appOrigin, notifyDesigner } from "@/lib/presentations/notify";
 import { hashToken, linkState, looksLikeToken, newToken, SESSION_COOKIE } from "@/lib/presentations/tokens";
 import { allowRequest, clientIp } from "@/lib/security/rate-limit";
 import { commentSchema, decisionSchema } from "@/lib/validation/presentations";
+import { safeError } from "@/lib/log/safe-error";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 
@@ -23,7 +24,7 @@ async function shiftForLateApproval(studioId: string, projectId: string, slotIds
   try {
     await applyLateApprovals(studioId, projectId, slotIds, new Date());
   } catch (error) {
-    console.error("Moving dates after a late approval failed", error instanceof Error ? error.message : error);
+    console.error("Moving dates after a late approval failed", safeError(error));
   }
 }
 const denied = fail("This presentation is no longer available to you.");

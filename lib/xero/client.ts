@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { xeroConnections } from "@/lib/db/schema";
 import { XERO_API_URL, XERO_CONNECTIONS_URL, XERO_TOKEN_URL, xeroApp, xeroMocked } from "./config";
 import { mockXeroFetch } from "./mock";
+import { safeError } from "@/lib/log/safe-error";
 
 // The studio has to connect to Xero again: it was never connected, or Xero no longer accepts the saved sign in.
 export class XeroReconnectError extends Error {}
@@ -134,6 +135,6 @@ export async function removeConnection(connection: XeroConnection): Promise<void
     const token = connection.accessExpiresAt > new Date() ? decryptSecret(connection.accessTokenEncrypted) : await refresh(connection);
     await send(`${XERO_CONNECTIONS_URL}/${connection.connectionId}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
   } catch (error) {
-    console.error("Removing the Xero connection at Xero failed", error);
+    console.error("Removing the Xero connection at Xero failed", safeError(error));
   }
 }

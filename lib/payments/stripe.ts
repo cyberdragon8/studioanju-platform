@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { cardPayments, invoices } from "@/lib/db/schema";
 import { checkoutLine, keyMode, providerAmount } from "./amounts";
 import type { CompletedCheckout, PaymentStore } from "./complete";
+import { safeError } from "@/lib/log/safe-error";
 
 // Card payments through Stripe Checkout. Everything is off until STRIPE_SECRET_KEY is set. Card details are
 // entered on Stripe's own page, so they never reach this app.
@@ -109,7 +110,7 @@ export async function recordFee(paymentId: string, paymentIntentId: string | nul
     const fee = balance && typeof balance === "object" ? balance.fee : null;
     if (typeof fee === "number") await db.update(cardPayments).set({ feeCents: fee, updatedAt: new Date() }).where(eq(cardPayments.id, paymentId));
   } catch (error) {
-    console.error("Reading the card fee failed", error);
+    console.error("Reading the card fee failed", safeError(error));
   }
 }
 

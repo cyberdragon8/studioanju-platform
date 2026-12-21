@@ -23,6 +23,7 @@ import { notifyStudioOfResponse } from "@/lib/signatures/notify";
 import { accessBySession, accessByToken, recordRequestView, type SignatureRequest, type SigningAccess } from "@/lib/signatures/queries";
 import { declineSchema, signSchema } from "@/lib/validation/signatures";
 import { variationApproved, variationDeclined } from "@/lib/variations/workflow";
+import { safeError } from "@/lib/log/safe-error";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 const unavailable = fail("This document is no longer available to sign. Ask your designer to send it again.");
@@ -60,7 +61,7 @@ async function moveLead(request: SignatureRequest, event: "proposal_signed" | "p
     const lead = agreement.leadId ? await getLead(request.studioId, agreement.leadId) : null;
     if (lead) await db.update(leads).set({ status: statusAfter(leadStatusOf(lead), event), updatedAt: now }).where(and(eq(leads.studioId, request.studioId), eq(leads.id, lead.id)));
   } catch (error) {
-    console.error("Moving the lead on failed", error);
+    console.error("Moving the lead on failed", safeError(error));
   }
 }
 
@@ -77,7 +78,7 @@ async function completeAgreement(request: SignatureRequest, signer: { name: stri
   try {
     conversion = await convertSignedAgreement(request.studioId, request.targetId, signer);
   } catch (error) {
-    console.error("Setting up the project from a signed agreement failed", error);
+    console.error("Setting up the project from a signed agreement failed", safeError(error));
   }
   const origin = await appOrigin();
   const agreement = await getAgreement(request.studioId, request.targetId);
@@ -150,7 +151,7 @@ export async function signDocument(ref: unknown, input: unknown) {
   } catch (error) {
     // Put the request back so it can be signed again.
     await db.update(signatureRequests).set({ status: "sent", respondedAt: null }).where(eq(signatureRequests.id, request.id));
-    console.error("Saving a signature failed", error);
+    console.error("Saving a signature failed", safeError(error));
     return fail("Your signature could not be saved. Check your connection and try again.");
   }
 

@@ -1,6 +1,8 @@
+import { cronAuthorised } from "@/lib/security/cron-auth";
 import { suppliersWithPendingIngest } from "@/lib/catalogue/ingest";
 import { queueIngest } from "@/lib/catalogue/ingest-queue";
 import { fetchMissingLogos } from "@/lib/suppliers/logo";
+import { safeError } from "@/lib/log/safe-error";
 
 // Runs nightly: the safety net for the ingest pipeline. Any supplier with products still missing stored search
 // figures, a stored picture (where there is a picture to copy), the small copies of its pictures, a style matching
@@ -11,8 +13,7 @@ import { fetchMissingLogos } from "@/lib/suppliers/logo";
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+  if (!cronAuthorised(request)) return new Response("Unauthorized", { status: 401 });
   const waiting = await suppliersWithPendingIngest();
   const results = { queued: 0, running: 0, failed: 0 };
   for (const { studioId, supplierId } of waiting) {
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     else results.failed++;
   }
   const logos = await fetchMissingLogos({ limit: 25, budgetMs: 120_000 }).catch((error) => {
-    console.error("Supplier logo fetch failed", error);
+    console.error("Supplier logo fetch failed", safeError(error));
     return { tried: 0, found: 0 };
   });
   return Response.json({ suppliers: waiting.length, products: waiting.reduce((sum, w) => sum + w.products, 0), ...results, logos });

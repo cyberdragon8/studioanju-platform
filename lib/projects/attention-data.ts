@@ -11,13 +11,14 @@ import { scheduleMarginLines } from "@/lib/selection/margin-lines";
 import type { AlertKind } from "@/lib/sourcing/alerts";
 import { buildProjectAttention, type AttentionInput, type ProjectAttentionRow } from "./attention";
 import type { OverviewFacts } from "./overview";
+import { safeError } from "@/lib/log/safe-error";
 
 // The reads behind a project's Needs Attention card. Each one is small and filtered on the studio and the project,
 // and each is an extra: a problem with one leaves that source out and never stops the overview showing.
 
 const safe = <T,>(work: Promise<T>, fallback: T, what: string) =>
   work.catch((error) => {
-    console.error(`Needs Attention: ${what} failed`, error instanceof Error ? error.message : error);
+    console.error(`Needs Attention: ${what} failed`, safeError(error));
     return fallback;
   });
 

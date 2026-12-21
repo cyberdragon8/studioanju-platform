@@ -23,6 +23,7 @@ import { metresToMm, percentToBps } from "@/lib/validation/projects";
 import type { SetupRow } from "./queries";
 import type { SetupData } from "./wizard";
 import { ensureProjectSchedule } from "@/lib/planning/server";
+import { safeError } from "@/lib/log/safe-error";
 
 // Create: turns a finished wizard into the client, the project, its rooms and the rest, in one database batch.
 // Every record gets an id worked out from the setup's id and every insert skips a record already there, so a
@@ -86,7 +87,7 @@ async function syncNewBoard(studioId: string, boardId: string) {
     if (board && !board.lastSyncedAt) await syncBoard(board);
   } catch (error) {
     // The board stays linked. Its pins can be fetched again from the Inspiration tab.
-    console.error("Fetching the Pinterest board after setup failed", error instanceof Error ? error.message : error);
+    console.error("Fetching the Pinterest board after setup failed", safeError(error));
   }
 }
 
@@ -295,7 +296,7 @@ export async function createFromSetup(ctx: StudioContext, setup: SetupRow, data:
   try {
     await ensureProjectSchedule(studioId, ids.project, { userId: ctx.user.id, userName: ctx.user.name, fillDates: created && Boolean(lead) && startNow });
   } catch (error) {
-    console.error("Planning the new project failed", error instanceof Error ? error.message : error);
+    console.error("Planning the new project failed", safeError(error));
   }
   return { projectId: ids.project, projectName: name, created, portal, leadId: lead?.id ?? null, proposalFirst: Boolean(lead) && !startNow };
 }

@@ -8,6 +8,7 @@ import { audit } from "@/lib/db/audit";
 import { products, productVariants, slotOptions, sourcingAlerts } from "@/lib/db/schema";
 import { findSubstitutes } from "@/lib/sourcing/find-similar";
 import { toSimilarView } from "@/lib/sourcing/similar-view";
+import { safeError } from "@/lib/log/safe-error";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 const uuid = z.uuid();
@@ -94,7 +95,7 @@ export async function loadAlertSubstitutes(alertId: string) {
     const found = await findSubstitutes(s.ctx.studio.id, { productId: row.productId, priceCents: s.alert.oldRetailCents ?? row.retailCents, widthMm: row.widthMm, depthMm: row.depthMm, heightMm: row.heightMm });
     return { ok: true as const, substitutes: found.map(toSimilarView) };
   } catch (error) {
-    console.error("Finding substitutes failed", error instanceof Error ? error.message : error);
+    console.error("Finding substitutes failed", safeError(error));
     return fail("Substitutes could not be found just now. Try again in a moment.");
   }
 }

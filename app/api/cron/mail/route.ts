@@ -1,3 +1,4 @@
+import { cronAuthorised } from "@/lib/security/cron-auth";
 import { and, eq, gt, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mailMessages, mailPreferences, mailThreads, memberships, messagePreferences, projects, studios, users } from "@/lib/db/schema";
@@ -5,6 +6,7 @@ import { sendEmail } from "@/lib/email";
 import { mailDigestEmail } from "@/lib/email/templates";
 import { todayIn } from "@/lib/inbox/group";
 import { deliverMessage } from "@/lib/mail/send";
+import { safeError } from "@/lib/log/safe-error";
 
 export const maxDuration = 300;
 
@@ -12,8 +14,7 @@ export const maxDuration = 300;
 // Needs Reply, and once a day sends the daily digest to people who asked for it. The digest has counts only,
 // never what the emails say.
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+  if (!cronAuthorised(request)) return new Response("Unauthorized", { status: 401 });
 
   // 1. Scheduled mail.
   const due = await db
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
       await deliverMessage(message.studioId, message.id, null);
       sent++;
     } catch (error) {
-      console.error("Scheduled email failed", (error as Error).message);
+      console.error("Scheduled email failed", safeError(error));
       await db.update(mailMessages).set({ deliveryStatus: "failed", deliveryDetail: "It could not be sent at the scheduled time. Open it to try again.", updatedAt: new Date() }).where(eq(mailMessages.id, message.id));
     }
   }
@@ -86,7 +87,7 @@ export async function GET(request: Request) {
         studioId: pref.studioId,
         to: person.email,
         ...mailDigestEmail({ name: person.name, studioName: person.studioName, projects: counts.map((c) => ({ code: c.code, name: c.name ?? "Needs Sorting", count: c.n })), link }),
-      }).catch((error: Error) => console.error("Mail digest failed", error.message));
+      }).catch((error: Error) => console.error("Mail digest failed", safeError(error)));
       digests++;
     }
   }

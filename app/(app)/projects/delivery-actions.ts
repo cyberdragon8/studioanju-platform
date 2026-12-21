@@ -22,6 +22,7 @@ import { orderClientShare } from "@/lib/orders/supplier-payments";
 import { getProject } from "@/lib/projects/queries";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 import { claimEmailSchema, claimUpdateSchema, deliverySettingsSchema, depositSchema, eventEmailSchema, eventSchema, lineDatesSchema, moneyOrZero, overrideSchema, percentToBps, receiptSchema } from "@/lib/validation/deliveries";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -166,7 +167,7 @@ export async function sendEventEmail(eventId: string, input: unknown) {
   try {
     await sendEmail({ kind: audience === "trade" ? "trade_booking" : "delivery_notice", studioId: ctx.studio.id, triggeredBy: ctx.user.id, related: { type: "calendar_event", id: eventId }, to: toEmail, subject: email.subject, text: email.text, html: email.html, replyTo: ctx.user.email, fromName: ctx.studio.name, project: { studioId: ctx.studio.id, projectId: event.projectId }, attachments: [eventAttachment(event, ctx.studio.name, audience === "trade" ? `Booked by ${ctx.studio.name}.` : `Arranged by ${ctx.studio.name}.`)] });
   } catch (error) {
-    console.error("Calendar email failed", error);
+    console.error("Calendar email failed", safeError(error));
     return fail("The email could not be sent. Nothing has changed. Try again, or contact support if it keeps happening.");
   }
   await db.update(calendarEvents).set(audience === "trade" ? { tradeNotifiedAt: new Date() } : { clientNotifiedAt: new Date() }).where(and(eq(calendarEvents.studioId, ctx.studio.id), eq(calendarEvents.id, eventId)));
@@ -311,7 +312,7 @@ export async function sendClaimEmail(claimId: string, input: unknown) {
   try {
     await sendSupplierRequestEmail({ studio: ctx.studio, user: ctx.user, request: { id: request.id, projectId: request.projectId, replyToken: request.replyToken }, to: email.toEmail, subject: email.subject, body: email.body, attachments });
   } catch (error) {
-    console.error("Claim email failed", (error as Error).message);
+    console.error("Claim email failed", safeError(error));
     return fail("The email could not be sent. Nothing has changed. Try again, or contact support if it keeps happening.");
   }
   await db.update(claims).set({ emailTo: email.toEmail, emailSubject: email.subject, emailBody: email.body, emailedAt: new Date(), status: claim.status === "open" ? "supplier_contacted" : claim.status, updatedAt: new Date() }).where(and(eq(claims.studioId, ctx.studio.id), eq(claims.id, claimId)));

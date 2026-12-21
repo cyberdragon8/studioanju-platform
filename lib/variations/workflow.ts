@@ -5,6 +5,7 @@ import { invoiceLines, invoices, productVariants, roomSlots, signatureRequests, 
 import { loadSchedule } from "@/lib/selection/queries";
 import { asLine, getVariation, variationsForNextInvoice, type Variation, type VariationLineRow } from "./queries";
 import { variationInvoiceLines } from "./totals";
+import { safeError } from "@/lib/log/safe-error";
 
 // What happens to a variation as it moves from draft to sent to approved, and how an approved one changes the
 // schedule and reaches an invoice. Every step filters on the studio id.
@@ -55,7 +56,7 @@ export async function variationApproved(studioId: string, variationId: string, n
     await applyVariation(studioId, claimed[0].projectId, variationId);
   } catch (error) {
     // The approval stands. The designer sees that the schedule still needs changing and can apply it again.
-    console.error("Applying a variation to the schedule failed", error);
+    console.error("Applying a variation to the schedule failed", safeError(error));
     await db.update(variations).set({ applyNote: "The schedule could not be changed just now. Choose Apply to Schedule to try again." }).where(own(studioId, variationId));
   }
   return true;

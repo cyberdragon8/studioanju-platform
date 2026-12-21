@@ -5,6 +5,7 @@ import { audit } from "@/lib/db/audit";
 import { auditLog, mailAddressFlags, mailPreferences, memberships, messageConsents, messagePreferences, users, weeklySummaryPreferences } from "@/lib/db/schema";
 import { getKind, isConsentSource, requireKind, type ConsentSource, type MessageKind } from "./kinds";
 import { decide, isSubscribed, type Decision, type RecipientState, type SkipReason } from "./rules";
+import { safeError } from "@/lib/log/safe-error";
 
 // What each person has chosen to receive, kept in one place for every optional message, keyed by studio and
 // address. Choices made before this existed (the monthly summary in the audit log, the weekly summary and the
@@ -86,7 +87,7 @@ export async function decideFor(studioId: string | null, channel: Channel, addre
   try {
     return decide(kind, await recipientState(studioId, channel, address, kind));
   } catch (error) {
-    console.error("Reading message choices failed", (error as Error).message);
+    console.error("Reading message choices failed", safeError(error));
     return { send: false, reason: "preferences_unavailable" };
   }
 }
@@ -125,7 +126,7 @@ export async function setPreference(input: { studioId: string; channel?: Channel
       set: { subscribed: input.subscribed, method: input.method, changedBy: input.changedBy ?? null, changedAt: now },
     });
   await audit({ studioId: input.studioId, userId: input.changedBy ?? null, action: input.subscribed ? "messages.subscribed" : "messages.unsubscribed", targetType: "address", targetId: address, meta: { channel, kind: input.kind, method: input.method } }).catch((error: Error) =>
-    console.error("Recording a message choice in the audit log failed", error.message),
+    console.error("Recording a message choice in the audit log failed", safeError(error)),
   );
 }
 

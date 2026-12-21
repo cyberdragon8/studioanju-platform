@@ -13,6 +13,8 @@ Every project gets a short code, such as **AD-0042**, the first time it sends or
 
 The code goes at the end of every subject, like **Delivery booking [AD-0042]**, and each conversation has its own reply address. When someone replies, the platform reads the reply address first, then the email it answers, then the code in the subject, then who sent it. If none of those point to one project, the email waits in **Needs Sorting**.
 
+Who sent it is only used when their email provider confirms the address is real. Anyone can type someone else's address, so if it cannot be confirmed, the email waits in **Needs Sorting** with a note: "We could not confirm this came from the sender's real address." Check it before you reply or file it.
+
 <KeyFacts items={[
   { label: "Project code", value: "AD-0042" },
   { label: "Subject tag", value: "[AD-0042]" },

@@ -19,6 +19,7 @@ import { parseMetres } from "@/lib/site-visits/measure";
 import { getVisitById, getVisitItem } from "@/lib/site-visits/queries";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 import { MAX_AUDIO_BYTES, registerVisitFileSchema, retagSchema, visitDraftFormSchema, visitMeasurementSchema, visitNoteSchema, type RoomTag } from "@/lib/validation/site-visits";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -235,7 +236,7 @@ export async function sendPhotoToInspiration(itemId: string) {
     await jobs.analyseImages(ctx.studio.id, found.projectId);
     return { ok: true as const, already: false };
   } catch (error) {
-    if (!(error instanceof NotAnImageError)) console.error("Could not copy visit photo to Inspiration", error);
+    if (!(error instanceof NotAnImageError)) console.error("Could not copy visit photo to Inspiration", safeError(error));
     return fail("That photo could not be added to Inspiration. Try again.");
   }
 }

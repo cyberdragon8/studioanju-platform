@@ -10,6 +10,7 @@ import { setPreference, subscribedTo } from "@/lib/email/preferences";
 import { projectOwner } from "@/lib/projects/owner";
 import type { WeeklyContent, WeeklyFacts } from "./facts";
 import { gatherWeeklyFacts, saveWeeklySummary } from "./queries";
+import { safeError } from "@/lib/log/safe-error";
 
 // Produces and stores weekly summaries, and sends the Monday email. Used by the Monday workflow and by
 // Summarise This Week on a project. Every read and write is limited to one studio.
@@ -102,7 +103,7 @@ export async function emailWeeklySummary(studioId: string, userId: string, weekS
     const result = await sendEmail({ kind: "weekly_summary", studioId, to: member.email, ...email });
     return result.ok;
   } catch (error) {
-    console.error("Weekly summary email failed", error);
+    console.error("Weekly summary email failed", safeError(error));
     return false;
   }
 }

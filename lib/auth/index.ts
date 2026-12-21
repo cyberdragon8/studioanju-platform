@@ -12,7 +12,9 @@ import { sendPasskeyAdded } from "@/lib/email/passkey-added";
 import { sendSignInCode } from "@/lib/email/sign-in-code";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { hasActiveAccess } from "./access";
+import { otpLimitHook } from "./otp-limits";
 import { auditPasskey, methodForPath, recordFailedCode, recordSignIn } from "./sign-in-tracking";
+import { safeError } from "@/lib/log/safe-error";
 
 function baseUrl() {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
@@ -75,6 +77,9 @@ export const auth = betterAuth({
     },
   },
   hooks: {
+    // Per address limits on sending and trying sign in codes (see otp-limits.ts). Past the sending limit the answer
+    // looks the same as a code being sent, for every address. Past the trying limit every address is told to wait.
+    before: otpLimitHook(allowRequest),
     after: createAuthMiddleware(async (ctx) => {
       try {
         // A wrong or expired code for a real account.
@@ -86,7 +91,7 @@ export const auth = betterAuth({
           await auditPasskey(ctx.context.session.user.id, "security.passkey_removed");
         }
       } catch (error) {
-        console.error("Auth after hook failed", error);
+        console.error("Auth after hook failed", safeError(error));
       }
     }),
   },
@@ -110,13 +115,15 @@ export const auth = betterAuth({
       otpLength: 6,
       expiresIn: 600,
       allowedAttempts: 5,
-      storeOTP: "hashed",
+      // Kept encrypted with the auth secret rather than hashed, so asking again sends the same code with its count
+      // of wrong tries kept, instead of a fresh code with fresh tries. A code still lasts ten minutes.
+      storeOTP: "encrypted",
+      resendStrategy: "reuse",
       async sendVerificationOTP({ email, otp, type }) {
         if (type !== "sign-in") return;
         // Codes go only to people with current access. Everyone else gets the same answer and no email.
         if (!(await hasActiveAccess({ email }))) return;
-        // No more than five codes to one address in fifteen minutes, wherever the requests come from.
-        if (!(await allowRequest(`otp:${email.toLowerCase()}`, 5, 15 * 60))) throw new Error("Too many sign in codes requested for this address");
+        // How many codes one address can be sent is limited before this runs, in the before hook above.
         await sendSignInCode(email, otp);
       },
     }),
@@ -135,7 +142,7 @@ export const auth = betterAuth({
             if (owner) await sendPasskeyAdded(owner.email, owner.name);
             await auditPasskey(user.id, "security.passkey_added");
           } catch (error) {
-            console.error("Passkey notice failed", error);
+            console.error("Passkey notice failed", safeError(error));
           }
         },
       },

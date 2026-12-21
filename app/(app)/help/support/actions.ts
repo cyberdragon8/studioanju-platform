@@ -9,6 +9,7 @@ import { sendEmail } from "@/lib/email";
 import { supportRequestEmail } from "@/lib/email/templates";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { supportRequestSchema, supportTopics } from "@/lib/validation/support";
+import { safeError } from "@/lib/log/safe-error";
 
 export async function submitSupportRequest(input: unknown) {
   const ctx = await requirePermission("support.request");
@@ -39,7 +40,7 @@ export async function submitSupportRequest(input: unknown) {
         ...supportRequestEmail({ subject, fromName: ctx.user.name, fromEmail: ctx.user.email, studioName: ctx.studio.name, topic: topicLabel, page: pageUrl ?? null, reference: row.id, message }),
       });
     } catch (error) {
-      console.error("Support email failed", error);
+      console.error("Support email failed", safeError(error));
     }
   }
   return { ok: true as const, reference: row.id.slice(0, 8).toUpperCase() };

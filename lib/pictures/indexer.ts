@@ -9,6 +9,7 @@ import { readPrivateFile } from "@/lib/storage";
 import { kindOf, type PictureRef, type PictureSource } from "./refs";
 import { loadPictureRef, missingPictureRefs, removeOrphanPictures } from "./sources";
 import { pictureTags, pictureText } from "./understanding";
+import { safeError } from "@/lib/log/safe-error";
 
 // Understands project pictures: looks at each one, records what is in it, and gives it a vector in the products'
 // vector space. Runs straight after a picture arrives (upload, listing import, Web Clipper, render finished, photo
@@ -62,7 +63,7 @@ export async function understandRef(ref: PictureRef, opts: { force?: boolean } =
     return { done: true, costUsd: costUsd ?? ASSUMED_COST_USD };
   } catch (error) {
     const attempts = row.attempts + 1;
-    console.error("Understanding a picture failed", ref.source, ref.sourceId, error instanceof Error ? error.message : error);
+    console.error("Understanding a picture failed", ref.source, ref.sourceId, safeError(error));
     await db
       .update(projectPictures)
       .set({ status: attempts >= MAX_ATTEMPTS ? "failed" : "pending", attempts, error: (error instanceof Error ? error.message : "Failed").slice(0, 500), updatedAt: new Date() })

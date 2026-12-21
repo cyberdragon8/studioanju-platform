@@ -1,4 +1,5 @@
 import { collectForBrief, draftBrief, startBrief, studiosCollecting } from "@/lib/trends/brief";
+import { safeError } from "@/lib/log/safe-error";
 
 // Trend Briefs as durable workflows: one studio's brief when an admin chooses Make This Month's Brief Now, and every
 // studio that has Collect Monthly Trend Briefs switched on, at 6am Brisbane time on the first of each month. Each step
@@ -30,7 +31,7 @@ async function startStep(studioId: string) {
   try {
     return await startBrief(studioId, null);
   } catch (error) {
-    console.error("Starting a monthly trend brief failed", studioId, error instanceof Error ? error.message : error);
+    console.error("Starting a monthly trend brief failed", studioId, safeError(error));
     return null;
   }
 }

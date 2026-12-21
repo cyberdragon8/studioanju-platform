@@ -11,6 +11,7 @@ import { listRooms } from "@/lib/projects/queries";
 import { readPrivateFile } from "@/lib/storage";
 import { roomKindNames, roomKindOf, type ProjectRoom } from "./rooms";
 import { applySuggestion, planImport, type ListingChoice } from "./tags";
+import { safeError } from "@/lib/log/safe-error";
 
 // Imports a staged listing: photos become site photos, floor plans go to Floor Plans and are read, and photos
 // marked Use as Inspiration are also copied to Inspiration. Files not chosen are deleted. Used by Import on Site
@@ -82,7 +83,7 @@ export async function suggestRooms(items: StagedListingItem[], rooms: ProjectRoo
         const kind = seen.roomLabel ? roomKindOf(seen.roomLabel) : null;
         out[next.i] = applySuggestion(next.item, { tag: seen.tag, roomLabel: seen.roomLabel && rooms.some((r) => r.name === seen.roomLabel) ? seen.roomLabel : kind ? roomKindNames[kind] : seen.roomLabel }, rooms);
       } catch (error) {
-        console.error("Could not look at listing photo", error);
+        console.error("Could not look at listing photo", safeError(error));
       }
     }
   };
@@ -108,7 +109,7 @@ export async function copyToInspiration(who: Who, projectId: string, photoId: st
     await db.update(projectPhotos).set({ inspirationItemId: row.id }).where(and(eq(projectPhotos.studioId, who.studioId), eq(projectPhotos.id, photoId)));
     return true;
   } catch (error) {
-    if (!(error instanceof NotAnImageError)) console.error("Could not copy site photo to Inspiration", error);
+    if (!(error instanceof NotAnImageError)) console.error("Could not copy site photo to Inspiration", safeError(error));
     return false;
   }
 }

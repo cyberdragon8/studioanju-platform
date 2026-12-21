@@ -20,6 +20,7 @@ import { getProject, getRoom } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
 import { normaliseMobile } from "@/lib/sms";
 import { commentSchema, inviteSchema, presentationSchema, sectionSchema, shareLinkSchema } from "@/lib/validation/presentations";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -139,7 +140,7 @@ export async function setPublished(presentationId: string, published: boolean, m
   await db.update(presentations).set({ status: published ? "published" : "draft", publishedAt: published ? new Date() : null, reminderSentAt: null, updatedAt: new Date() }).where(eq(presentations.id, presentationId));
   await log(ctx, published ? "presentation.published" : "presentation.unpublished", presentationId);
   if (published) await advanceStage(ctx.studio.id, presentation.projectId, "presentation", { userId: ctx.user.id, reason: "presentation_published" });
-  if (published) after(() => storeProductImages(ctx.studio.id, presentation.projectId, presentationId).catch((error) => console.error("Storing presentation images failed", error)));
+  if (published) after(() => storeProductImages(ctx.studio.id, presentation.projectId, presentationId).catch((error) => console.error("Storing presentation images failed", safeError(error))));
   const notified = published ? await notifyClients({ studioId: ctx.studio.id, studioName: ctx.studio.name, projectId: presentation.projectId, presentationTitle: presentation.title, origin: await appOrigin() }) : 0;
   return { ok: true as const, notified };
 }

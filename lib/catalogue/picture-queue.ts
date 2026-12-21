@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
 import { missing } from "./ingest-plan";
 import { queueIngest } from "./ingest-queue";
+import { safeError } from "@/lib/log/safe-error";
 
 // A screen that shows products with no stored picture yet asks for those pictures to be copied. The copy runs in the
 // ingest pipeline for each product's supplier (one run per supplier at a time), after the page has answered. A
@@ -18,7 +19,7 @@ const recent = new Map<string, number>();
 export function queuePictureCopies(studioId: string, rows: { id: string; imageBlobPathname: string | null }[]): void {
   const ids = [...new Set(rows.filter((r) => !r.imageBlobPathname).map((r) => r.id))].slice(0, 500);
   if (!ids.length) return;
-  const work = () => queueForProducts(studioId, ids).catch((error) => console.error("Picture copies could not be queued", error));
+  const work = () => queueForProducts(studioId, ids).catch((error) => console.error("Picture copies could not be queued", safeError(error)));
   try {
     after(work);
   } catch {

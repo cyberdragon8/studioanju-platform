@@ -20,6 +20,7 @@ import { startCheck } from "./checks";
 import { inputCopy, referencePicture } from "./pictures";
 import { buildEditPrompt, buildRemovePrompt, buildRenderPrompt, MAX_REFERENCE_IMAGES, textThenImages, type RenderItem } from "./prompt";
 import { aspectRatioOf, directionLines, startOf } from "./studio";
+import { safeError } from "@/lib/log/safe-error";
 
 // Every query takes the studio id and filters on it.
 
@@ -179,7 +180,7 @@ export async function generateRender(studioId: string, renderId: string) {
     const picture = await renderRoom(parts, images, { imageSize: "4K", ...(settings ? { aspectRatio: aspectRatioOf(settings.aspect) } : {}) });
     await finish(studioId, render.projectId, stillGenerating, renderId, picture, { prompt, references });
   } catch (error) {
-    console.error("Render failed", renderId, error);
+    console.error("Render failed", renderId, safeError(error));
     await db.update(renders).set({ status: "failed", error: "The render could not be made. Try again in a moment." }).where(stillGenerating);
   }
 }

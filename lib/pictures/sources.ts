@@ -4,6 +4,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import { floorPlans, inspirationItems, photoTourRooms, photoTours, projectPhotos, projectPictures, renders, siteVisitItems, siteVisits } from "@/lib/db/schema";
 import { PICTURE_SOURCES, type PictureRef, type PictureSource } from "./refs";
+import { safeError } from "@/lib/log/safe-error";
 
 // Where each kind of project picture lives, read the same way for all of them: the studio, project, room, the stored
 // file and a short label. Every query names the studio.
@@ -74,7 +75,7 @@ export async function missingPictureRefs(studioId: string | null, limit: number,
       found.push(...rows.map((r) => ({ source, ...r })));
     } catch (error) {
       // A table that does not exist yet (a feature not switched on) is skipped, not fatal.
-      console.error("Listing pictures failed", source, error instanceof Error ? error.message : error);
+      console.error("Listing pictures failed", source, safeError(error));
     }
   }
   return found;
@@ -100,7 +101,7 @@ export async function removeOrphanPictures(): Promise<number> {
         .returning({ id: projectPictures.id });
       removed += gone.length;
     } catch (error) {
-      console.error("Removing pictures that are gone failed", source, error instanceof Error ? error.message : error);
+      console.error("Removing pictures that are gone failed", source, safeError(error));
     }
   }
   return removed;

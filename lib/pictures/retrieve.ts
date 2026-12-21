@@ -7,6 +7,7 @@ import { projectPictures, projects, rooms } from "@/lib/db/schema";
 import { picturePageHref, pictureImageSrc, type PictureSource } from "./refs";
 import { inScope, pictureFilter, type PictureScope } from "./scope";
 import type { PictureUnderstanding } from "./understanding";
+import { safeError } from "@/lib/log/safe-error";
 
 // Finding project pictures: by words and meaning (the Ask panel, scheme planning) and by likeness to another picture.
 // Every query starts from pictureFilter, which always names the studio, and every result passes inScope again.
@@ -92,7 +93,7 @@ export async function searchPictures(scope: PictureScope, query: string, limit =
     const [meaning, words] = await Promise.all([vector ? byVector(scope, vector, limit * 3) : Promise.resolve([]), byWords(scope, q, limit * 3).catch(() => [])]);
     return fuseHits([meaning, words], limit);
   } catch (error) {
-    console.error("Searching project pictures failed", error instanceof Error ? error.message : error);
+    console.error("Searching project pictures failed", safeError(error));
     return [];
   }
 }
@@ -124,7 +125,7 @@ export async function setPictureRoom(studioId: string, source: PictureSource, so
     .update(projectPictures)
     .set({ roomId, updatedAt: new Date() })
     .where(and(eq(projectPictures.studioId, studioId), eq(projectPictures.source, source), eq(projectPictures.sourceId, sourceId)))
-    .catch((error) => console.error("Updating a picture's room failed", error instanceof Error ? error.message : error));
+    .catch((error) => console.error("Updating a picture's room failed", safeError(error)));
 }
 
 /**
@@ -160,7 +161,7 @@ export async function roomPictureNotes(studioId: string, projectId: string, room
     }
     return notes;
   } catch (error) {
-    console.error("Reading a room's pictures failed", error instanceof Error ? error.message : error);
+    console.error("Reading a room's pictures failed", safeError(error));
     return [];
   }
 }

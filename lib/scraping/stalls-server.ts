@@ -7,6 +7,7 @@ import { scrapeRuns } from "@/lib/db/schema";
 import { scrapeSupplierWorkflow } from "@/workflows/scrape-supplier";
 import { WAITING_NOTE } from "./schedule";
 import { RESTART_NOTE, STALL_MINUTES, STALLED_ERROR, stallAction } from "./stalls";
+import { safeError } from "@/lib/log/safe-error";
 
 // The watchdog for supplier imports that stopped moving, run by the five minute cron (app/api/cron/scrape-due).
 // A run that was given its place, or is running, with no new log line for 20 minutes is started again once, with
@@ -53,7 +54,7 @@ export async function handleStalledRuns(now = new Date()): Promise<{ restarted: 
       restarted++;
       await audit({ studioId: run.studioId, userId: null, action: "suppliers.run_restarted", targetType: "scrape_run", targetId: run.id, meta: { supplierId: run.supplierId, status: run.status } });
     } catch (error) {
-      console.error("Restarting a stalled supplier import failed", run.supplierId, error);
+      console.error("Restarting a stalled supplier import failed", run.supplierId, safeError(error));
       await db.update(scrapeRuns).set({ status: "failed", error: STALLED_ERROR, finishedAt: new Date() }).where(eq(scrapeRuns.id, run.id));
       failed++;
       await audit({ studioId: run.studioId, userId: null, action: "suppliers.run_stalled", targetType: "scrape_run", targetId: run.id, meta: { supplierId: run.supplierId, restartFailed: true } });

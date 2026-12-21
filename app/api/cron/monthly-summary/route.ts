@@ -1,3 +1,4 @@
+import { cronAuthorised } from "@/lib/security/cron-auth";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
@@ -7,6 +8,7 @@ import { brisbaneDate } from "@/lib/finance/periods";
 import { EMAIL_SENT, monthsSent } from "@/lib/reports/email-preference";
 import { lastMonth, periodQuery } from "@/lib/reports/periods";
 import { monthlySummaryLines } from "@/lib/reports/summary";
+import { safeError } from "@/lib/log/safe-error";
 
 export const maxDuration = 300;
 
@@ -15,8 +17,7 @@ export const maxDuration = 300;
 // one that was held back.
 // A person is sent each month once, so running it again the same day sends nothing new.
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+  if (!cronAuthorised(request)) return new Response("Unauthorized", { status: 401 });
 
   const now = new Date();
   const month = lastMonth(brisbaneDate(now));
@@ -59,12 +60,12 @@ export async function GET(request: Request) {
           sent += 1;
         } catch (error) {
           failed += 1;
-          console.error("Monthly summary email failed", error);
+          console.error("Monthly summary email failed", safeError(error));
         }
       }
     } catch (error) {
       failed += people.length;
-      console.error("Monthly summary for a studio failed", error);
+      console.error("Monthly summary for a studio failed", safeError(error));
     }
   }
   return Response.json({ month: month.key, sent, skipped, failed });

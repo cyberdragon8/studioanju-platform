@@ -5,6 +5,7 @@ import { parseCsv } from "@/lib/catalogue/csv";
 import { getProject } from "@/lib/projects/queries";
 import { readWorkbook } from "@/lib/selection/export-xlsx";
 import { MAX_IMPORT_ROWS } from "@/lib/selection/import";
+import { safeError } from "@/lib/log/safe-error";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -36,7 +37,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
     const trimmed = rows.slice(0, MAX_IMPORT_ROWS + 20).map((r) => Array.from({ length: width }, (_, i) => (r[i] ?? "").slice(0, 500)));
     return json({ ok: true, fileName: file.name.slice(0, 120), rows: trimmed, truncated: rows.length > MAX_IMPORT_ROWS + 20 });
   } catch (error) {
-    console.error("Reading a schedule file failed", error);
+    console.error("Reading a schedule file failed", safeError(error));
     return refuse("That file could not be read. Check it opens in Excel, or save it as CSV, and try again.");
   }
 }

@@ -22,6 +22,7 @@ import { getProject } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
 import { brisbaneDate } from "@/lib/weekly/week";
 import { lineStatusSchema, pastedReplySchema, requestEmailSchema, startRequestSchema } from "@/lib/validation/orders";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -52,7 +53,7 @@ async function newRequest(ctx: StudioContext, input: { projectId: string; projec
   const standard = standardDraft({ kind: input.kind, studioName: ctx.studio.name, supplierName: supplier.name, contactName: supplier.contactName, projectName: input.projectName, accountNumber: supplier.accountNumber, poNumber, senderName: ctx.user.name, lines: input.lines });
   // AI adapts the wording to the designer's notes. If that fails the standard wording is used, so a request can always be made.
   const draft = await draftSupplierEmail(standard, input.notes).catch((error) => {
-    console.error("Supplier email drafting failed", error);
+    console.error("Supplier email drafting failed", safeError(error));
     return standard;
   });
   const [request] = await db
@@ -128,7 +129,7 @@ export async function sendRequest(requestId: string, input: unknown) {
   try {
     ({ repliesTracked } = await sendSupplierRequestEmail({ studio: ctx.studio, user: ctx.user, request, to: email.toEmail, subject: email.subject, body: email.body, attachments }));
   } catch (error) {
-    console.error("Supplier request email failed", (error as Error).message);
+    console.error("Supplier request email failed", safeError(error));
     return fail("The email could not be sent. Nothing has changed. Try again, or contact support if it keeps happening.");
   }
 
@@ -137,7 +138,7 @@ export async function sendRequest(requestId: string, input: unknown) {
   await log(ctx, "order.request_sent", requestId, { kind: request.kind, to: email.toEmail });
   // Each line expects delivery a lead time after today, so it shows on the Calendar and Arriving and is checked
   // against installation. A problem here never undoes the order.
-  if (request.kind === "order") await estimateOrderDeliveries(ctx.studio.id, requestId, ctx.user.id, brisbaneDate(new Date())).catch((error) => console.error("Estimating deliveries failed", error instanceof Error ? error.message : error));
+  if (request.kind === "order") await estimateOrderDeliveries(ctx.studio.id, requestId, ctx.user.id, brisbaneDate(new Date())).catch((error) => console.error("Estimating deliveries failed", safeError(error)));
   if (request.kind === "order") await advanceStage(ctx.studio.id, request.projectId, "ordering", { userId: ctx.user.id, reason: "order_sent" });
   return { ok: true as const, repliesTracked };
 }

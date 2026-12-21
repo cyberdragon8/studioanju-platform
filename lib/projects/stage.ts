@@ -5,6 +5,7 @@ import { audit } from "@/lib/db/audit";
 import { presentationDecisions, presentationSections, projects, roomSlots, slotOptions } from "@/lib/db/schema";
 import { stages, type Stage } from "@/lib/validation/projects";
 import { tallyApprovals } from "./next-step";
+import { safeError } from "@/lib/log/safe-error";
 
 export type StageReason = "scheme_chosen" | "presentation_published" | "all_approved" | "order_sent" | "proposal_signed" | "selections_signed";
 
@@ -39,7 +40,7 @@ export async function advanceStage(studioId: string, projectId: string, to: Stag
     await audit({ studioId, userId: opts.userId ?? null, action: "project.stage_auto", targetType: "project", targetId: projectId, meta: { from: current.stage, to, reason: opts.reason ?? null } });
     return true;
   } catch (error) {
-    console.error("Moving the project stage on failed", error);
+    console.error("Moving the project stage on failed", safeError(error));
     return false;
   }
 }
@@ -70,7 +71,7 @@ export async function advanceWhenApproved(studioId: string, projectId: string, p
     if (!tally.items || tally.approved !== tally.items) return false;
     return advanceStage(studioId, projectId, "approved", { userId, reason: "all_approved" });
   } catch (error) {
-    console.error("Checking approvals failed", error);
+    console.error("Checking approvals failed", safeError(error));
     return false;
   }
 }

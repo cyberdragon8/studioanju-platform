@@ -26,6 +26,7 @@ import { catalogueSearchSchema, customFieldKey, customFormKey, minFitSchema, qua
 import { blank } from "@/lib/validation/projects";
 import { productTrendScores, trendContextFor } from "@/lib/trends/queries";
 import { nudgeFit, picksTrendNote, trendChip } from "@/lib/trends/rules";
+import { safeError } from "@/lib/log/safe-error";
 
 // ----- Items a room needs -----
 
@@ -156,7 +157,7 @@ export async function suggestRoomSlots(projectId: string, roomId: string) {
     });
     return { ok: true as const, suggestions };
   } catch (error) {
-    console.error("Slot suggestion failed", error);
+    console.error("Slot suggestion failed", safeError(error));
     return fail("Suggestions could not be made just now. Try again in a moment.");
   }
 }
@@ -229,7 +230,7 @@ export async function findOptions(projectId: string, slotId: string) {
     const profileNote = profile ? null : "No style profile is saved yet, so these were matched on the brief alone. Save a style profile for better matches.";
     return { ok: true as const, added: picks.length, message: [profileNote, trendNote].filter(Boolean).join(" ") || null };
   } catch (error) {
-    console.error("Finding options failed", error);
+    console.error("Finding options failed", safeError(error));
     return fail("Options could not be found just now. Try again in a moment.");
   }
 }

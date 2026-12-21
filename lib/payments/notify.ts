@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { cardPayments, invoices, projects, users } from "@/lib/db/schema";
 import { appBaseUrl, sendEmail } from "@/lib/email";
 import { cardPaymentNoticeEmail } from "@/lib/email/templates";
+import { safeError } from "@/lib/log/safe-error";
 
 // Tells whoever raised the invoice that the client has paid by card. Never throws.
 export async function notifyCardPayment(studioId: string, cardPaymentId: string) {
@@ -25,6 +26,6 @@ export async function notifyCardPayment(studioId: string, cardPaymentId: string)
       ...cardPaymentNoticeEmail({ amountCents: row.amountCents, title: row.title, number: row.number, projectName: row.projectName, recorded: row.xeroStatus === "recorded", link: `${appBaseUrl()}/projects/${row.projectId}/money` }),
     });
   } catch (error) {
-    console.error("Card payment notice failed", error);
+    console.error("Card payment notice failed", safeError(error));
   }
 }

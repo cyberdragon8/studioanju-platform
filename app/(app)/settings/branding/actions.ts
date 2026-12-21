@@ -1,6 +1,5 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -20,9 +19,4 @@ export async function saveBranding(input: unknown) {
     .onConflictDoUpdate({ target: studioBranding.studioId, set: { ...values, updatedAt: new Date() } });
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "branding.updated", targetType: "studio", targetId: ctx.studio.id, meta: values });
   return { ok: true as const };
-}
-
-export async function getBranding(studioId: string) {
-  const rows = await db.select().from(studioBranding).where(eq(studioBranding.studioId, studioId)).limit(1);
-  return rows[0] ?? null;
 }

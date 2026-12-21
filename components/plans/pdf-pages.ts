@@ -18,7 +18,10 @@ export const MAX_PREVIEW_PAGES = 12;
 export async function openPdf(file: File): Promise<OpenPdf> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-  const doc = (await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise) as unknown as PdfDocument;
+  // A PDF is untrusted input, so the reader never compiles code from it. pdf.js 6 has no such path any more and
+  // ignores the setting; it stays so an older reader could never switch it back on.
+  const params = { data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false } as Parameters<typeof pdfjs.getDocument>[0];
+  const doc = (await pdfjs.getDocument(params).promise) as unknown as PdfDocument;
   return {
     pages: doc.numPages,
     async draw(n, width) {

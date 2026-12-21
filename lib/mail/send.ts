@@ -12,6 +12,7 @@ import { tagSubject } from "./codes";
 import { textToHtml } from "./sanitize";
 import { addressBook, ensureProjectCode, getMailSettings, senderIdentity } from "./settings";
 import { chooseSignature, renderSignature } from "./signature";
+import { safeError } from "@/lib/log/safe-error";
 
 // Making threads and sending messages. Every function takes the studio id and checks it.
 
@@ -190,7 +191,7 @@ export async function deliverMessage(studioId: string, messageId: string, actor:
     .where(eq(mailThreads.id, thread.id));
   // Ordering pages read supplier emails from their own table. Keep it up to date.
   if (thread.supplierRequestId) {
-    await db.insert(emailMessages).values({ studioId, requestId: thread.supplierRequestId, direction: "out", fromAddress: sender.email, toAddress: message.toAddresses.join(", ").slice(0, 300), subject, bodyText: body }).catch((error: Error) => console.error("Copying a supplier email to the request failed", error.message));
+    await db.insert(emailMessages).values({ studioId, requestId: thread.supplierRequestId, direction: "out", fromAddress: sender.email, toAddress: message.toAddresses.join(", ").slice(0, 300), subject, bodyText: body }).catch((error: Error) => console.error("Copying a supplier email to the request failed", safeError(error)));
   }
   return sent;
 }

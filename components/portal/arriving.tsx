@@ -4,6 +4,7 @@ import { clientArrivals, type ClientItem } from "@/lib/deliveries/portal";
 import { listEvents, loadReceiving } from "@/lib/deliveries/queries";
 import { formatDate } from "@/lib/format";
 import { todayInBrisbane } from "@/lib/xero/drafts";
+import { safeError } from "@/lib/log/safe-error";
 
 const itemText: Record<ClientItem["state"], (date: string | null) => string> = {
   arrived: () => "Arrived",
@@ -22,7 +23,7 @@ export async function ClientArriving({ studioId, projectId }: { studioId: string
   const today = todayInBrisbane();
   // A problem reading deliveries never stops the client's home page from showing.
   const loaded = await Promise.all([loadReceiving(studioId, today, projectId), listEvents(studioId, { projectId })]).catch((error) => {
-    console.error("Client arrivals failed", error);
+    console.error("Client arrivals failed", safeError(error));
     return null;
   });
   if (!loaded) return null;

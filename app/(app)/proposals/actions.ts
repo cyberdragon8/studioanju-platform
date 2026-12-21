@@ -24,6 +24,7 @@ import { proposalTypeLabels, type AgreementContent, type ProposalType } from "@/
 import { documentHash, requestState, signingExpiry } from "@/lib/signatures/document";
 import { agreementFormSchema, sendAgreementSchema, startAgreementSchema } from "@/lib/validation/proposals";
 import { todayInBrisbane } from "@/lib/xero/drafts";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -112,7 +113,7 @@ export async function startAgreement(target: Target, input: unknown) {
     if (draft.deliverables) content.deliverables = draft.deliverables;
     drafted = true;
   } catch (error) {
-    console.error("Drafting the agreement with AI failed", error);
+    console.error("Drafting the agreement with AI failed", safeError(error));
   }
 
   const owner = "leadId" in target ? eq(agreements.leadId, lead!.id) : eq(agreements.projectId, target.projectId);
@@ -168,7 +169,7 @@ export async function redraftAgreement(agreementId: string, input: unknown) {
       standardDeliverables: standard.deliverables,
     });
   } catch (error) {
-    console.error("Redrafting the agreement failed", error);
+    console.error("Redrafting the agreement failed", safeError(error));
     return fail("The AI could not redraft this just now. Try again in a moment.");
   }
   const content: AgreementContent = {

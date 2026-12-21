@@ -6,6 +6,7 @@ import { productDocuments, productImages, products } from "@/lib/db/schema";
 import { galleryVariantColumns, productVariantColumns, tryStoreVariants } from "@/lib/catalogue/picture-store";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { clipGet } from "./fetch-page";
+import { safeError } from "@/lib/log/safe-error";
 
 // Copies a clipped product's pictures and specification files into the studio's own private storage. Each
 // address goes through the same checks as the page itself: public web addresses only, a size limit and a
@@ -52,7 +53,7 @@ export async function storeClipImages(studioId: string, productId: string, urls:
       await db.insert(productImages).values({ studioId, productId, sourceUrl: urls[i], blobPathname: pathname, contentType: copy.type.contentType, sortOrder: order++, ...galleryVariantColumns(variants) });
       stored++;
     } catch (error) {
-      console.error("Storing a clipped picture failed", error instanceof Error ? error.message : error);
+      console.error("Storing a clipped picture failed", safeError(error));
     }
   }
   return stored;
@@ -79,7 +80,7 @@ export async function storeClipDocuments(studioId: string, productId: string, do
         await db.update(productDocuments).set({ blobPathname: pathname, contentType: "application/pdf", sizeBytes: file.length }).where(and(eq(productDocuments.studioId, studioId), eq(productDocuments.id, row.id)));
         stored++;
       } catch (error) {
-        console.error("Storing a clipped file failed", error instanceof Error ? error.message : error);
+        console.error("Storing a clipped file failed", safeError(error));
       }
     }),
   );

@@ -32,6 +32,7 @@ import { canUseTasks } from "@/lib/tasks/permissions";
 import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { safeError } from "@/lib/log/safe-error";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -69,7 +70,7 @@ async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: 
   const cash =
     isStudio && seesCosts
       ? nextFourWeeksCash(ctx.studio.id).catch((error) => {
-          console.error("Next Four Weeks failed", error instanceof Error ? error.message : error);
+          console.error("Next Four Weeks failed", safeError(error));
           return null;
         })
       : null;
@@ -83,7 +84,7 @@ async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: 
     // What is late or due today. A problem reading it never stops the dashboard: those lists are simply left out.
     isStudio && canUseTasks(actor)
       ? needsAttention(ctx, { now }).catch((error) => {
-          console.error("Needs Attention failed", error instanceof Error ? error.message : error);
+          console.error("Needs Attention failed", safeError(error));
           return null;
         })
       : null,

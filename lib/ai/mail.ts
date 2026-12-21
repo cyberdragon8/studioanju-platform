@@ -4,6 +4,7 @@ import { z } from "zod";
 import { mockAnalysis, mockDraftReply, mockSuggestProject, mockThreadSummary, noDashes, type MailAnalysis, type OrderLineRef, type ProjectCandidate, type SuggestedAction } from "@/lib/mail/ai-mock";
 import { mailIntents, type MailIntent, type MailKind } from "@/lib/mail/labels";
 import { aiMocked, models } from "./models";
+import { safeError } from "@/lib/log/safe-error";
 
 // AI help with project mail: what an email wants, a suggested reply, a summary of the thread and, for mail that
 // could not be filed, the likely project. Nothing here sends anything. Every result falls back to the
@@ -68,7 +69,7 @@ export async function draftReply(c: ThreadContext, intent: MailIntent): Promise<
     const body = noDashes(output.body.trim()).slice(0, 6000);
     return body ? { body } : fallback();
   } catch (error) {
-    console.error("Drafting a reply failed", (error as Error).message);
+    console.error("Drafting a reply failed", safeError(error));
     return fallback();
   }
 }
@@ -116,7 +117,7 @@ export async function analyseEmail(input: { subject: string; text: string; kind:
       .map((a) => ({ kind: a.kind, label: actionLabel(a, input.lines, a.lineId), lineId: a.lineId && lineIds.has(a.lineId) ? a.lineId : undefined, note: a.note ? noDashes(a.note).slice(0, 120) : undefined, days: a.days }));
     return { intent: output.intent, summary: noDashes(output.summary).slice(0, 300), actions };
   } catch (error) {
-    console.error("Reading an email failed", (error as Error).message);
+    console.error("Reading an email failed", safeError(error));
     return mockAnalysis(input);
   }
 }
@@ -133,7 +134,7 @@ export async function summariseThread(subject: string, c: ThreadContext): Promis
     });
     return noDashes(text.trim()).slice(0, 800) || fallback();
   } catch (error) {
-    console.error("Summarising a thread failed", (error as Error).message);
+    console.error("Summarising a thread failed", safeError(error));
     return fallback();
   }
 }
@@ -154,7 +155,7 @@ export async function suggestProject(mail: { subject: string; text: string; from
     if (!output.projectId || !projects.some((p) => p.id === output.projectId)) return fallback();
     return { projectId: output.projectId, reason: noDashes(output.reason).slice(0, 200) };
   } catch (error) {
-    console.error("Suggesting a project failed", (error as Error).message);
+    console.error("Suggesting a project failed", safeError(error));
     return fallback();
   }
 }

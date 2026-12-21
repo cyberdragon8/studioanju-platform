@@ -12,6 +12,7 @@ import { teamInviteEmail } from "@/lib/email/templates";
 import { appOrigin } from "@/lib/presentations/notify";
 import { peopleMeta } from "@/lib/team/people";
 import { memberNameSchema, teamInviteSchema, teamRoleSchema } from "@/lib/validation/team";
+import { safeError } from "@/lib/log/safe-error";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 const gone = "That person is no longer in your studio.";
@@ -35,7 +36,7 @@ async function sendInvite(ctx: StudioContext, to: { email: string; name: string 
     });
     return true;
   } catch (error) {
-    console.error("Team invite email failed", error);
+    console.error("Team invite email failed", safeError(error));
     return false;
   }
 }

@@ -28,6 +28,7 @@ import { credentialsSchema, discountToBps, ruleSchema, scrapeConfigSchema, suppl
 import { messages } from "@/lib/validation/common";
 import { blank } from "@/lib/validation/projects";
 import { scrapeSupplierWorkflow } from "@/workflows/scrape-supplier";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -80,7 +81,7 @@ export async function saveSupplier(supplierId: string | null, input: unknown) {
   await log(ctx, "supplier.created", row.id);
   reindexSoon({ type: "supplier", id: row.id });
   // The logo is looked for on their home page once the response has gone, so adding a supplier never waits on it.
-  if (values.website) after(() => fetchSupplierLogo(row.id).catch((error) => console.error("Supplier logo fetch failed", error)));
+  if (values.website) after(() => fetchSupplierLogo(row.id).catch((error) => console.error("Supplier logo fetch failed", safeError(error))));
   return { ok: true as const, id: row.id };
 }
 
@@ -144,7 +145,7 @@ export async function saveCredentials(supplierId: string, input: unknown) {
   try {
     values = { loginUrl: blank(parsed.data.loginUrl), usernameEncrypted: encryptSecret(parsed.data.username), passwordEncrypted: encryptSecret(parsed.data.password), updatedAt: new Date() };
   } catch (error) {
-    console.error("Credential encryption unavailable", error);
+    console.error("Credential encryption unavailable", safeError(error));
     return fail("Logins cannot be saved yet because secure storage is not set up. Contact support.");
   }
   await db
@@ -207,7 +208,7 @@ export async function startImport(supplierId: string) {
   try {
     await start(scrapeSupplierWorkflow, [run.id]);
   } catch (error) {
-    console.error("Could not start import", error);
+    console.error("Could not start import", safeError(error));
     await db.update(scrapeRuns).set({ status: "failed", error: "The import could not be started. Try again.", finishedAt: new Date() }).where(eq(scrapeRuns.id, run.id));
     return fail("The import could not be started. Try again.");
   }

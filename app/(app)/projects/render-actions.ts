@@ -25,6 +25,7 @@ import { formatMoney } from "@/lib/pricing/money";
 import { addSection } from "./presentation-actions";
 import { baseKindOf, CANCELLED, MAX_VARIATIONS, startOf, type RenderSettings, type RenderStart } from "@/lib/renders/studio";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
+import { safeError } from "@/lib/log/safe-error";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 const missing = fail("That project, room or render no longer exists.");
@@ -277,7 +278,7 @@ async function findForRender(studioId: string, q: string): Promise<{ productId: 
       return v ? [{ productId: id, variantId: v.id, name: v.name, retailCents: v.retailCents! }] : [];
     });
   } catch (error) {
-    console.warn("Product matcher failed, using word search", error instanceof Error ? error.message : error);
+    console.warn("Product matcher failed, using word search", safeError(error));
     return findCandidates(studioId, { words: q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), embedding: null, maxSizeMm: null, limit: 12 });
   }
 }

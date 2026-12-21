@@ -6,6 +6,7 @@ import { products, suppliers } from "@/lib/db/schema";
 import { COLOUR_FAMILIES, emptyFacets, isKnownMaterial, MATERIAL_OPTIONS, pgPattern, type FacetCounts, type FacetKind, type FacetOption } from "./facets";
 import { catalogueConditions, type CatalogueFilter } from "./queries";
 import { planSearch, searchBase, searchText } from "./search";
+import { safeError } from "@/lib/log/safe-error";
 
 // How many products each Colour and Material choice would show, given every other filter in use. One grouped query
 // per facet: the matching products are first counted per distinct colour (or materials) text, which is a few
@@ -73,7 +74,7 @@ async function facetsCached(studioId: string, filter: FacetFilter): Promise<Face
 /** Both facets' counts for the catalogue's filter bar. A problem counting shows no counts rather than an error, and is not kept. */
 export function catalogueFacets(studioId: string, filter: FacetFilter): Promise<FacetCounts> {
   return facetsCached(studioId, filter).catch((error) => {
-    console.error("Counting catalogue filter choices failed", error instanceof Error ? error.message : error);
+    console.error("Counting catalogue filter choices failed", safeError(error));
     return emptyFacets();
   });
 }

@@ -10,6 +10,7 @@ import { appOrigin } from "@/lib/presentations/notify";
 import { exchangeCode, listConnections, tokenFields } from "@/lib/xero/client";
 import { authEventOf, readState, STATE_COOKIE } from "@/lib/xero/oauth";
 import { logSync } from "@/lib/xero/sync";
+import { safeError } from "@/lib/log/safe-error";
 
 // Xero sends the studio admin back here after they approve (or refuse) the connection.
 export async function GET(request: Request) {
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
     await logSync(ctx.studio.id, { action: "connection", ok: true, message: `Connected to ${chosen.tenantName}.` });
     return back("connected");
   } catch (error) {
-    console.error("Xero connection failed", error);
+    console.error("Xero connection failed", safeError(error));
     return back("failed");
   }
 }

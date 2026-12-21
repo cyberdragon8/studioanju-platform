@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { del, put } from "@vercel/blob";
 import { projectPrefix } from "@/lib/storage";
 import { MAX_IMAGE_BYTES, sniffImage } from "./image-type";
+import { safeError } from "@/lib/log/safe-error";
 
 export class NotAnImageError extends Error {}
 
@@ -17,5 +18,5 @@ export async function storeImage(studioId: string, projectId: string, bytes: Buf
 }
 
 export async function removeStoredFile(pathname: string) {
-  await del(pathname).catch((error) => console.error("Could not delete stored file", pathname, error));
+  await del(pathname).catch((error) => console.error("Could not delete stored file", pathname, safeError(error)));
 }

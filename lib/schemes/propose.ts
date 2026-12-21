@@ -18,6 +18,7 @@ import { chooseWithinBudget, cleanPicks, type BudgetPiece } from "./rules";
 import { formatSupplierPrice } from "@/lib/pricing/poa";
 import { trendContextFor } from "@/lib/trends/queries";
 import { saveSchemeTrendNote } from "@/lib/trends/schemes";
+import { safeError } from "@/lib/log/safe-error";
 
 // Proposes room schemes: what the room needs, three directions drawn from the inspiration, then for each
 // direction a real catalogue product for every piece, kept within the room budget. Every query is scoped
@@ -99,7 +100,7 @@ export async function planBatch(studioId: string, batchId: string): Promise<{ sc
     }
     return { schemeIds: schemes.map((s) => s.id), needs: needs.map((n) => ({ ...n, lockedVariantId: null })) };
   } catch (error) {
-    console.error("Planning schemes failed", batchId, error);
+    console.error("Planning schemes failed", batchId, safeError(error));
     await progress.done();
     await db.update(roomSchemes).set({ status: "failed", progress: null, error: "The schemes could not be proposed just now. Try again in a moment." }).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.batchId, batchId)));
     return { schemeIds: [], needs: [] };
@@ -230,7 +231,7 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
       .set({ status: "ready", error: null, direction: steer ?? scheme.direction, progress: anything ? RENDERING : null })
       .where(eq(roomSchemes.id, schemeId));
   } catch (error) {
-    console.error("Building a scheme failed", schemeId, error);
+    console.error("Building a scheme failed", schemeId, safeError(error));
     await progress.done();
     await db.update(roomSchemes).set({ status: "failed", progress: null, error: "This scheme could not be made just now. Try again in a moment." }).where(eq(roomSchemes.id, schemeId));
   }

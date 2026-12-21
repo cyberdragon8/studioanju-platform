@@ -11,6 +11,7 @@ import { asLikelihood, balanceToday, brisbaneToday, buildForecast, businessDaysB
 import { outstanding } from "./figures";
 import { brisbaneDate } from "./periods";
 import { notPractice, notPracticeProject } from "@/lib/learn/practice";
+import { safeError } from "@/lib/log/safe-error";
 
 // Every query takes the studio id and filters on it. The forecast includes what the studio pays suppliers, so
 // callers must have checked projects.view_costs. Nothing here is ever read for a client.
@@ -22,7 +23,7 @@ async function optional<T>(what: string, query: () => Promise<T>, fallback: T): 
   try {
     return await query();
   } catch (error) {
-    console.error(`Reading ${what} failed`, error instanceof Error ? error.message : error);
+    console.error(`Reading ${what} failed`, safeError(error));
     return fallback;
   }
 }

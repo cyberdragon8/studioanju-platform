@@ -6,6 +6,7 @@ import { projectPlanningOnce } from "@/lib/planning/server";
 import { accentText } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { brisbaneDate } from "@/lib/weekly/week";
+import { safeError } from "@/lib/log/safe-error";
 
 const installWords = { milestone: "Installation", event: "Install day", target: "Target completion" } as const;
 
@@ -18,7 +19,7 @@ const installWords = { milestone: "Installation", event: "Install day", target: 
 export async function PlanningStatus({ studioId, projectId, className }: { studioId: string; projectId: string; className?: string }) {
   const today = brisbaneDate(new Date());
   const plan = await projectPlanningOnce(studioId, projectId, today).catch((error) => {
-    console.error("Project schedule status failed", error instanceof Error ? error.message : error);
+    console.error("Project schedule status failed", safeError(error));
     return null;
   });
   if (!plan || plan.status.state === "no_date") return null;

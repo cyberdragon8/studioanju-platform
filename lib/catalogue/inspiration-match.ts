@@ -10,6 +10,7 @@ import { knowledgeReady } from "./knowledge";
 import { matchProducts, type MatchInput } from "./match";
 import { averageVector, traitsFromAnalysis } from "./match-rank";
 import { colourFamily } from "./profile";
+import { safeError } from "@/lib/log/safe-error";
 
 // Inspiration to products, picture to picture: each inspiration image gets a picture vector in the same space as
 // product pictures (inspiration_image_vectors), made when the image is analysed or on first use, and the matcher
@@ -55,7 +56,7 @@ export async function ensureInspirationVectors(studioId: string, itemIds: string
       .onConflictDoNothing();
     read.forEach((r, i) => out.set(r.item.id, vectors[i]));
   } catch (error) {
-    console.error("Inspiration picture vectors failed", error instanceof Error ? error.message : error);
+    console.error("Inspiration picture vectors failed", safeError(error));
   }
   return out;
 }

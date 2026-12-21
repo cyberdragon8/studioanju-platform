@@ -9,6 +9,7 @@ import { isMissingTable } from "@/lib/learn/db-errors";
 import { latestRound, type RoundRun } from "./rounds";
 import { buildNoticeSummary, isRoundFinished, NOTICE_TITLE, noticeDetail, ROUND_NOTICE_HREF, slotStillToCome, summaryRecipients, withinNoticeWindow, type NoticePriceAlert, type NoticeSummary, type StudioMember } from "./round-notice";
 import { recentRoundRuns } from "./round-runs";
+import { safeError } from "@/lib/log/safe-error";
 
 // Sends the one summary when a supplier update round finishes: an in-app notice in each recipient's inbox and an
 // email to each. Called when each supplier's import finishes (workflows/scrape-supplier.ts) and every five minutes
@@ -158,7 +159,7 @@ export async function announceFinishedRound(studioId: string, now = new Date(), 
     try {
       await deps.send({ studioId, to: person.email, noticeId, email });
     } catch (error) {
-      console.error("Supplier update summary email failed", error instanceof Error ? error.message : error);
+      console.error("Supplier update summary email failed", safeError(error));
     }
   }
   return "sent";
@@ -170,7 +171,7 @@ export async function announceFinishedRoundSafely(studioId: string): Promise<Ann
     return await announceFinishedRound(studioId);
   } catch (error) {
     if (isMissingTable(error)) return "unavailable";
-    console.error("Supplier update summary failed", error instanceof Error ? error.message : error);
+    console.error("Supplier update summary failed", safeError(error));
     return "error";
   }
 }
