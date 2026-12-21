@@ -4,8 +4,10 @@ import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
 import { indexingEnabled, indexRecords } from "@/lib/knowledge/indexer";
 import { catalogueTypesChanged } from "./cached";
-import { anyMissing, batchWhere, BATCH_SIZE, driveIngest, settleBatch, missing, missingOutputWhere, scopeWhere, SHOWN_STAGES, type BatchResult, type IngestScope, type IngestStage, type IngestTotals, type PendingCounts } from "./ingest-plan";
+import { anyMissing, batchWhere, BATCH_SIZE, driveIngest, settleBatch, missingOf, missingOutputWhere, scopeWhere, SHOWN_STAGES, type BatchResult, type IngestScope, type IngestStage, type IngestTotals, type PendingCounts } from "./ingest-plan";
 import { describeLookBatch } from "./looks";
+import { galleriesReady } from "./gallery";
+import { copyGalleryWhere } from "./gallery-copy";
 import { makeVariantsWhere } from "./picture-store";
 import { refreshProductRollups } from "./rollups";
 import { copyImagesWhere, embedProductBatch } from "./upsert";
@@ -23,16 +25,18 @@ import { copyImagesWhere, embedProductBatch } from "./upsert";
  * prepared in all (small picture copies are not counted there: see SHOWN_STAGES).
  */
 export async function countPending(studioId: string, scope: IngestScope): Promise<PendingCounts> {
-  const f = (stage: IngestStage) => sql<number>`count(*) filter (where ${missing[stage]})::int`;
-  const shown = sql.join(SHOWN_STAGES.map((s) => missing[s]), sql` or `);
+  const galleries = await galleriesReady();
+  const f = (stage: IngestStage) => sql<number>`count(*) filter (where ${missingOf(stage, galleries)})::int`;
+  const shown = sql.join(SHOWN_STAGES.map((s) => missingOf(s, galleries)), sql` or `);
   const [row] = await db
-    .select({ products: sql<number>`count(*) filter (where ${shown})::int`, rollups: f("rollups"), pictures: f("pictures"), variants: f("variants"), embeddings: f("embeddings"), looks: f("looks") })
+    .select({ products: sql<number>`count(*) filter (where ${shown})::int`, rollups: f("rollups"), pictures: f("pictures"), gallery: f("gallery"), variants: f("variants"), embeddings: f("embeddings"), looks: f("looks") })
     .from(products)
-    .where(missingOutputWhere(studioId, scope));
+    .where(missingOutputWhere(studioId, scope, undefined, galleries));
   return {
     products: Number(row?.products ?? 0),
     rollups: Number(row?.rollups ?? 0),
     pictures: Number(row?.pictures ?? 0),
+    gallery: Number(row?.gallery ?? 0),
     variants: Number(row?.variants ?? 0),
     embeddings: Number(row?.embeddings ?? 0),
     looks: Number(row?.looks ?? 0),
@@ -54,7 +58,7 @@ export async function suppliersWithPendingIngest(limit = 500): Promise<{ studioI
   const rows = await db
     .select({ studioId: products.studioId, supplierId: products.supplierId, products: sql<number>`count(*)::int` })
     .from(products)
-    .where(anyMissing())
+    .where(anyMissing(undefined, await galleriesReady()))
     .groupBy(products.studioId, products.supplierId)
     .limit(limit);
   return rows.map((r) => ({ ...r, products: Number(r.products) }));
@@ -78,6 +82,12 @@ export async function runIngestBatch(studioId: string, scope: IngestScope, stage
     // Every picture tried is stamped as checked, so the next batch picks new ones without a cursor. The empty
     // string only tells the loop there may be more.
     return { tried, done: tried, last: tried ? "" : null };
+  }
+  if (stage === "gallery") {
+    // Before the gallery migration nothing is waiting here. Every product finished is stamped, so no cursor is needed.
+    if (!(await galleriesReady())) return { tried: 0, done: 0, last: null };
+    const { tried, done } = await copyGalleryWhere(studioId, batchWhere(studioId, scope, stage, null, true), BATCH_SIZE.gallery);
+    return { tried, done, last: tried ? "" : null };
   }
   if (stage === "variants") {
     // Stamped like pictures, so no cursor is needed.

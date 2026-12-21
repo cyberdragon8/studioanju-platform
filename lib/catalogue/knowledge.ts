@@ -41,11 +41,18 @@ export async function knowledgeReady(): Promise<boolean> {
   return ready.value;
 }
 
-/** The fingerprint of what a profile is read from. The same sums as fingerprintSql, so the two always agree. */
-export function fingerprintOf(p: { name: string; description: string | null; imageBlobPathname: string | null }): string {
-  return createHash("md5").update(`${p.name}|${p.description ?? ""}|${p.imageBlobPathname ?? ""}`).digest("hex").slice(0, 16);
+/**
+ * The fingerprint of what a profile is read from: the name, the description, the main picture and the gallery pictures
+ * that are read (the first GALLERY_READ in gallery order). The same sums as fingerprintSql, so the two always agree.
+ * A product with no gallery has the same fingerprint as before galleries counted, so only products whose gallery
+ * arrives are profiled again.
+ */
+export function fingerprintOf(p: { name: string; description: string | null; imageBlobPathname: string | null }, gallery: string[] = []): string {
+  const pictures = gallery.slice(0, GALLERY_READ);
+  return createHash("md5").update(`${p.name}|${p.description ?? ""}|${p.imageBlobPathname ?? ""}${pictures.length ? `|${pictures.join(",")}` : ""}`).digest("hex").slice(0, 16);
 }
-export const fingerprintSql = sql<string>`left(md5(${products.name} || '|' || coalesce(${products.description}, '') || '|' || coalesce(${products.imageBlobPathname}, '')), 16)`;
+const galleryFingerprintSql = sql`(select string_agg(g.blob_pathname, ',' order by g.sort_order, g.blob_pathname) from (select ${productImages.blobPathname} as blob_pathname, ${productImages.sortOrder} as sort_order from ${productImages} where ${productImages.productId} = ${products.id} order by ${productImages.sortOrder}, ${productImages.blobPathname} limit ${sql.raw(String(GALLERY_READ))}) g)`;
+export const fingerprintSql = sql<string>`left(md5(${products.name} || '|' || coalesce(${products.description}, '') || '|' || coalesce(${products.imageBlobPathname}, '') || coalesce('|' || ${galleryFingerprintSql}, '')), 16)`;
 
 /**
  * Products whose knowledge is missing or out of date: no row, an older profile version, a changed name, description
@@ -139,7 +146,8 @@ export async function profileBatch(where: SQL, limit: number, order?: SQL[]): Pr
   const last = [...ids].sort().at(-1)!;
 
   const [gallery, variants, clips] = await Promise.all([
-    db.select({ productId: productImages.productId, pathname: productImages.blobPathname }).from(productImages).where(inArray(productImages.productId, ids)).orderBy(asc(productImages.sortOrder)),
+    // In the same order as the fingerprint, so the pictures read are the pictures it counts.
+    db.select({ productId: productImages.productId, pathname: productImages.blobPathname }).from(productImages).where(inArray(productImages.productId, ids)).orderBy(asc(productImages.sortOrder), asc(productImages.blobPathname)),
     db.select({ productId: productVariants.productId, name: productVariants.name }).from(productVariants).where(inArray(productVariants.productId, ids)),
     db.select({ productId: productClips.productId, finish: productClips.finish, leadTime: productClips.leadTime }).from(productClips).where(inArray(productClips.productId, ids)),
   ]);
@@ -222,7 +230,7 @@ export async function profileBatch(where: SQL, limit: number, order?: SQL[]): Pr
       profileModel: models.productProfile,
       profiledAt: now,
       attemptedAt: now,
-      fingerprint: fingerprintOf(row),
+      fingerprint: fingerprintOf(row, galleryOf.get(row.id) ?? []),
       ...columns,
       scale: profile.scale,
       indoorOutdoor: profile.indoorOutdoor,

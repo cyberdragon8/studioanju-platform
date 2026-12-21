@@ -2,6 +2,7 @@ import { cleanText } from "./entities";
 import { createHash } from "node:crypto";
 import { parseDimensions } from "./dimensions";
 import { parseMoney } from "@/lib/pricing/money";
+import { galleryUrls } from "./gallery";
 import { clip, stripHtml, type ScrapedProduct } from "./types";
 
 // Shopify stores publish their catalogue as JSON at /products.json and /collections/<name>/products.json.
@@ -56,6 +57,8 @@ export function parseShopifyProducts(json: unknown, origin: string): ScrapedProd
       sizes: parseDimensions(stripHtml(p.body_html)),
       url: `${origin}/products/${p.handle}`,
       imageUrl: clip(p.images?.[0]?.src, 1000),
+      // Every picture in the feed, main first, with repeats at other sizes left out.
+      imageUrls: galleryUrls((p.images ?? []).map((i) => (i?.src && i.src.length <= 1000 ? i.src : null))),
       variants,
       sourceVersion: shopifyVersion(p),
     });

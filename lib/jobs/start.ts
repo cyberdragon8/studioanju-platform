@@ -1,10 +1,12 @@
 import "server-only";
 import { after } from "next/server";
 import { start } from "workflow/api";
+import { HookConflictError } from "workflow/errors";
 import type { PieceNeed } from "@/lib/schemes/propose";
 import { knowledgeSweepWorkflow } from "@/workflows/knowledge";
 import { pictureSweepWorkflow, picturesWorkflow } from "@/workflows/pictures";
 import type { PictureKey } from "@/lib/pictures/indexer";
+import { galleryBackfillWorkflow } from "@/workflows/gallery-backfill";
 import { productKnowledgeWorkflow } from "@/workflows/product-knowledge";
 import { monthlyTrendsWorkflow, trendBriefWorkflow } from "@/workflows/trends";
 import { meetingNotesWorkflow, weeklySummariesWorkflow } from "@/workflows/assistants";
@@ -12,12 +14,16 @@ import { analyseImagesWorkflow, buildTourWorkflow, photoTourWorkflow, proposeSch
 
 // Starts a durable background job. If the job system cannot be reached, the same work is run straight
 // after the response instead, so the person is never left waiting on something that did not start.
-async function launch<A extends unknown[]>(workflow: (...args: A) => Promise<unknown>, args: A) {
+// A token keeps two copies of the same job from running at once: a second start while one runs returns "running".
+async function launch<A extends unknown[]>(workflow: (...args: A) => Promise<unknown>, args: A, token?: { token: string; metadata: Record<string, string> }): Promise<"queued" | "running" | "inline"> {
   try {
-    await start(workflow, args);
+    await start(workflow, args, token ? { hook: token } : undefined);
+    return "queued";
   } catch (error) {
+    if (token && HookConflictError.is(error)) return "running";
     console.error("Background job could not be queued, running it directly", error);
     after(() => workflow(...args).catch((inner) => console.error("Background job failed", inner)));
+    return "inline";
   }
 }
 
@@ -46,4 +52,6 @@ export const jobs = {
   // A Trend Brief for one studio (Make This Month's Brief), and every studio collecting them (the monthly job).
   trendBrief: (studioId: string, briefId: string) => launch(trendBriefWorkflow, [studioId, briefId]),
   monthlyTrends: () => launch(monthlyTrendsWorkflow, []),
+  // Get All Pictures: one supplier's full gallery lists, from its feed or its product pages (one run per supplier at a time).
+  galleryBackfill: (studioId: string, supplierId: string, pageCap: number) => launch(galleryBackfillWorkflow, [studioId, supplierId, pageCap], { token: `gallery-backfill:${studioId}:${supplierId}`, metadata: { studioId } }),
 };

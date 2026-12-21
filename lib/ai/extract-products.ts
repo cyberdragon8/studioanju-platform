@@ -3,6 +3,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { parseMoney } from "@/lib/pricing/money";
 import { cleanText } from "@/lib/scraping/entities";
+import { galleryUrls } from "@/lib/scraping/gallery";
 import { clip, type ScrapedProduct } from "@/lib/scraping/types";
 import { aiMocked, models } from "./models";
 
@@ -12,6 +13,7 @@ const schema = z.object({
       name: z.string(),
       url: z.string().describe("Link to the product's own page, exactly as it appears. Empty string if none"),
       imageUrl: z.string().describe("Main product image address. Empty string if none"),
+      imageUrls: z.array(z.string()).describe("Every image address of this product on the page, exactly as it appears, main image first. Empty list if none"),
       priceAud: z.number().nullable().describe("The current price shown, in Australian dollars. null if no price is shown"),
       sku: z.string().describe("Product code if shown. Empty string if none"),
       brand: z.string().describe("Empty string if not shown"),
@@ -76,6 +78,7 @@ export async function extractProductsFromPage(html: string, pageUrl: string): Pr
       description: null,
       url,
       imageUrl: p.imageUrl ? absolute(p.imageUrl) : null,
+      imageUrls: galleryUrls([p.imageUrl ? absolute(p.imageUrl) : null, ...(p.imageUrls ?? []).map(absolute)]),
       variants: [{ externalId, sku: clip(p.sku, 80), name: "Standard", retailCents: p.priceAud == null || p.priceAud < 0 ? null : parseMoney(p.priceAud.toFixed(2)), tradeCents: null, available: true }],
     });
   }

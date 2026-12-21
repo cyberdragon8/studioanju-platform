@@ -171,8 +171,11 @@ describe("the backfill stage", () => {
   const text = (q: Parameters<PgDialect["sqlToQuery"]>[0]) => new PgDialect().sqlToQuery(q).sql;
 
   it("runs after pictures are copied, and does not count as still being prepared", () => {
-    expect(INGEST_STAGES.indexOf("variants")).toBe(INGEST_STAGES.indexOf("pictures") + 1);
+    // Main pictures, then gallery pictures, then the small copies any of them still lack.
+    expect(INGEST_STAGES.indexOf("gallery")).toBe(INGEST_STAGES.indexOf("pictures") + 1);
+    expect(INGEST_STAGES.indexOf("variants")).toBe(INGEST_STAGES.indexOf("gallery") + 1);
     expect(SHOWN_STAGES).not.toContain("variants");
+    expect(SHOWN_STAGES).not.toContain("gallery");
   });
 
   it("finds stored pictures and gallery pictures without copies, waiting a week after a failure", () => {

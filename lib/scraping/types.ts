@@ -17,6 +17,10 @@ export type ScrapedProduct = {
   description: string | null;
   url: string | null;
   imageUrl: string | null;
+  // Every picture the supplier gives for the product, in its order, main picture first, each once and at most 12
+  // (lib/scraping/gallery.ts). The extra pictures make up the product's gallery. Left out by readers that only ever
+  // see one picture, which keeps the gallery as it is.
+  imageUrls?: string[];
   variants: ScrapedVariant[];
   // Sizes read from the supplier's page. They fill in a product that has no sizes yet and never replace
   // sizes that are already saved, so a correction made by hand is kept.

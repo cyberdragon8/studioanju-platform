@@ -1,4 +1,4 @@
-import { index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { products } from "./catalogue";
 import { studios } from "./studio";
@@ -81,7 +81,37 @@ export const productImages = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: stamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("product_images_product_idx").on(t.productId, t.sortOrder)],
+  (t) => [
+    index("product_images_product_idx").on(t.productId, t.sortOrder),
+    // One row per picture address per product, so a gallery copied twice never shows a picture twice.
+    uniqueIndex("product_images_product_source_unique").on(t.productId, t.sourceUrl),
+    // A picture address any product of the studio already holds is reused, never downloaded again.
+    index("product_images_studio_source_idx").on(t.studioId, t.sourceUrl),
+  ],
+);
+
+// The supplier's own list of a product's extra pictures (lib/catalogue/gallery.ts). Each picture is copied into the
+// studio's storage by the ingest pipeline and then becomes a product_images row. Pictures the supplier drops are
+// removed from product_images, with their stored copies where no other product uses them.
+export const productGalleries = pgTable(
+  "product_galleries",
+  {
+    productId: uuid("product_id")
+      .primaryKey()
+      .references(() => products.id, { onDelete: "cascade" }),
+    studioId: studioId(),
+    // The extra pictures in the supplier's order, main picture left out, at most 11.
+    sourceUrls: text("source_urls").array().notNull().default([]),
+    // When the list last changed. Copying is due again after this.
+    listedAt: stamp("listed_at").notNull().defaultNow(),
+    // When the supplier's list was last read, by an import or Get All Pictures. Null means never read.
+    readAt: stamp("read_at"),
+    // When copying last tried every picture in the list, and how many of them could not be copied (tried again a week later).
+    copiedAt: stamp("copied_at"),
+    copyFailures: integer("copy_failures").notNull().default(0),
+    updatedAt: stamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("product_galleries_studio_idx").on(t.studioId)],
 );
 
 // Specification sheets and other files linked from a product's page. The file is copied into the studio's

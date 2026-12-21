@@ -12,19 +12,20 @@ export type IngestScope = { productIds: string[] } | { supplierId: string } | { 
 /**
  * The stages, in the order they run. Pictures come before looks, because a look is read from the stored picture.
  * Variants makes the small WebP copies of stored pictures that pages show (lib/catalogue/picture-store.ts). New
- * pictures get them as they are copied; this stage catches pictures stored before, and any that failed.
+ * pictures get them as they are copied; this stage catches pictures stored before, and any that failed. Gallery
+ * copies a product's extra pictures (lib/catalogue/gallery-copy.ts), after its main picture.
  */
-export const INGEST_STAGES = ["rollups", "pictures", "variants", "embeddings", "looks"] as const;
+export const INGEST_STAGES = ["rollups", "pictures", "gallery", "variants", "embeddings", "looks"] as const;
 export type IngestStage = (typeof INGEST_STAGES)[number];
 
 /**
  * The stages a product counts as "still being prepared" for. Small picture copies are left out: a product without
  * them is already searchable and shows its original picture, so it should not show as waiting.
  */
-export const SHOWN_STAGES: readonly IngestStage[] = INGEST_STAGES.filter((s) => s !== "variants");
+export const SHOWN_STAGES: readonly IngestStage[] = INGEST_STAGES.filter((s) => s !== "variants" && s !== "gallery");
 
 /** How many products each batch of a stage takes. Each batch is one durable step with its own retries. */
-export const BATCH_SIZE: Record<IngestStage, number> = { rollups: 500, pictures: 40, variants: 30, embeddings: 100, looks: 40 };
+export const BATCH_SIZE: Record<IngestStage, number> = { rollups: 500, pictures: 40, gallery: 10, variants: 30, embeddings: 100, looks: 40 };
 
 /**
  * Stages that carry on from the last product id of the batch before, so a product the AI could not handle is not
@@ -33,7 +34,7 @@ export const BATCH_SIZE: Record<IngestStage, number> = { rollups: 500, pictures:
 const CURSOR_STAGES: ReadonlySet<IngestStage> = new Set(["rollups", "embeddings", "looks"]);
 
 /** Stages whose failed batch is skipped at once rather than retried. */
-const NO_RETRY_STAGES: ReadonlySet<IngestStage> = new Set(["variants"]);
+const NO_RETRY_STAGES: ReadonlySet<IngestStage> = new Set(["variants", "gallery"]);
 
 /** A run never does more than this many batches, whatever is waiting, so a mistake can never run up AI costs. */
 export const MAX_BATCHES = 400;
@@ -92,7 +93,7 @@ export type IngestDeps = {
  * it still run; the next run or the nightly safety net picks the products up again. Always finishes with deps.finish, which drops cached lists.
  */
 export async function driveIngest(scope: IngestScope, deps: IngestDeps): Promise<IngestTotals> {
-  const totals: IngestTotals = { rollups: 0, pictures: 0, variants: 0, embeddings: 0, looks: 0, batches: 0, rounds: 0 };
+  const totals: IngestTotals = { rollups: 0, pictures: 0, gallery: 0, variants: 0, embeddings: 0, looks: 0, batches: 0, rounds: 0 };
   for (let round = 0; round < MAX_ROUNDS && totals.batches < MAX_BATCHES; round++) {
     const stages = stagesToRun(await deps.pending(), scope, round === 0);
     if (!stages.length) break;

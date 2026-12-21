@@ -9,6 +9,7 @@ import { Disclosure } from "@/components/suppliers/disclosure";
 import { ImportHistory, type HistoryRun } from "@/components/suppliers/import-history";
 import { CredentialsForm, ImportSettingsForm, RunControls } from "@/components/suppliers/import-settings";
 import { IngestStatus } from "@/components/suppliers/ingest-status";
+import { GalleryBackfill } from "@/components/suppliers/gallery-backfill";
 import { isActiveRun, runDuration, runResult } from "@/components/suppliers/run-result";
 import { Panel } from "@/components/ui/panel";
 import { ProblemText, RunStatusText, StatusTag } from "@/components/suppliers/status-text";
@@ -20,6 +21,7 @@ import { ScheduleEditor } from "@/components/suppliers/schedule-editor";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { countPending } from "@/lib/catalogue/ingest";
+import { galleryOverview } from "@/lib/catalogue/gallery-backfill";
 import { countSupplierProducts, getCredentialSummary, getScrapeConfig, listRules, listRuns } from "@/lib/catalogue/queries";
 import { findSupplier, recordTitle } from "@/lib/metadata/records";
 import { formatTimestamp } from "@/lib/format";
@@ -59,7 +61,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
   const { supplierId } = await params;
   const supplier = z.uuid().safeParse(supplierId).success ? await findSupplier(ctx.studio.id, supplierId) : null;
   if (!supplier) notFound();
-  const [rules, config, credentials, runs, productCount, pending, logo, addresses] = await Promise.all([
+  const [rules, config, credentials, runs, productCount, pending, logo, addresses, gallery] = await Promise.all([
     listRules(ctx.studio.id, supplier.id),
     getScrapeConfig(ctx.studio.id, supplier.id),
     getCredentialSummary(ctx.studio.id, supplier.id),
@@ -69,6 +71,8 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
     getSupplierLogo(ctx.studio.id, supplier.id),
     // Null until addresses are set up, and then the Address field and Location stay hidden.
     loadSupplierAddresses(ctx.studio.id, [supplier.id]),
+    // Null until the gallery migration has run, and then All Pictures stays hidden.
+    galleryOverview(ctx.studio.id, supplier.id),
   ]);
   const address = addresses ? (addresses[supplier.id] ?? "") : null;
   // Logos are changed by studio admins. Before logos are set up the header keeps its letter tile.
@@ -221,6 +225,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
         >
           <RunControls supplierId={supplier.id} running={running} canRun={canRun} />
           <IngestStatus supplierId={supplier.id} initialPending={pending.products} />
+          {gallery ? <GalleryBackfill supplierId={supplier.id} overview={gallery} canRun={canRun && !running} /> : null}
           <ScheduleEditor supplierId={supplier.id} schedule={schedule} slot={slot} nextRunAt={config?.nextRunAt ?? null} canEdit={isAdmin} canRun={canRun} />
           {latest ? (
             <section aria-label="Latest import" className="mt-4 rounded-xl bg-background/70 px-4 pt-3.5 ring-1 ring-foreground/[0.06]">
