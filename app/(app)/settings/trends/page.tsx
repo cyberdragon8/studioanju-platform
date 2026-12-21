@@ -14,14 +14,14 @@ import { SourceLogos } from "@/components/trends/source-mark";
 import { TrendSettingsForm } from "@/components/trends/trend-settings-form";
 import { EmptyState } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
-import type { SignalGroup } from "@/lib/db/schema/trends";
+import type { SignalGroup, ThemeEvidence } from "@/lib/db/schema/trends";
 import { formatDateTime } from "@/lib/format";
 import { resolveTab, tabHref } from "@/lib/section/tabs";
 import { costText, TYPICAL_BRIEF_USD } from "@/lib/trends/cost";
 import { momentumTable } from "@/lib/trends/history";
-import { ensureSources, getTrendSettings, listBriefs, listSources, themesOf } from "@/lib/trends/queries";
+import { ensureSources, evidenceDetails, getTrendSettings, listBriefs, listSources, themesOf } from "@/lib/trends/queries";
 import { trendsReady } from "@/lib/trends/ready";
-import { fetchSourceLogos, loadSourceLogos } from "@/lib/trends/source-logo";
+import { fetchSourceLogos, loadSourceLogos, type SourceLogoIndex } from "@/lib/trends/source-logo";
 import { activeBrief, monthLabel, monthOf, strengthLabels, STRENGTH_CAP, themeKindLabels } from "@/lib/trends/rules";
 import { describeCounts } from "@/lib/trends/signal-counts";
 import { isSeedKey } from "@/lib/trends/sources";
@@ -83,7 +83,7 @@ export default async function TrendsSettingsPage({ searchParams }: { searchParam
   // Any source without a logo yet has its site icon looked for once the page has been sent, never holding it up.
   // Each site is asked at most once a month (lib/trends/source-logo.ts), and nothing happens before the migration.
   after(() => fetchSourceLogos(studioId));
-  const [settings, briefs, logos] = await Promise.all([getTrendSettings(studioId), listBriefs(studioId), tab === "month" || tab === "sources" ? loadSourceLogos(studioId) : Promise.resolve({})]);
+  const [settings, briefs, logos] = await Promise.all([getTrendSettings(studioId), listBriefs(studioId), tab === "month" || tab === "sources" ? loadSourceLogos(studioId) : Promise.resolve<SourceLogoIndex>({ logos: {}, ids: {} })]);
   const active = activeBrief(briefs);
   const thisMonth = monthOf(new Date());
 
@@ -115,7 +115,17 @@ export default async function TrendsSettingsPage({ searchParams }: { searchParam
     const asked = params.brief ? briefs.find((b) => b.id === params.brief) : null;
     const brief = asked ?? briefs[0] ?? null;
     const themes = brief ? await themesOf(studioId, [brief.id]) : [];
-    const views: ThemeView[] = themes.map((t) => ({ id: t.id, kind: t.kind, name: t.name, description: t.description, colourHex: t.colourHex, momentum: t.momentum, confidence: t.confidence, evidence: t.evidence, attributes: t.attributes, edited: t.edited }));
+    // Each cited article's source id (so its stored logo shows) and date. Briefs made before these were kept have
+    // only the source's name, so they are read from the collected item, then from the source's name.
+    const details = await evidenceDetails(studioId, themes.flatMap((t) => t.evidence.items.map((i) => i.url ?? "")));
+    const withDetails = (evidence: ThemeEvidence): ThemeEvidence => ({
+      ...evidence,
+      items: evidence.items.map((i) => {
+        const found = i.url ? details.get(i.url) : undefined;
+        return { ...i, sourceId: i.sourceId ?? found?.sourceId ?? logos.ids[i.source.trim().toLowerCase()] ?? null, date: i.date ?? found?.date ?? null };
+      }),
+    });
+    const views: ThemeView[] = themes.map((t) => ({ id: t.id, kind: t.kind, name: t.name, description: t.description, colourHex: t.colourHex, momentum: t.momentum, confidence: t.confidence, evidence: withDetails(t.evidence), attributes: t.attributes, edited: t.edited }));
     const making = briefs.some((b) => b.status === "making");
     body = (
       <div className={twoColumns}>

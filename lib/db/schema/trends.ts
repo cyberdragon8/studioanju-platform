@@ -28,7 +28,9 @@ export type ProjectTrendMode = "default" | "on" | "off";
 
 /** What a theme rests on: the feed items it came from, and how many of the studio's own signals agree with it. */
 export type ThemeEvidence = {
-  items: { title: string; url: string | null; source: string }[];
+  // sourceId and date (the article's YYYY-MM-DD) are kept on briefs made from 21 December 2026. Older briefs have
+  // only the name; the Trends page fills both in from the collected item when it can.
+  items: { title: string; url: string | null; source: string; sourceId?: string | null; date?: string | null }[];
   catalogue: number;
   studio: number;
   pinterest: number;

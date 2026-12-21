@@ -6,7 +6,7 @@ import { estimateBriefCostUsd, TYPICAL_BRIEF_USD } from "@/lib/trends/cost";
 import { itemKey, parseFeed, STORED_FEED_FIELDS, toStoredItem } from "@/lib/trends/feed";
 import { momentumTable } from "@/lib/trends/history";
 import { robotsAllows } from "@/lib/trends/robots";
-import { distinctSources, sourceHue, sourceInitials } from "@/lib/trends/source-mark";
+import { distinctSources, sourceHue, sourceInitials, sourceRefs } from "@/lib/trends/source-mark";
 import {
   activeBrief,
   applyTrendTerm,
@@ -398,5 +398,14 @@ describe("source marks", () => {
 
   it("lists each cited source once, in the order first cited", () => {
     expect(distinctSources([{ source: "Belle" }, { source: "Dwell" }, { source: "belle" }, { source: " " }])).toEqual(["Belle", "Dwell"]);
+  });
+});
+
+describe("sourceRefs", () => {
+  it("keeps each source once, with its id when any item has it", () => {
+    expect(sourceRefs([{ source: "Belle" }, { source: "Dwell", sourceId: "d1" }, { source: "belle", sourceId: "b1" }, { source: " " }])).toEqual([
+      { name: "Belle", sourceId: "b1" },
+      { name: "Dwell", sourceId: "d1" },
+    ]);
   });
 });

@@ -152,7 +152,7 @@ export async function draftBrief(studioId: string, briefId: string, now = new Da
         };
         const cited = [...new Set(t.items.map((n) => Math.round(n)))].map((n) => feed[n - 1]).filter(Boolean).slice(0, 6);
         const agree = themeAgreement(signals, attributes);
-        const evidence: ThemeEvidence = { items: cited.map((i) => ({ title: i.title, url: i.url, source: i.sourceName ?? "Unknown" })), catalogue: agree.catalogue, studio: agree.studio, pinterest: agree.pinterest };
+        const evidence: ThemeEvidence = { items: cited.map((i) => ({ title: i.title, url: i.url, source: i.sourceName ?? "Unknown", sourceId: i.sourceId, date: i.publishedAt ? i.publishedAt.toISOString().slice(0, 10) : null })), catalogue: agree.catalogue, studio: agree.studio, pinterest: agree.pinterest };
         const confidence = Math.max(0, Math.min(1, Number.isFinite(t.confidence) ? t.confidence : 0.5));
         const strength = themeStrength({ feedItems: cited.length, totalFeedItems: feed.length, firstParty: agree.catalogue + agree.studio + agree.pinterest, firstPartyTotal, confidence });
         const kind: TrendThemeKind = t.kind;

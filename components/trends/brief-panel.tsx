@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Armchair, ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, Layers, PaintRoller, Palette, Pencil, Plus, RefreshCw, Shapes, Sparkles, Trash2, Undo2, type LucideIcon } from "lucide-react";
+import { Armchair, ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, ExternalLink, Layers, PaintRoller, Palette, Pencil, Plus, RefreshCw, Shapes, Sparkles, Trash2, Undo2, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { approveBrief, makeBriefNow, removeTheme, saveTheme, withdrawApproval } from "@/app/(app)/settings/trends/actions";
@@ -12,8 +12,9 @@ import { formActions, formBox, quietAction, secondAction, smallAction, smallPrim
 import { SourceMark, SourceStack } from "@/components/trends/source-mark";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import type { ThemeAttributes, ThemeEvidence, TrendBriefStatus, TrendMomentum, TrendThemeKind } from "@/lib/db/schema/trends";
+import { formatDate } from "@/lib/format";
 import { momentumLabels, themeKindLabels, THEME_KINDS, MOMENTA } from "@/lib/trends/rules";
-import { distinctSources } from "@/lib/trends/source-mark";
+import { sourceRefs } from "@/lib/trends/source-mark";
 import { emptyTheme, themeSchema, type ThemeInput } from "@/lib/trends/validation";
 import { cn } from "@/lib/utils";
 
@@ -191,49 +192,87 @@ function ThemeForm({ briefId, theme, onDone }: { briefId: string; theme: ThemeVi
   );
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const count = new Intl.NumberFormat("en-AU");
 
-/** What a theme rests on, in one compact line with its sources' marks. Opens to list the articles it was read from. */
-function Evidence({ evidence }: { evidence: ThemeEvidence }) {
-  const sources = distinctSources(evidence.items);
-  const facts = [
-    evidence.items.length ? `${plural(evidence.items.length, "article", "articles")} from ${plural(sources.length, "source", "sources")}` : null,
-    evidence.catalogue ? `${evidence.catalogue} new in your catalogue` : null,
-    evidence.studio ? `${evidence.studio} in your picks and saves` : null,
-    evidence.pinterest ? `${evidence.pinterest} in synced pins` : null,
-  ].filter(Boolean);
-  const line = <span className="min-w-0 text-[13px] leading-5 text-muted-foreground">{facts.length ? facts.join(", ") : "Added by the studio"}</span>;
-  if (!evidence.items.length) return <div className="flex items-center gap-2">{line}</div>;
+/** A quiet outlined chip for one fact of a theme's evidence, so it never breaks mid phrase. */
+const fact = "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs text-muted-foreground ring-1 ring-inset ring-foreground/10";
+
+function Fact({ n, one, many }: { n: number; one: string; many?: string }) {
   return (
-    <details className="group">
-      <summary className="grid cursor-pointer list-none justify-items-start gap-1 rounded-md [&::-webkit-details-marker]:hidden">
-        <span className="flex min-w-0 items-start gap-2">
-          <SourceStack names={sources} />
-          {line}
+    <li className={fact}>
+      <span className="font-medium text-foreground/80">{count.format(n)}</span>
+      {n === 1 || !many ? one : many}
+    </li>
+  );
+}
+
+/** One article a theme was read from: its source's logo, its headline and, under it, the source and date. */
+function EvidenceRow({ item }: { item: ThemeEvidence["items"][number] }) {
+  const body = (
+    <>
+      <SourceMark sourceId={item.sourceId} name={item.source} size={36} />
+      <span className="grid min-w-0 gap-1">
+        <span className="text-sm leading-5 font-medium break-words text-foreground decoration-foreground/40 underline-offset-4 group-hover:underline">{item.title}</span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-4 text-muted-foreground">
+          <span className="break-words">{item.source}</span>
+          {item.date ? (
+            <>
+              <span aria-hidden className="h-3 w-px bg-foreground/15" />
+              <span className="whitespace-nowrap">{formatDate(item.date)}</span>
+            </>
+          ) : null}
         </span>
-        <span className="inline-flex items-center gap-1 text-[13px] font-medium text-foreground/80 group-hover:text-foreground">
-          Where It Comes From
-          <ChevronDown aria-hidden className="size-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
-        </span>
-      </summary>
-      <ul className="mt-2 grid gap-1.5 rounded-lg bg-muted/40 p-2.5">
-        {evidence.items.map((item, i) => (
-          <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-2 text-[13px] leading-5">
-            <SourceMark name={item.source} size={20} />
-            <span className="min-w-0 break-words">
-              {item.url ? (
-                <a href={item.url} target="_blank" rel="noreferrer noopener" className="font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
-                  {item.title}
-                </a>
-              ) : (
-                <span className="font-medium">{item.title}</span>
-              )}
-              <span className="text-muted-foreground"> in {item.source}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </details>
+      </span>
+    </>
+  );
+  const row = "grid grid-cols-[2.25rem_minmax(0,1fr)_1rem] items-start gap-x-3 px-3 py-3 sm:px-3.5";
+  if (!item.url) return <div className={row}>{body}</div>;
+  return (
+    <a href={item.url} target="_blank" rel="noopener noreferrer" className={cn(row, "group transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none")}>
+      {body}
+      <ExternalLink aria-hidden className="mt-0.5 size-3.5 text-muted-foreground group-hover:text-foreground" strokeWidth={1.8} />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
+/** What a theme rests on: its sources' logos and a few short facts. Where It Comes From opens the articles. */
+function Evidence({ evidence }: { evidence: ThemeEvidence }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const sources = sourceRefs(evidence.items);
+  const hasItems = evidence.items.length > 0;
+  return (
+    <div className="grid min-w-0 gap-2.5 pt-0.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
+        <SourceStack sources={sources} />
+        <ul aria-label="What this theme rests on" className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {hasItems ? <Fact n={evidence.items.length} one="Article" many="Articles" /> : null}
+          {hasItems ? <Fact n={sources.length} one="Source" many="Sources" /> : null}
+          {evidence.catalogue ? <Fact n={evidence.catalogue} one="in Your Catalogue" /> : null}
+          {evidence.studio ? <Fact n={evidence.studio} one="in Picks and Saves" /> : null}
+          {evidence.pinterest ? <Fact n={evidence.pinterest} one="in Synced Pins" /> : null}
+          {!hasItems && !evidence.catalogue && !evidence.studio && !evidence.pinterest ? <li className={fact}>Added by the Studio</li> : null}
+        </ul>
+      </div>
+      {hasItems ? (
+        <div>
+          <button type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)} className={smallAction}>
+            Where It Comes From
+            <ChevronDown aria-hidden className={cn("transition-transform", open && "rotate-180")} />
+          </button>
+        </div>
+      ) : null}
+      {hasItems ? (
+        <ul id={listId} hidden={!open} aria-label="Articles this theme was read from" className="divide-y divide-border/60 overflow-hidden rounded-xl bg-muted/25 ring-1 ring-inset ring-foreground/[0.07]">
+          {evidence.items.map((item, i) => (
+            <li key={i}>
+              <EvidenceRow item={item} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
