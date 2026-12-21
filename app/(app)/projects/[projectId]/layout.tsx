@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { HelpTip } from "@/components/help-tip";
+import { ProjectSkeleton } from "@/components/projects/workspace/project-skeleton";
 import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
 import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
 import { HelpIconLink } from "@/components/shell/page-header";
@@ -36,25 +38,35 @@ export async function generateMetadata({ params }: LayoutProps<"/projects/[proje
  * Every project page sits inside this: a compact header with the project's key facts, then a bar of tabs that
  * stays in view while scrolling. Each tab is its own page, so a long project never has to be one long screen.
  */
-export default async function ProjectLayout({ children, menurow, params }: LayoutProps<"/projects/[projectId]">) {
+export default function ProjectLayout(props: LayoutProps<"/projects/[projectId]">) {
+  // Coming from another screen, the project's shape shows at once while its header and menu load.
+  return (
+    <Suspense fallback={<ProjectSkeleton />}>
+      <ProjectFrame {...props} />
+    </Suspense>
+  );
+}
+
+async function ProjectFrame({ children, menurow, params }: LayoutProps<"/projects/[projectId]">) {
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   // The words beside menu pages, such as "12 to choose", are extras: a problem reading one never stops the project showing.
-  const [summary, designers, groups, arrived] = await Promise.all([
+  // Margin health (against the project's target and the studio's guardrails, for people allowed to see costs) is
+  // read alongside, not after, so the header waits for one round of reads.
+  const [summary, designers, groups, arrived, health] = await Promise.all([
     loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive),
     listDesigners(ctx.studio.id),
     loadProjectNavigation(ctx.studio.id, ctx.user.id, project.id, project.gstInclusive, showCosts),
     project.stage === "ordering" ? deliveriesComplete(ctx.studio.id, project.id) : false,
+    showCosts
+      ? Promise.all([projectSchedule(ctx.studio.id, project.id), getMarginSettings(ctx.studio.id)])
+          .then(([schedule, guardrails]) => assessMargin(scheduleMarginLines(schedule), { targetBps: project.targetMarginBps, warnBelowBps: guardrails.warnBelowBps, blockBelowBps: guardrails.blockBelowBps }))
+          .catch(() => null)
+      : null,
   ]);
   // The same step the stage bar shows, so Installation reads the same in the header.
   const phase = phaseFor(project.stage, arrived);
   const base = `/projects/${project.id}`;
-  // Margin health against the project's target and the studio's guardrails, for people allowed to see costs.
-  const health = showCosts
-    ? await Promise.all([projectSchedule(ctx.studio.id, project.id), getMarginSettings(ctx.studio.id)])
-        .then(([schedule, guardrails]) => assessMargin(scheduleMarginLines(schedule), { targetBps: project.targetMarginBps, warnBelowBps: guardrails.warnBelowBps, blockBelowBps: guardrails.blockBelowBps }))
-        .catch(() => null)
-    : null;
 
   // Trade cost and margin are only for people allowed to see costs. Clients never reach project pages at all.
   const facts = [

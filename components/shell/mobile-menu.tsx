@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./theme-toggle";
-import { isActive, NavCount, navIcons, SignOutButton, type AccountLink, type NavItem } from "./nav";
+import { isActive, ItemCount, navIcons, SignOutButton, type AccountLink, type NavItem } from "./nav";
 
 const accountIcons: Record<string, NavItem["icon"]> = { "/settings/security": "security", "/settings/notifications": "notifications" };
 
@@ -63,7 +63,7 @@ export function MobileMenu({ items: menuItems, accountLinks = [], userName, role
                           >
                             <Icon aria-hidden className={cn("size-5", active ? "text-brand-soft" : "text-sidebar-foreground/50")} strokeWidth={1.6} />
                             {item.label}
-                            <NavCount count={item.count} className="mr-1 text-xs" />
+                            <ItemCount item={item} className="mr-1 text-xs" />
                           </Link>
                         </li>
                       );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
+import { inboxTotal, WithCounts } from "./shell-counts";
 
 // Icons are named here so the server can describe the menu without sending components.
 const icons = {
@@ -46,7 +47,13 @@ const icons = {
 export type AccountLink = { href: string; label: string };
 
 /** count: new things behind the link, such as unread mail. Shown as a number, never a dot. */
-export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Planning" | "Sourcing" | "Money" | "Studio" | "Account" | "Your Project"; count?: number; /** Other addresses that count as this item, such as the pages behind Settings. */ also?: string[] };
+export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Planning" | "Sourcing" | "Money" | "Studio" | "Account" | "Your Project"; count?: number; /** The count arrives later from the shell's counts (the Inbox link). */ liveCount?: boolean; /** Other addresses that count as this item, such as the pages behind Settings. */ also?: string[] };
+
+/** The number beside a menu link: a fixed one, or the Inbox's, which fills in once the counts arrive. */
+export function ItemCount({ item, className }: { item: NavItem; className?: string }) {
+  if (item.liveCount) return <WithCounts render={(c) => <NavCount count={inboxTotal(c)} className={className} />} />;
+  return <NavCount count={item.count} className={className} />;
+}
 
 /** The number beside a menu link, with words for screen readers. */
 export function NavCount({ count, className }: { count?: number; className?: string }) {
@@ -90,7 +97,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
                     >
                       <Icon aria-hidden className={cn("size-[18px] shrink-0", active ? "text-brand-soft" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground/80")} strokeWidth={1.6} />
                       {item.label}
-                      <NavCount count={item.count} />
+                      <ItemCount item={item} />
                     </Link>
                   </li>
                 );

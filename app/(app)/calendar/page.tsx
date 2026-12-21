@@ -11,6 +11,8 @@ import { formatDate } from "@/lib/format";
 import { appOrigin } from "@/lib/presentations/notify";
 import { emptyEvent } from "@/lib/validation/deliveries";
 import { todayInBrisbane } from "@/lib/xero/drafts";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -18,7 +20,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "Calendar" };
 
 // Deliveries, install days, trade bookings and supplier dates across every project in the studio.
-export default async function CalendarPage({ searchParams }: PageProps<"/calendar">) {
+async function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   const [ctx, params] = await Promise.all([requirePermission("projects.manage"), searchParams]);
   const today = todayInBrisbane();
   const query = readCalendarQuery(params, today);
@@ -69,5 +71,14 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         <FeedLink url={token ? `${origin}/api/calendar/feed/${token}` : null} />
       </Panel>
     </>
+  );
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof CalendarPage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="calendar" />}>
+      <CalendarPage {...props} />
+    </Suspense>
   );
 }

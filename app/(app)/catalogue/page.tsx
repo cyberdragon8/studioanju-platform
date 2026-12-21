@@ -33,6 +33,7 @@ import { formatList, parseList, priceFromParams } from "@/lib/catalogue/facets";
 import { catalogueMarginTargetBps } from "@/lib/pricing/guardrail";
 import { BlendedResults, CatalogueResults, type ResultsView } from "./results";
 import { queuePictureCopies } from "@/lib/catalogue/picture-queue";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -85,7 +86,7 @@ const sizeRange = (lo: string | undefined, hi: string | undefined) => {
   return a != null && b != null && a > b ? { min: b, max: a } : { min: a, max: b };
 };
 
-export default async function CataloguePage({ searchParams }: { searchParams: Promise<Search> }) {
+async function CataloguePage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await requirePermission("suppliers.manage");
   const [{ updates: updatesParam, ...search }, jar] = await Promise.all([searchParams, cookies()]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
@@ -301,4 +302,13 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
 async function WithoutSizes({ count }: { count: Promise<number> }) {
   const n = await count.catch(() => 0);
   return n ? ` ${n === 1 ? "1 product has" : `${n.toLocaleString("en-AU")} products have`} no size on file.` : null;
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof CataloguePage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="grid" />}>
+      <CataloguePage {...props} />
+    </Suspense>
+  );
 }

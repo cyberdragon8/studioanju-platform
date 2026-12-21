@@ -14,6 +14,8 @@ import { listThreads } from "@/lib/mail/queries";
 import { needsAttention } from "@/lib/tasks/attention";
 import { accentText } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -40,7 +42,7 @@ function Group({ label, items, seenAt, now, delay, urgent }: { label: string; it
 
 // The Needs You tab: only what is waiting on you. Replies, drafts to approve, client decisions, new enquiries,
 // supplier answers, overdue tasks and goods at risk of arriving after installation. Most urgent first, then newest.
-export default async function InboxPage({ searchParams }: { searchParams: Promise<{ type?: string; project?: string }> }) {
+async function InboxPage({ searchParams }: { searchParams: Promise<{ type?: string; project?: string }> }) {
   const query = await searchParams;
   // Filters belonged to the old single Inbox page. They now live on the Activity tab.
   if (query.type || query.project) {
@@ -83,5 +85,14 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         </EmptyState>
       )}
     </>
+  );
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof InboxPage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="tabs-list" />}>
+      <InboxPage {...props} />
+    </Suspense>
   );
 }

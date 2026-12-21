@@ -12,13 +12,15 @@ import { installingIds } from "@/lib/projects/installation";
 import { listProjects } from "@/lib/projects/queries";
 import { phaseFor, phaseFromParam, phaseLabel } from "@/lib/projects/steps";
 import { cn } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Projects" };
 
-export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
+async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   const ctx = await requirePermission("projects.manage");
   const [all, designers, query] = await Promise.all([listProjects(ctx.studio.id), listDesigners(ctx.studio.id), searchParams]);
   // Filter by the designer in charge: "me", "none" for unassigned, or one person's id.
@@ -27,7 +29,8 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
   const byDesigner = !who ? all : who === "none" ? all.filter((r) => !r.project.assignedTo) : all.filter((r) => r.project.assignedTo === who);
   // Filter by one of the six steps, such as ?stage=design from the dashboard. Old links naming a stored stage still work.
   const step = phaseFromParam(query.stage);
-  const arrived = await installingIds(ctx.studio.id, all.map((r) => r.project));
+  // Covers are read for every project alongside the installation check, rather than after it, to save a round of reads.
+  const [arrived, covers] = await Promise.all([installingIds(ctx.studio.id, all.map((r) => r.project)), projectCovers(ctx.studio.id, all.map((r) => r.project.id))]);
   const rows = step ? byDesigner.filter((r) => phaseFor(r.project.stage, arrived.has(r.project.id)) === step) : byDesigner;
   const names = new Map(designers.map((d) => [d.id, d.name]));
   const filters = [
@@ -36,8 +39,6 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
     ...designers.filter((d) => d.id !== ctx.user.id).map((d) => ({ key: d.id, label: d.name, count: all.filter((r) => r.project.assignedTo === d.id).length })),
     { key: "none", label: "Unassigned", count: all.filter((r) => !r.project.assignedTo).length },
   ].filter((f) => f.key === "" || f.key === "me" || f.count > 0);
-
-  const covers = await projectCovers(ctx.studio.id, rows.map((r) => r.project.id));
 
   return (
     <>
@@ -109,5 +110,14 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
         </ul>
       )}
     </>
+  );
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof ProjectsPage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="cards" />}>
+      <ProjectsPage {...props} />
+    </Suspense>
   );
 }

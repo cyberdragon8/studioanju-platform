@@ -2,7 +2,7 @@ import { Check, ChevronDown, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DashboardTabs, type DashboardTab } from "@/components/dashboard/dashboard-tabs";
-import { AtAGlanceCard, CashCard, ComingUpCard, KeyFigures, NeedsAttentionCard, NeedsYouCard, RecentActivityCard } from "@/components/dashboard/cards";
+import { AtAGlanceCard, CashCardAsync, CashSkeleton, ComingUpCard, KeyFigures, NeedsAttentionCard, NeedsYouCard, RecentActivityCard } from "@/components/dashboard/cards";
 import { QuietLink } from "@/components/dashboard/parts";
 import { MoneySection } from "@/components/dashboard/money-section";
 import { ProjectsSection } from "@/components/dashboard/projects-section";
@@ -30,6 +30,8 @@ import { setupSteps } from "@/lib/studio/setup";
 import { needsAttention } from "@/lib/tasks/attention";
 import { canUseTasks } from "@/lib/tasks/permissions";
 import { cn } from "@/lib/utils";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -46,7 +48,7 @@ function greeting(now: Date) {
 // now, with the studio's cash, counts, the next fortnight and recent work), Projects, Money (for people who may see
 // Finance) and Studio. Every section is read here, so switching tabs is instant; the address keeps the open
 // section as ?view=, so it can be bookmarked.
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
+async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
   const ctx = await requireContext();
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
   const firstName = ctx.user.name.split(" ")[0];
@@ -62,7 +64,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const views = viewsFor({ seesMoney: isStudio && seesCosts });
   const view = pickView((await searchParams).view, views);
   const todayIso = brisbaneDate(now);
-  const [overview, steps, feed, insights, activity, attention, cash, board, extra, drafts] = await Promise.all([
+    // Cash expected in and out, only for people who see costs. The slowest read here (every running project's
+  // schedule), so it is not awaited: its card streams in on its own and the rest of the dashboard shows first.
+  const cash =
+    isStudio && seesCosts
+      ? nextFourWeeksCash(ctx.studio.id).catch((error) => {
+          console.error("Next Four Weeks failed", error instanceof Error ? error.message : error);
+          return null;
+        })
+      : null;
+  const [overview, steps, feed, insights, activity, attention, board, extra, drafts] = await Promise.all([
     isStudio ? studioOverview(ctx.studio.id) : null,
     can(actor, "studio.manage_branding") ? setupSteps(ctx.studio.id) : [],
     // Enough of the feed that the items waiting on someone still fill Needs You after finished work is left out.
@@ -73,13 +84,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     isStudio && canUseTasks(actor)
       ? needsAttention(ctx, { now }).catch((error) => {
           console.error("Needs Attention failed", error instanceof Error ? error.message : error);
-          return null;
-        })
-      : null,
-    // Cash expected in and out, only for people who see costs.
-    isStudio && seesCosts
-      ? nextFourWeeksCash(ctx.studio.id).catch((error) => {
-          console.error("Next Four Weeks failed", error instanceof Error ? error.message : error);
           return null;
         })
       : null,
@@ -182,7 +186,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 {attention ? <NeedsAttentionCard items={attention} /> : null}
               </div>
               <div className={cn("grid items-start gap-5", cash && "lg:grid-cols-3")}>
-                {cash ? <CashCard cash={cash} className="lg:col-span-2" /> : null}
+                {cash ? (
+                  <Suspense fallback={<CashSkeleton className="lg:col-span-2" />}>
+                    <CashCardAsync cash={cash} className="lg:col-span-2" />
+                  </Suspense>
+                ) : null}
                 <AtAGlanceCard figures={overview.figures} />
               </div>
               <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -193,10 +201,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
           ),
           projects: <ProjectsSection board={projects} tiles={insights.tiles} completeThisYear={insights.completeThisYear} byStage={insights.byStage} cards={overview.projects} today={insights.today} seesCosts={seesCosts} />,
-          money: views.includes("money") ? <MoneySection tiles={insights.tiles} cash={cash} owed={insights.owed} toPay={insights.toPay} /> : null,
+          money: views.includes("money") ? <MoneySection tiles={insights.tiles} cash={cash ?? Promise.resolve(null)} owed={insights.owed} toPay={insights.toPay} /> : null,
           studio: <StudioSection figures={extra ? { ...overview.figures, ...extra } : null} activity={activity ?? []} now={now} />,
         }}
       />
     </>
+  );
+}
+
+// The screen's shape shows at once, in the side menu's frame, while its data loads.
+export default function Page(props: Parameters<typeof DashboardPage>[0]) {
+  return (
+    <Suspense fallback={<PageSkeleton body="dashboard" compactHeader />}>
+      <DashboardPage {...props} />
+    </Suspense>
   );
 }

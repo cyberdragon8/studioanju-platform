@@ -9,8 +9,9 @@ import { MobileMenu } from "@/components/shell/mobile-menu";
 import { AppFooter } from "@/components/shell/app-footer";
 import { type NavItem } from "@/components/shell/nav";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "@/components/shell/nav-cookies";
-import { InboxBell } from "@/components/shell/inbox-bell";
 import { Sidebar } from "@/components/shell/sidebar";
+import { SessionKeepAlive } from "@/components/shell/session-keep-alive";
+import { LiveInboxBell, ShellCountsProvider, type ShellCounts } from "@/components/shell/shell-counts";
 import { StuckPanel } from "@/components/learn/stuck-panel";
 import { GuideTour } from "@/components/learn/tour";
 import { can, roleLabels } from "@/lib/auth/permissions";
@@ -58,11 +59,13 @@ async function mailCount(ctx: StudioContext): Promise<number> {
 async function Shell({ children }: { children: ReactNode }) {
   const [ctx, jar] = await Promise.all([requireContext(), cookies()]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
-  const [unread, mail] = await Promise.all([inboxCount(ctx), can(actor, "projects.manage") ? mailCount(ctx) : 0]);
+  const inbox = hasInbox(ctx);
+  // The counts are not awaited: the side menu and the page show straight away and the numbers fill in after.
+  const counts: Promise<ShellCounts> = Promise.all([inboxCount(ctx), can(actor, "projects.manage") ? mailCount(ctx) : 0]).then(([unread, mail]) => ({ inbox: unread, mail }));
   const studioItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "Work" },
     // One Inbox: what needs you, the activity feed and project email. Its number counts new items and unread email.
-    ...(unread !== null ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work", count: unread + mail } as const] : []),
+    ...(inbox ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work", liveCount: true } as const] : []),
     ...(can(actor, "projects.manage")
       ? [
           { href: "/leads", label: "Leads", icon: "leads", group: "Work" } as const,
@@ -109,6 +112,7 @@ async function Shell({ children }: { children: ReactNode }) {
     .toUpperCase();
 
   return (
+    <ShellCountsProvider counts={counts}>
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <Sidebar
         items={items}
@@ -120,7 +124,7 @@ async function Shell({ children }: { children: ReactNode }) {
         email={ctx.user.email}
         initialCollapsed={jar.get(RAIL_COOKIE)?.value === "collapsed"}
         initialClosed={(jar.get(GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)}
-        inboxCount={unread}
+        hasInbox={inbox}
         canSearch={canSearch}
       />
 
@@ -130,7 +134,7 @@ async function Shell({ children }: { children: ReactNode }) {
           <Logo tone="light" className="h-7" />
         </Link>
         <div className="flex items-center gap-1">
-          {unread !== null ? <InboxBell count={unread} placement="topbar" /> : null}
+          {inbox ? <LiveInboxBell placement="topbar" /> : null}
           {canSearch ? <TopBarSearchButton /> : null}
           <MobileMenu items={items} accountLinks={accountLinks} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
         </div>
@@ -147,6 +151,8 @@ async function Shell({ children }: { children: ReactNode }) {
           <GuideTour />
         </>
       ) : null}
+      <SessionKeepAlive />
     </div>
+    </ShellCountsProvider>
   );
 }
