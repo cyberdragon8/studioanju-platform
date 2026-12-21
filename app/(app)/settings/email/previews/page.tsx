@@ -5,9 +5,10 @@ import Link from "next/link";
 import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { Pill } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
-import { applyFooter, senderLabel } from "@/lib/email/footer";
+import { appBaseUrl } from "@/lib/email";
+import { applyFooter, footerFor } from "@/lib/email/footer";
 import { platformIdentity, studioIdentity } from "@/lib/email/identity";
-import { audienceLabels, classLabels, getKind, reasonLine } from "@/lib/email/kinds";
+import { audienceLabels, classLabels, getKind } from "@/lib/email/kinds";
 import { assetOrigin } from "@/lib/email/layout";
 import { sampleById, sampleList } from "@/lib/email/samples";
 
@@ -29,12 +30,7 @@ export default async function EmailPreviewsPage({ searchParams }: { searchParams
   const studioName = studio?.studioName ?? ctx.studio.name;
   const message = applyFooter(
     { html: sample.html, text: sample.text },
-    {
-      identity: kind.sender === "studio" && studio ? studio.identity : platformIdentity(),
-      reason: reasonLine(kind, studioName),
-      unsubscribeUrl: kind.class === "optional" ? "#unsubscribe" : null,
-      sender: senderLabel(kind, studioName),
-    },
+    footerFor({ kind, identity: kind.sender === "studio" && studio ? studio.identity : platformIdentity(), studioName, origin: appBaseUrl(), unsubscribeUrl: "#unsubscribe" }),
   );
   // Images load from this app, so the preview shows the latest artwork before it reaches the live site.
   const html = message.html.replaceAll(`${assetOrigin}/brand/`, "/brand/");

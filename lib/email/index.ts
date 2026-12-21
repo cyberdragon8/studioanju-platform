@@ -2,9 +2,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { Resend } from "resend";
-import { applyFooter, senderLabel } from "./footer";
+import { applyFooter, footerFor } from "./footer";
 import { identityFor, platformIdentity } from "./identity";
-import { reasonLine, requireKind, type MessageKindId } from "./kinds";
+import { requireKind, type MessageKindId } from "./kinds";
 import { finishLog, startLog, type Related } from "./log";
 import { decideFor } from "./preferences";
 import type { SkipReason } from "./rules";
@@ -73,8 +73,8 @@ const bare = (address: string) => (address.match(/<([^>]+)>/)?.[1] ?? address).t
 
 /**
  * Sends one email. Every email goes through here, so every one is identified, explained, checked and logged:
- * - the footer names the sender (the studio, or the platform for its own messages) and says why the person is
- *   receiving it;
+ * - the footer names the sender (the studio, or the platform for its own messages), says why the person is
+ *   receiving it, and links to the Privacy Policy, Terms of Use and a contact address;
  * - an optional message carries an unsubscribe link and the one click unsubscribe headers, and is skipped when
  *   the person has opted out or their address has bounced or been marked as spam;
  * - the attempt is written to the Email Log, sent or not.
@@ -101,7 +101,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     unsubscribeUrl = urls.page;
     headers = { ...input.headers, ...unsubscribeHeaders(urls.oneClick) };
   }
-  const message = applyFooter({ html: input.html, text: input.text }, { identity, reason: input.reason ?? reasonLine(kind, studioName), unsubscribeUrl, sender: senderLabel(kind, studioName) });
+  const message = applyFooter({ html: input.html, text: input.text }, footerFor({ kind, identity, studioName, origin: appBaseUrl(), reason: input.reason, unsubscribeUrl }));
 
   const logId = await startLog({
     studioId,

@@ -2,8 +2,8 @@
 // studio's name and footer. Pure, so the Portal page's live preview, Send Me a Test and the tests all share it,
 // and what is previewed is what is sent.
 
-import { applyFooter, senderLabel, type SenderIdentity } from "@/lib/email/footer";
-import { requireKind, reasonLine } from "@/lib/email/kinds";
+import { applyFooter, footerFor, type SenderIdentity } from "@/lib/email/footer";
+import { requireKind } from "@/lib/email/kinds";
 import { assetOrigin } from "@/lib/email/layout";
 import { portalInviteEmail } from "@/lib/email/templates";
 
@@ -36,7 +36,7 @@ export function buildInvitePreview(input: InvitePreviewInput): InvitePreview {
   const kind = requireKind("portal_invite");
   const name = input.name.trim().slice(0, 120);
   const built = portalInviteEmail({ name, studioName: input.studioName, projectNames: input.projectNames, link: `${input.origin.replace(/\/$/, "")}/sign-in` });
-  const finished = applyFooter({ html: built.html, text: built.text }, { identity: input.identity, reason: reasonLine(kind, input.studioName), sender: senderLabel(kind, input.studioName) });
+  const finished = applyFooter({ html: built.html, text: built.text }, footerFor({ kind, identity: input.identity, studioName: input.studioName, origin: input.origin }));
   return {
     from: inviteFromLine(input.studioName, input.platformFrom),
     subject: built.subject,

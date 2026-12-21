@@ -228,6 +228,18 @@ export function InboxPreview({ subject, from, signature, footer }: { subject: st
           {rest.map((line) => (
             <p key={line}>{line}</p>
           ))}
+          <p className="mt-1.5">You are receiving this because the studio is writing to you about a project you are part of.</p>
+          <p className="mt-1.5 underline-offset-2">
+            <span className="underline">Privacy Policy</span>
+            <span aria-hidden> | </span>
+            <span className="underline">Terms of Use</span>
+            {rest.some((line) => line.includes("@")) ? (
+              <>
+                <span aria-hidden> | </span>
+                <span className="underline">Contact Us</span>
+              </>
+            ) : null}
+          </p>
         </div>
       ) : null}
     </div>

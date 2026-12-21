@@ -2,20 +2,24 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { memberships, studioMailSettings, studioProposalSettings, studios, users } from "@/lib/db/schema";
+import { isConfirmed, legalEntity } from "@/lib/legal/entity";
 import type { SenderIdentity } from "./footer";
 import type { MessageKind } from "./kinds";
 
 // Who each message says it is from. A studio's details come from Settings, Proposals, where the studio already
 // keeps its legal name, ABN, address, phone and email for agreements. The platform's own details come from the
-// environment, for messages the platform sends to studio users on its own account.
+// environment when set, and otherwise from the business details the Privacy Policy and Terms of Use quote
+// (lib/legal/entity.ts), for messages the platform sends on its own account.
 
-/** The business that runs the platform. Set the PLATFORM_OPERATOR_ variables before going live. */
+/** The business that runs the platform. The PLATFORM_OPERATOR_ variables, when set, win over lib/legal/entity.ts. */
 export function platformIdentity(): SenderIdentity {
+  const confirmed = (value: string) => (isConfirmed(value) && value.trim() ? value.trim() : null);
   return {
-    name: process.env.PLATFORM_OPERATOR_NAME || "Studio Anju",
-    abn: process.env.PLATFORM_OPERATOR_ABN || null,
-    address: process.env.PLATFORM_OPERATOR_ADDRESS || null,
-    email: process.env.PLATFORM_OPERATOR_EMAIL || process.env.SUPPORT_EMAIL || null,
+    name: process.env.PLATFORM_OPERATOR_NAME || confirmed(legalEntity.legalName) || legalEntity.tradingName,
+    tradingName: legalEntity.tradingName,
+    abn: process.env.PLATFORM_OPERATOR_ABN || confirmed(legalEntity.abn),
+    address: process.env.PLATFORM_OPERATOR_ADDRESS || confirmed(legalEntity.registeredAddress),
+    email: process.env.PLATFORM_OPERATOR_EMAIL || process.env.SUPPORT_EMAIL || confirmed(legalEntity.contactEmail),
     phone: process.env.PLATFORM_OPERATOR_PHONE || null,
   };
 }
@@ -37,6 +41,7 @@ export async function studioIdentity(studioId: string): Promise<StudioIdentity |
   const party = (row.party ?? {}) as Record<string, unknown>;
   const identity: SenderIdentity = {
     name: text(party.legalName) || row.name,
+    tradingName: text(party.legalName) ? row.name : null,
     abn: text(party.abn) || null,
     address: text(party.address) || null,
     email: text(party.email) || row.fromAddress || null,
