@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { CataloguePicture } from "@/components/catalogue/catalogue-picture";
 import { SupplierLogo } from "@/components/suppliers/supplier-logo";
 import { Panel } from "@/components/ui/panel";
-import { sparkline, type AttributeRow, type PricePoint } from "@/lib/catalogue/product-detail";
+import { aboutGroups, sparkline, type AttributeRow, type PricePoint } from "@/lib/catalogue/product-detail";
 import type { UsedIn } from "@/lib/catalogue/product-page";
 import { productPicture } from "@/lib/catalogue/picture-src";
 import { productTypeName } from "@/lib/catalogue/product-types";
@@ -20,51 +20,75 @@ import { cn } from "@/lib/utils";
 const small = "text-[13px] text-muted-foreground";
 export const pill = "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-input bg-card px-4 text-sm font-medium transition-colors hover:bg-muted pointer-coarse:min-h-11";
 
-/** About This Piece: the designer summary, then one row per thing known about the piece. */
+/** About This Piece: the designer summary, then what is known about the piece in three groups of tidy rows. */
 export function AboutThisPiece({ summary, rows }: { summary: string | null; rows: AttributeRow[] }) {
-  const empty = !summary && !rows.length;
+  const groups = aboutGroups(rows);
+  const empty = !summary && !groups.length;
   return (
     <Panel className="rise" title="About This Piece" data-guide="catalogue.product-about">
       {empty ? (
         <p className="text-sm text-muted-foreground">Details are being prepared.</p>
       ) : (
-        <div className="grid gap-6">
-          {summary ? <p className="max-w-3xl font-sans text-[15px] leading-relaxed">{summary}</p> : null}
-          {rows.length ? (
-            <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
-              {rows.map((row) => (
-                <div key={row.key} className="min-w-0">
-                  <dt className={small}>{row.label}</dt>
-                  <dd className="mt-1.5 text-[15px]">
-                    {row.kind === "text" ? row.text : null}
-                    {row.kind === "chips" ? (
-                      <ul className="flex flex-wrap gap-1.5">
-                        {row.chips.map((c) => (
-                          <li key={c} className="rounded-full bg-muted px-2.5 py-0.5 text-[13px] text-foreground">
-                            {c}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                    {row.kind === "swatches" ? (
-                      <ul className="grid gap-2">
-                        {row.swatches.map((s) => (
-                          <li key={s.hex} className="flex items-center gap-2.5">
-                            <span aria-hidden className="size-6 shrink-0 rounded-md ring-1 ring-inset ring-foreground/[0.15]" style={{ backgroundColor: s.hex }} />
-                            <span className="text-[14px]">{s.name}</span>
-                            <span className="text-[13px] text-muted-foreground">{s.hex}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </dd>
-                </div>
+        <div className="grid gap-8">
+          {summary ? <p className="max-w-[68ch] font-sans text-[15px] leading-relaxed text-pretty">{summary}</p> : null}
+          {groups.length ? (
+            <div className={cn("grid items-start gap-x-10 gap-y-8", groups.length > 1 && "md:grid-cols-2", groups.length > 2 && "xl:grid-cols-3")}>
+              {groups.map((g) => (
+                <section key={g.key} aria-labelledby={`about-${g.key}`} className="min-w-0">
+                  <h3 id={`about-${g.key}`} className="eyebrow">
+                    {g.title}
+                  </h3>
+                  <dl className="mt-3 divide-y divide-border/70 border-t border-border/70">
+                    {g.rows.map((row) => (row.kind === "swatches" ? <SwatchRow key={row.key} label={row.label} swatches={row.swatches} /> : <FactRow key={row.key} row={row} />))}
+                  </dl>
+                </section>
               ))}
-            </dl>
+            </div>
           ) : null}
         </div>
       )}
     </Panel>
+  );
+}
+
+/** One label and value, side by side, the label in a fixed column so every row in a group lines up. */
+function FactRow({ row }: { row: Exclude<AttributeRow, { kind: "swatches" }> }) {
+  return (
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-x-4 py-3">
+      <dt className="text-[13px] leading-6 text-muted-foreground">{row.label}</dt>
+      <dd className="text-[15px] leading-6 break-words">
+        {row.kind === "text" ? (
+          row.text
+        ) : (
+          <ul className="flex flex-wrap gap-1.5">
+            {row.chips.map((c) => (
+              <li key={c} className="rounded-full bg-muted px-2.5 py-0.5 text-[13px] leading-5 text-foreground">
+                {c}
+              </li>
+            ))}
+          </ul>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+/** The palette: a row of rounded swatches, each named under it. */
+function SwatchRow({ label, swatches }: { label: string; swatches: { hex: string; name: string }[] }) {
+  return (
+    <div className="py-3">
+      <dt className="text-[13px] leading-6 text-muted-foreground">{label}</dt>
+      <dd className="mt-2.5">
+        <ul className="flex flex-wrap gap-x-3 gap-y-4">
+          {swatches.map((s) => (
+            <li key={s.hex} className="grid w-16 justify-items-center gap-1.5 text-center">
+              <span aria-hidden className="size-11 rounded-xl ring-1 ring-inset ring-foreground/[0.12]" style={{ backgroundColor: s.hex }} />
+              <span className="text-[12px] leading-tight break-words text-foreground/80">{s.name || "Colour"}</span>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
   );
 }
 
@@ -91,58 +115,79 @@ const hostOf = (url: string) => {
   }
 };
 
-/** The Supplier: who sells the piece, where they are, the studio's terms with them, and the ways to reach them. */
+// An email address that wraps at the @ when it must, rather than in the middle of a word.
+const emailLines = (email: string) => {
+  const at = email.indexOf("@");
+  return at > 0 ? (
+    <>
+      {email.slice(0, at)}
+      <wbr />
+      {email.slice(at)}
+    </>
+  ) : (
+    email
+  );
+};
+
+// Columns for the supplier's facts, so a short list makes one even row and a long one wraps into rows of four.
+const FACT_COLUMNS = ["", "sm:grid-cols-2", "sm:grid-cols-2 lg:grid-cols-3", "sm:grid-cols-2 lg:grid-cols-4"] as const;
+
+/** The Supplier: who sells the piece, the studio's terms with them, and the ways to reach them. */
 export function SupplierCard({ supplier, askHref, productUrl }: { supplier: SupplierCardData; askHref: string | null; productUrl: string | null }) {
   type Fact = { label: string; value: ReactNode };
+  // "Online" means no address is saved, so it sits under the name rather than as a Location.
+  const place = supplier.location && supplier.location !== "Online" ? supplier.location : null;
   const facts = ([
-    supplier.location ? { label: "Location", value: supplier.location } : null,
-    supplier.website ? { label: "Website", value: <a href={supplier.website} target="_blank" rel="noreferrer noopener" className="underline underline-offset-4">{hostOf(supplier.website)}</a> } : null,
+    supplier.website ? { label: "Website", value: <a href={supplier.website} target="_blank" rel="noreferrer noopener" className="break-words underline underline-offset-4">{hostOf(supplier.website)}</a> } : null,
+    place ? { label: "Location", value: place } : null,
     supplier.discount ? { label: "Trade Discount", value: supplier.discount } : null,
     supplier.leadTime ? { label: "Usual Lead Time", value: supplier.leadTime } : null,
     supplier.freight ? { label: "Freight and Minimum Order", value: supplier.freight } : null,
     supplier.contactName ? { label: "Contact", value: supplier.contactName } : null,
-    supplier.email ? { label: "Email", value: <a href={`mailto:${supplier.email}`} className="break-all underline underline-offset-4">{supplier.email}</a> } : null,
+    supplier.email ? { label: "Email", value: <a href={`mailto:${supplier.email}`} className="break-words underline underline-offset-4">{emailLines(supplier.email)}</a> } : null,
     supplier.phone ? { label: "Phone", value: <a href={`tel:${supplier.phone.replace(/\s+/g, "")}`} className="underline underline-offset-4">{supplier.phone}</a> } : null,
     supplier.updated ? { label: "Catalogue Updated", value: supplier.updated } : null,
   ] as (Fact | null)[]).filter((f): f is Fact => Boolean(f));
   return (
     <Panel className="rise" title="The Supplier" data-guide="catalogue.product-supplier">
       <div className="grid gap-6">
-        <div className="flex items-center gap-4">
-          <SupplierLogo name={supplier.name} mark={supplier.mark} size={56} />
-          <div className="min-w-0">
-            <Link href={`/suppliers/${supplier.id}`} className="text-xl leading-tight font-medium hover:underline hover:underline-offset-4">
-              {supplier.name}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <SupplierLogo name={supplier.name} mark={supplier.mark} size={56} />
+            <div className="min-w-0">
+              <Link href={`/suppliers/${supplier.id}`} className="text-xl leading-tight font-medium break-words hover:underline hover:underline-offset-4">
+                {supplier.name}
+              </Link>
+              {supplier.location && !place ? <p className={small}>Online</p> : null}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/suppliers/${supplier.id}`} className={pill}>
+              Open Supplier
             </Link>
-            {supplier.location ? <p className={small}>{supplier.location}</p> : null}
+            {askHref ? (
+              <a href={askHref} rel="noreferrer noopener" className={pill}>
+                Ask Supplier
+              </a>
+            ) : null}
+            {productUrl ? (
+              <a href={productUrl} target="_blank" rel="noreferrer noopener" className={pill}>
+                Supplier&apos;s Page for This Product
+                <ArrowUpRight aria-hidden className="size-4" />
+              </a>
+            ) : null}
           </div>
         </div>
         {facts.length ? (
-          <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+          <dl className={cn("grid gap-3", FACT_COLUMNS[Math.min(facts.length, 4) - 1])}>
             {facts.map((f) => (
-              <div key={f.label} className="min-w-0">
+              <div key={f.label} className="min-w-0 rounded-xl bg-muted/60 px-4 py-3.5">
                 <dt className={small}>{f.label}</dt>
-                <dd className="mt-1">{f.value}</dd>
+                <dd className="mt-1 text-[15px] break-words">{f.value}</dd>
               </div>
             ))}
           </dl>
         ) : null}
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/suppliers/${supplier.id}`} className={pill}>
-            Open Supplier
-          </Link>
-          {askHref ? (
-            <a href={askHref} rel="noreferrer noopener" className={pill}>
-              Ask Supplier
-            </a>
-          ) : null}
-          {productUrl ? (
-            <a href={productUrl} target="_blank" rel="noreferrer noopener" className={pill}>
-              Supplier&apos;s Page for This Product
-              <ArrowUpRight aria-hidden className="size-4" />
-            </a>
-          ) : null}
-        </div>
       </div>
     </Panel>
   );
