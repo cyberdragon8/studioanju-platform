@@ -5,10 +5,27 @@ import { useEffect } from "react";
 
 const TITLE = "Something Went Wrong | Studio Anju";
 
+// After a new release, a tab opened earlier can ask for page code that no longer exists. That is not a real fault:
+// loading the page again fixes it, so it is done once, straight away, instead of showing this screen.
+const STALE = /ChunkLoadError|Loading (CSS )?chunk|dynamically imported module|Importing a module script failed|error loading dynamically|Failed to find Server Action/i;
+const RELOADED_KEY = "studioanju:reloaded-after-release";
+
+function isStaleRelease(error: Error) {
+  return STALE.test(`${error.name} ${error.message}`);
+}
+
 // Shown when a page fails while loading. The reference matches the entry in the server logs.
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   // An error screen cannot set a title the usual way, so the tab is renamed while it shows. Trying again puts the
   // page's own title back, unless the next page has already set a new one.
+  useEffect(() => {
+    console.error("Page error", error);
+    if (!isStaleRelease(error)) return;
+    const last = Number(sessionStorage.getItem(RELOADED_KEY) ?? 0);
+    if (Date.now() - last < 60_000) return;
+    sessionStorage.setItem(RELOADED_KEY, String(Date.now()));
+    window.location.reload();
+  }, [error]);
   useEffect(() => {
     const before = document.title;
     document.title = TITLE;
@@ -25,6 +42,9 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
       <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
         <button type="button" onClick={reset} className="bg-foreground px-5 py-2.5 text-sm font-medium text-background">
           Try Again
+        </button>
+        <button type="button" onClick={() => window.location.reload()} className="underline underline-offset-4">
+          Reload Page
         </button>
         <Link href="/help/support" className="underline underline-offset-4">
           Contact Support
