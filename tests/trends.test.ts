@@ -6,6 +6,7 @@ import { estimateBriefCostUsd, TYPICAL_BRIEF_USD } from "@/lib/trends/cost";
 import { itemKey, parseFeed, STORED_FEED_FIELDS, toStoredItem } from "@/lib/trends/feed";
 import { momentumTable } from "@/lib/trends/history";
 import { robotsAllows } from "@/lib/trends/robots";
+import { distinctSources, sourceHue, sourceInitials } from "@/lib/trends/source-mark";
 import {
   activeBrief,
   applyTrendTerm,
@@ -375,5 +376,27 @@ describe("sources, signals, scheme notes and cost", () => {
     expect(isFirstOfMonthInBrisbane(new Date("2026-12-31T20:00:00Z"))).toBe(true);
     expect(isFirstOfMonthInBrisbane(new Date("2026-12-30T20:00:00Z"))).toBe(false);
     expect(monthOf(new Date("2026-12-31T20:00:00Z"))).toBe("2027-01-01");
+  });
+});
+
+describe("source marks", () => {
+  it("makes up to two initials, skipping small words, numbers and symbols", () => {
+    expect(sourceInitials("The Design Files")).toBe("DF");
+    expect(sourceInitials("Belle")).toBe("B");
+    expect(sourceInitials("est living")).toBe("EL");
+    expect(sourceInitials("Australian House & Garden")).toBe("AH");
+    expect(sourceInitials("Dulux Colour Forecast 2027")).toBe("DC");
+    expect(sourceInitials("Wallpaper*")).toBe("W");
+    expect(sourceInitials("The World of Interiors")).toBe("WI");
+    expect(sourceInitials("  ")).toBe("?");
+  });
+
+  it("gives the same name the same hue every time, ignoring case and spaces", () => {
+    expect(sourceHue("Dezeen Interiors")).toBe(sourceHue(" dezeen interiors "));
+    expect(Number.isFinite(sourceHue("Ark Journal"))).toBe(true);
+  });
+
+  it("lists each cited source once, in the order first cited", () => {
+    expect(distinctSources([{ source: "Belle" }, { source: "Dwell" }, { source: "belle" }, { source: " " }])).toEqual(["Belle", "Dwell"]);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, FileUp, NotebookPen, Plus } from "lucide-react";
+import { ExternalLink, FileUp, NotebookPen, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -10,10 +10,12 @@ import { addSource, addSourceNote, removeSource, setSourceEnabled } from "@/app/
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { formActions, formBox, quiet, quietAction, secondAction, smallAction, smallPrimary } from "@/components/projects/workspace/ui";
 import { SettingSwitch } from "@/components/settings/kit";
+import { SourceMark } from "@/components/trends/source-mark";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import type { TrendRegion, TrendSourceKind } from "@/lib/db/schema/trends";
 import { regionLabels, sourceKindLabels } from "@/lib/trends/sources";
 import { emptySource, newSourceSchema, sourceNoteSchema, type NewSourceInput } from "@/lib/trends/validation";
+import { cn } from "@/lib/utils";
 
 export type SourceView = {
   id: string;
@@ -33,6 +35,9 @@ export type SourceView = {
 };
 
 type NoteInput = { text: string };
+
+/** A quiet chip for a source's kind and how it is read, the same look as a theme's facts. */
+const chip = "inline-flex h-6 items-center whitespace-nowrap rounded-md bg-muted/70 px-2 text-xs font-medium text-foreground/70";
 
 function NoteForm({ source, onDone }: { source: SourceView; onDone: () => void }) {
   const router = useRouter();
@@ -107,19 +112,20 @@ function SourceRow({ source }: { source: SourceView }) {
   const [on, setOn] = useState(source.enabled);
   const [noting, setNoting] = useState(false);
   return (
-    <li className="grid gap-2 py-3 first:pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 py-3.5 first:pt-0 last:pb-0">
+      <SourceMark name={source.name} size={32} className="mt-0.5" />
+      <div className="flex min-w-0 items-start justify-between gap-x-4">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <a href={source.website} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[15px] font-medium underline decoration-foreground/20 underline-offset-4 hover:decoration-foreground">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <a href={source.website} target="_blank" rel="noreferrer noopener" className="text-[15px] leading-6 font-medium underline decoration-foreground/20 underline-offset-4 hover:decoration-foreground">
               {source.name}
-              <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" />
+              <ExternalLink aria-hidden className="ml-1 inline size-3.5 align-[-2px] text-muted-foreground" />
               <span className="sr-only">(opens the website)</span>
             </a>
-            <span className={quiet}>{sourceKindLabels[source.kind]}</span>
-            <span className={quiet}>{source.hasFeed ? "Official Feed" : "Reference Link"}</span>
+            <span className={chip}>{sourceKindLabels[source.kind]}</span>
+            <span className={chip}>{source.hasFeed ? "Official Feed" : "Reference Link"}</span>
           </div>
-          {source.notes ? <p className="mt-0.5 text-[13px] leading-snug text-foreground/80">{source.notes}</p> : null}
+          {source.notes ? <p className="mt-1 text-[13px] leading-snug text-foreground/80">{source.notes}</p> : null}
           <p className={`mt-0.5 ${quiet}`}>
             {source.hasFeed ? (source.lastError ? <span className="text-clay">{source.lastError}</span> : source.lastCollected ? `Last read ${source.lastCollected}, ${source.items} ${source.items === 1 ? "headline" : "headlines"} kept` : "Not read yet") : "Not read automatically. Add a note or upload a forecast you own."}
             {source.forecasts ? `, ${source.forecasts} ${source.forecasts === 1 ? "forecast" : "forecasts"} read` : ""}
@@ -140,7 +146,7 @@ function SourceRow({ source }: { source: SourceView }) {
           }}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="col-start-2 -ml-2.5 flex flex-wrap items-center gap-1">
         <button type="button" className={quietAction} onClick={() => setNoting((v) => !v)} aria-expanded={noting}>
           <NotebookPen aria-hidden />
           Add a Note
@@ -151,7 +157,8 @@ function SourceRow({ source }: { source: SourceView }) {
             label="Remove"
             ariaLabel={`Remove ${source.name}`}
             confirmLabel="Confirm Remove"
-            triggerClassName="ml-2 text-[13px] text-muted-foreground"
+            triggerClassName={cn(quietAction, "no-underline")}
+            triggerIcon={<Trash2 aria-hidden />}
             onConfirm={async () => {
               const result = await removeSource(source.id).catch(() => null);
               if (!result?.ok) return void toast.error(result && "formError" in result ? result.formError : genericFailure);
@@ -160,7 +167,11 @@ function SourceRow({ source }: { source: SourceView }) {
           />
         ) : null}
       </div>
-      {noting ? <NoteForm source={source} onDone={() => setNoting(false)} /> : null}
+      {noting ? (
+        <div className="col-start-2">
+          <NoteForm source={source} onDone={() => setNoting(false)} />
+        </div>
+      ) : null}
     </li>
   );
 }

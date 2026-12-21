@@ -19,6 +19,7 @@ export function ConfirmInline({
   onConfirm,
   className,
   triggerClassName,
+  triggerIcon,
 }: {
   label: string;
   ariaLabel?: string;
@@ -28,6 +29,8 @@ export function ConfirmInline({
   onConfirm: () => Promise<unknown> | void;
   className?: string;
   triggerClassName?: string;
+  /** An icon before the label, for a trigger styled as a small button rather than a text link. */
+  triggerIcon?: ReactNode;
 }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,6 +43,7 @@ export function ConfirmInline({
         aria-label={ariaLabel}
         onClick={() => setAsking(true)}
       >
+        {triggerIcon}
         {label}
       </button>
     );

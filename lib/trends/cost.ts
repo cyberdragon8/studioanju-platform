@@ -1,4 +1,4 @@
-// What a Trend Brief costs to make, before and after. Pure. Shown on the Trends page beside Make This Month's Brief Now.
+// What a Trend Brief costs to make, before and after. Pure. Shown on the Trends page beside Make This Month's Brief.
 //
 // A brief is one call to the writing model (anthropic/claude-sonnet-5.5, US$2 per million tokens in and US$10 out on
 // the gateway, December 2026) with the month's headlines and short summaries, the studio's own signal counts, any

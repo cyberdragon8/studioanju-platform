@@ -1,0 +1,38 @@
+// A trend source's mark: its initials on a softly tinted square, worked out from its name alone. Nothing is fetched
+// or stored for it, so the Trends page never loads a picture from a publisher's site (no hot links, no referrer).
+// The same name always gets the same initials and tint, so a source looks the same in the Sources list and in a
+// theme's Where It Comes From. Pure, so it is tested.
+
+const SKIP = new Set(["the", "of", "and", "a", "an", "for"]);
+
+/** Up to two letters for a source, such as "DF" for The Design Files or "B" for Belle. */
+export function sourceInitials(name: string): string {
+  const words = name
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w && !/^\d+$/.test(w) && !SKIP.has(w.toLowerCase()));
+  if (!words.length) return name.trim().charAt(0).toUpperCase() || "?";
+  return words
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");
+}
+
+// Calm hues around the studio's warm palette: clay, sand, olive, sage, teal, slate, dusk and plum.
+const HUES = [30, 62, 100, 145, 185, 230, 270, 330] as const;
+
+/** A steady hue for a source's tile, from its name, in OKLCH degrees. */
+export function sourceHue(name: string): number {
+  let hash = 0;
+  for (const ch of name.trim().toLowerCase()) hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+  return HUES[hash % HUES.length];
+}
+
+/** The distinct source names of a theme's evidence, in the order first cited. */
+export function distinctSources(items: { source: string }[]): string[] {
+  const seen = new Map<string, string>();
+  for (const i of items) {
+    const name = i.source.trim();
+    if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+  }
+  return [...seen.values()];
+}
