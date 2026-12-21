@@ -8,6 +8,7 @@ import { profileProduct } from "@/lib/ai/profile-product";
 import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, productClips, productImages, productKnowledge, products, productVariants } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
+import sharp from "sharp";
 import { readPrivateFile } from "@/lib/storage";
 import { addUsage, noUsage, usageCostUsd, type KnowledgeUsage } from "./knowledge-plan";
 import { lookFromProfile, pickPictures, PROFILE_VERSION, profileColumns, profileText, type ProductProfile } from "./profile";
@@ -99,6 +100,14 @@ async function readPicture(pathname: string): Promise<(Picture & { pathname: str
     if (data.length > MAX_PICTURE_BYTES) return null;
     const type = sniffImage(data);
     if (!type) return null;
+    // Sent to the model at most 1024 pixels on the long side: the model reads no finer detail, it keeps the cost to
+    // the measured figure, and a very large original (over 8000 pixels) would otherwise be refused outright.
+    const small = await sharp(data, { failOn: "none", limitInputPixels: 268_402_689, autoOrient: true })
+      .resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 88, mozjpeg: true })
+      .toBuffer()
+      .catch(() => null);
+    if (small) return { data: small, contentType: "image/jpeg", pathname, bytes: small.length };
     return { data, contentType: type.contentType, pathname, bytes: data.length };
   } catch {
     return null;
