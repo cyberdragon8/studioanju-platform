@@ -20,6 +20,10 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
   // page's own title back, unless the next page has already set a new one.
   useEffect(() => {
     console.error("Page error", error);
+    if (!error.digest) {
+      // Failed in the browser, so the server never saw it: send it to the server log so it can be found and fixed.
+      void fetch("/api/client-error", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: window.location.pathname, name: error.name, message: error.message, stack: error.stack }), keepalive: true }).catch(() => undefined);
+    }
     if (!isStaleRelease(error)) return;
     const last = Number(sessionStorage.getItem(RELOADED_KEY) ?? 0);
     if (Date.now() - last < 60_000) return;
