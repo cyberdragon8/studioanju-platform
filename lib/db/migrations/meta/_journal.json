@@ -344,6 +344,13 @@
       "when": 1797779484069,
       "tag": "0048_trend_intelligence",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797815602220,
+      "tag": "0049_trend_source_logos",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@ import { cleanHex } from "./colour";
 import { estimateBriefCostUsd, MAX_BRIEF_ITEMS, MAX_ITEMS_PER_SOURCE, measuredCostUsd } from "./cost";
 import { clip } from "./feed";
 import { ensureSources, itemsSince } from "./queries";
+import { fetchSourceLogos } from "./source-logo";
 import { momentumOf, monthLabel, monthOf, themeStrength, type ThemeSnapshot } from "./rules";
 import { describeCounts, themeAgreement } from "./signal-counts";
 import { studioSignals, type StudioSignals } from "./signals";
@@ -49,7 +50,10 @@ export async function collectForBrief(studioId: string, briefId: string) {
   try {
     await ensureSources(studioId);
     await say(briefId, "Reading the feeds");
-    return await collectFeeds(studioId);
+    const collected = await collectFeeds(studioId);
+    // Any source still without a logo has its site icon looked for, at most once a month a site.
+    await fetchSourceLogos(studioId, { budgetMs: 60_000 });
+    return collected;
   } catch (error) {
     console.error("Collecting trend feeds failed", error instanceof Error ? error.message : error);
     return null;

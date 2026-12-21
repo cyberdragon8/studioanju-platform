@@ -16,6 +16,7 @@ import { startBrief, themeEmbeddingText } from "@/lib/trends/brief";
 import { readFeed } from "@/lib/trends/collect";
 import { cleanHex } from "@/lib/trends/colour";
 import { getTrendSettings } from "@/lib/trends/queries";
+import { deleteSourceLogo } from "@/lib/trends/source-logo";
 import { trendsReady } from "@/lib/trends/ready";
 import { canApproveBrief, canEditBrief } from "@/lib/trends/rules";
 import { isSeedKey } from "@/lib/trends/sources";
@@ -146,7 +147,7 @@ export async function removeTheme(briefId: string, themeId: string): Promise<{ o
 
 async function sourceOf(ctx: StudioContext, sourceId: string) {
   if (!uuid.safeParse(sourceId).success) return null;
-  const [row] = await db.select().from(trendSources).where(and(eq(trendSources.studioId, ctx.studio.id), eq(trendSources.id, sourceId))).limit(1);
+  const [row] = await db.select({ id: trendSources.id, key: trendSources.key, name: trendSources.name }).from(trendSources).where(and(eq(trendSources.studioId, ctx.studio.id), eq(trendSources.id, sourceId))).limit(1);
   return row ?? null;
 }
 
@@ -201,6 +202,7 @@ export async function removeSource(sourceId: string): Promise<{ ok: true } | Fai
   const source = await sourceOf(ctx, sourceId);
   if (!source) return fail("That source no longer exists.");
   if (isSeedKey(source.key)) return fail("A starting source can be switched off but not removed.");
+  await deleteSourceLogo(ctx.studio.id, source.id);
   await db.delete(trendSources).where(eq(trendSources.id, source.id));
   await log(ctx, "trends.source_removed", "trend_source", source.id, { name: source.name });
   return { ok: true };

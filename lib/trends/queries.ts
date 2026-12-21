@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, isNotNull, max, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, inArray, isNotNull, max, sql } from "drizzle-orm";
 import { knowledgeReady } from "@/lib/catalogue/knowledge";
 import { familiesFromWords, traitsFromLook } from "@/lib/catalogue/match-rank";
 import { db } from "@/lib/db";
@@ -42,11 +42,16 @@ export async function ensureSources(studioId: string): Promise<void> {
     .onConflictDoNothing();
 }
 
-export type SourceRow = typeof trendSources.$inferSelect & { items: number; lastNote: { text: string; at: Date } | null; forecasts: number };
+// Every column of a source except its logo, which has its own migration and is read only once that has run
+// (lib/trends/source-logo.ts). Selecting the logo columns before then would fail the whole Trends page.
+type SourceColumns = Omit<ReturnType<typeof getTableColumns<typeof trendSources>>, "logoPathname" | "logoCheckedAt">;
+export const sourceColumns = Object.fromEntries(Object.entries(getTableColumns(trendSources)).filter(([key]) => key !== "logoPathname" && key !== "logoCheckedAt")) as SourceColumns;
+
+export type SourceRow = Omit<typeof trendSources.$inferSelect, "logoPathname" | "logoCheckedAt"> & { items: number; lastNote: { text: string; at: Date } | null; forecasts: number };
 
 export async function listSources(studioId: string): Promise<SourceRow[]> {
   const [sources, counts, notes] = await Promise.all([
-    db.select().from(trendSources).where(eq(trendSources.studioId, studioId)).orderBy(asc(trendSources.region), asc(trendSources.name)),
+    db.select(sourceColumns).from(trendSources).where(eq(trendSources.studioId, studioId)).orderBy(asc(trendSources.region), asc(trendSources.name)),
     db
       .select({ sourceId: trendItems.sourceId, kind: trendItems.kind, n: count() })
       .from(trendItems)
