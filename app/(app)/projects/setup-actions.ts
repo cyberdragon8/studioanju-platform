@@ -16,6 +16,7 @@ import { CHECKLIST_DISMISSED, getSetup } from "@/lib/setup/queries";
 import { checkStep, isSetupStep, readSetupData, setupSteps } from "@/lib/setup/wizard";
 import { projectPrefix } from "@/lib/storage";
 import { uploadMeta } from "@/lib/validation/projects";
+import { safeError } from "@/lib/log/safe-error";
 
 const uuid = z.uuid();
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -83,7 +84,7 @@ export async function createProjectFromSetup(id: string, input: unknown) {
   try {
     result = await createFromSetup(ctx, { ...existing, data }, data, { canPrice });
   } catch (error) {
-    console.error("Creating the project from a setup failed", error);
+    console.error("Creating the project from a setup failed", safeError(error));
     return fail("The project could not be created just now. Nothing was changed. Try again in a moment.");
   }
   if (!result) return fail("That lead no longer exists.");

@@ -8,6 +8,7 @@ import { sendEmail } from "@/lib/email";
 import { clientMessageNoticeEmail, portalMessageEmail } from "@/lib/email/templates";
 import { listMembers } from "@/lib/presentations/notify";
 import type { MessageSide } from "./unread";
+import { safeError } from "@/lib/log/safe-error";
 
 export type ThreadMessage = { id: string; authorName: string; fromStudio: boolean; body: string; at: string; unread: boolean };
 
@@ -155,7 +156,7 @@ export async function emailDesigners(input: { studioId: string; studioName: stri
         ...clientMessageNoticeEmail({ clientName: input.clientName, projectName: input.projectName, body: input.body, link }),
       });
     } catch (error) {
-      console.error("Message notice to designer failed", error);
+      console.error("Message notice to designer failed", safeError(error));
     }
   }
 }
@@ -174,7 +175,7 @@ export async function emailClients(input: { studioId: string; studioName: string
         ...portalMessageEmail({ name: member.name, studioName: input.studioName, authorName: input.authorName, projectName: input.projectName, body: input.body, link }),
       });
     } catch (error) {
-      console.error("Message notice to client failed", error);
+      console.error("Message notice to client failed", safeError(error));
     }
   }
 }

@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/format";
 import { brisbaneDate } from "@/lib/weekly/week";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { composeSchema, noteSchema } from "@/lib/validation/mail";
+import { safeError } from "@/lib/log/safe-error";
 
 // Project mail. Only studio admins and designers can use any of this. Every query is limited to the studio,
 // and a project is always checked to belong to it.
@@ -152,7 +153,7 @@ export async function composeMail(input: unknown) {
     try {
       await deliverMessage(ctx.studio.id, messageId, ctx.user);
     } catch (error) {
-      console.error("Sending project mail failed", (error as Error).message);
+      console.error("Sending project mail failed", safeError(error));
       return { ok: false as const, formError: "The email could not be sent. It has been kept as a draft. Try again, or check Settings, Email.", threadId: thread.id };
     }
     await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: wasAiDraft ? "mail.ai_draft_approved" : "mail.sent", targetType: "mail_thread", targetId: thread.id, meta: { to: values.toAddresses.length + values.ccAddresses.length + values.bccAddresses.length } });
@@ -269,7 +270,7 @@ export async function draftWithAi(threadId: string) {
   if (!thread) return missing;
   if (!(await allowRequest(`mail-ai:${ctx.user.id}`, 40, 3600))) return fail("That is a lot of drafts in an hour. Wait a little, then try again.");
   const id = await writeAiDraft(ctx.studio.id, thread.id).catch((error: Error) => {
-    console.error("AI draft failed", error.message);
+    console.error("AI draft failed", safeError(error));
     return null;
   });
   return id ? { ok: true as const } : fail("There is no email from them to reply to yet, or AI is busy. Try again shortly.");

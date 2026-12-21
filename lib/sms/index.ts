@@ -3,6 +3,7 @@ import { appendFileSync } from "node:fs";
 import { requireKind, type MessageKindId } from "@/lib/email/kinds";
 import type { Related } from "@/lib/email/log";
 import { composeSms, type SkipReason } from "@/lib/email/rules";
+import { safeError } from "@/lib/log/safe-error";
 
 // Text messages through MessageMedia. Texts are an extra to email: if they are not set up or fail,
 // the email has still been sent, so a problem here is logged and never stops the action.
@@ -78,7 +79,7 @@ async function deliverSms(number: string, text: string): Promise<{ ok: true } | 
     if (!response.ok) console.error("Text message was not accepted", response.status);
     return response.ok ? { ok: true } : { ok: false, error: `The text provider answered ${response.status}.` };
   } catch (error) {
-    console.error("Text message failed", error);
+    console.error("Text message failed", safeError(error));
     return { ok: false, error: "The text provider could not be reached." };
   }
 }

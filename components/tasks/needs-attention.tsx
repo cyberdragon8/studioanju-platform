@@ -5,6 +5,7 @@ import { getContext, type StudioContext } from "@/lib/auth/session";
 import { needsAttention, type AttentionOptions } from "@/lib/tasks/attention";
 import { attentionCounts, attentionKinds, attentionLabels, type AttentionItem } from "@/lib/tasks/attention-items";
 import { canUseTasks } from "@/lib/tasks/permissions";
+import { safeError } from "@/lib/log/safe-error";
 
 /** The list itself, for a page that has already read the items. */
 export function NeedsAttentionList({ items, max = 12, className, onTasksPage = false }: { items: AttentionItem[]; max?: number; className?: string; onTasksPage?: boolean }) {
@@ -80,7 +81,7 @@ export async function NeedsAttention({ ctx, max, className, onTasksPage, ...opti
   const who = ctx ?? (await getContext());
   if (!who || !canUseTasks({ platformRole: who.user.platformRole, role: who.role })) return null;
   const items = await needsAttention(who, options).catch((error) => {
-    console.error("Needs Attention failed", error instanceof Error ? error.message : error);
+    console.error("Needs Attention failed", safeError(error));
     return null;
   });
   if (!items) return null;

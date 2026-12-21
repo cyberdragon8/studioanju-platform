@@ -10,6 +10,7 @@ import { embedQuery, knownPictureQueryVector, knownQueryVector, pictureQueryVect
 import { logTimings, startTimings, timed, type Timings } from "./timing";
 import { forRoom } from "./room-fit";
 import { combinePriceLimits, combineSizeLimits, noSize, parseSearchQuery, rankResults, sortResults, wantsLookMatch, type ParsedQuery, type Shape, type SizeLimits } from "./search-query";
+import { safeError } from "@/lib/log/safe-error";
 
 // Smart search for the catalogue and the command palette. A search like "oat boucle armchair under 2k" is read
 // into a price limit, a product type and the words left over. The words are matched by meaning against each
@@ -183,7 +184,7 @@ export async function startSearch(studioId: string, filter: CatalogueFilter & { 
       return result;
     })
     .catch((error) => {
-      console.error("Blending look-alike matches failed", error instanceof Error ? error.message : error);
+      console.error("Blending look-alike matches failed", safeError(error));
       return null;
     });
   return { first, blended };

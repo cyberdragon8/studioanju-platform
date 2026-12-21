@@ -18,6 +18,7 @@ import { getVariation, nextVariationNumber } from "@/lib/variations/queries";
 import { billingState, variationTotals } from "@/lib/variations/totals";
 import { applyVariation, cancelOpenRequests, draftVariationInvoice, variationApproved, variationDeclined } from "@/lib/variations/workflow";
 import { addDays, todayInBrisbane } from "@/lib/xero/drafts";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined>, formError: "Check the lines marked below." });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -179,7 +180,7 @@ export async function applyVariationNow(projectId: string, variationId: string) 
   try {
     await applyVariation(s.ctx.studio.id, projectId, variationId);
   } catch (error) {
-    console.error("Applying a variation failed", error);
+    console.error("Applying a variation failed", safeError(error));
     return fail("The schedule could not be changed just now. Try again in a moment.");
   }
   return { ok: true as const };

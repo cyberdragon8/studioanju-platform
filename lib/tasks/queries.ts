@@ -26,6 +26,7 @@ import { isPhase, stagesForPhase } from "@/lib/projects/steps";
 import { stages } from "@/lib/validation/projects";
 import { brisbaneDate } from "@/lib/weekly/week";
 import { effectiveStatus, isLinkType, isPriority, linkHref, type LinkChip, type LinkType, type PhaseView, type TaskStatus, type TaskView } from "./model";
+import { safeError } from "@/lib/log/safe-error";
 
 // A project's tasks and phases. Every query takes the studio id first and filters on it.
 
@@ -240,7 +241,7 @@ export async function logTaskActivity(entry: { studioId: string; projectId: stri
   try {
     await db.insert(taskActivity).values({ studioId: entry.studioId, projectId: entry.projectId, taskId: entry.taskId, userId: entry.user.id, userName: entry.user.name, action: entry.action, detail: entry.detail.slice(0, 500) });
   } catch (error) {
-    console.error("Task history could not be saved", error instanceof Error ? error.message : error);
+    console.error("Task history could not be saved", safeError(error));
   }
 }
 

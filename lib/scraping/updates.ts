@@ -9,6 +9,7 @@ import { scrapeSupplierWorkflow } from "@/workflows/scrape-supplier";
 import { recentRoundRuns } from "./round-runs";
 import { bannerState, bannerText, latestRound, type BannerState, type RoundSummary } from "./rounds";
 import { chooseRunsToStart, MAX_CONCURRENT_RUNS, STALE_RUN_HOURS, WAITING_EXPIRES_HOURS, WAITING_NOTE } from "./schedule";
+import { safeError } from "@/lib/log/safe-error";
 
 // Queueing supplier imports so no more than three run at once, whatever started them: the Sunday night schedule
 // (app/api/cron/scrape-due), Update All Suppliers and Retry (workflows/update-suppliers.ts). A queued run waits
@@ -113,7 +114,7 @@ export async function dispatchWaiting(): Promise<number> {
       await start(scrapeSupplierWorkflow, [run.id]);
       started++;
     } catch (error) {
-      console.error("Supplier import could not start", run.supplierId, error);
+      console.error("Supplier import could not start", run.supplierId, safeError(error));
       await db.update(scrapeRuns).set({ status: "failed", error: "The import could not be started. Try again.", finishedAt: new Date() }).where(eq(scrapeRuns.id, run.id));
     }
   }

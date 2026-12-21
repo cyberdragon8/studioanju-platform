@@ -3,6 +3,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { cleanSwapReason, standardSwapReason, type SwapAttributes } from "@/lib/selection/swap-reason";
 import { aiMocked, models } from "./models";
+import { safeError } from "@/lib/log/safe-error";
 
 const schema = z.object({
   reasons: z.array(z.object({ number: z.number().describe("The pair's number from the list"), reason: z.string().describe("One short sentence on how the proposed product keeps the look of the current one") })),
@@ -39,7 +40,7 @@ export async function writeSwapReasons(pairs: { item: string; current: SwapAttri
     });
     return standard.map((fallback, i) => cleanSwapReason(output.reasons.find((r) => Math.round(r.number) === i + 1)?.reason) ?? fallback);
   } catch (error) {
-    console.error("Swap reasons could not be written, using the standard wording", error);
+    console.error("Swap reasons could not be written, using the standard wording", safeError(error));
     return standard;
   }
 }

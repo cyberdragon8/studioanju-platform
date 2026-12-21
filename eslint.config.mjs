@@ -5,6 +5,21 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // An error object can carry a database query and its parameters, such as a session token. Log safeError(error)
+  // from lib/log/safe-error.ts instead, which keeps only names and messages. Covers the code that runs on the
+  // servers; scripts in scripts/ run by hand and print to the terminal.
+  {
+    files: ["app/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "workflows/**/*.ts", "*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "warn",
+        {
+          selector: "CallExpression[callee.object.name='console'][callee.property.name=/^(error|warn)$/] > Identifier.arguments[name=/^(error|err|e)$/]",
+          message: "Log safeError(error) from lib/log/safe-error.ts, not the raw error object.",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

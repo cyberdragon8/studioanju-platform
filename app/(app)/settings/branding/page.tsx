@@ -3,7 +3,7 @@ import { SettingsCard } from "@/components/settings/kit";
 import { SettingsGrid, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { HelpTip } from "@/components/help-tip";
 import { requirePermission } from "@/lib/auth/session";
-import { getBranding } from "./actions";
+import { getBranding } from "@/lib/studio/branding";
 import { BrandingForm } from "./branding-form";
 import { LogoUpload } from "./logo-upload";
 

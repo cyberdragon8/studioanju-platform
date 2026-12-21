@@ -4,6 +4,7 @@ import { ENQUIRY_MAX_BYTES, ENQUIRY_SIGNATURE_HEADER, ENQUIRY_TIMESTAMP_HEADER, 
 import { enquiryStudio, notifyEnquiry, saveEnquiry } from "@/lib/leads/enquiry-intake";
 import { allowRequest, clientIp } from "@/lib/security/rate-limit";
 import { enquirySchema } from "@/lib/validation/enquiry";
+import { safeError } from "@/lib/log/safe-error";
 
 // The studio's website posts each enquiry here, server to server, and it becomes a lead. There is no
 // session and no browser access: every request must be signed with the shared secret. Without the secret
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
   try {
     saved = await saveEnquiry(studio, parsed.data);
   } catch (error) {
-    console.error("Saving an enquiry failed", error);
+    console.error("Saving an enquiry failed", safeError(error));
     return refuse(500, "The enquiry could not be saved just now. Try again in a moment.");
   }
   // The same enquiry posted again is acknowledged and nothing more is sent.

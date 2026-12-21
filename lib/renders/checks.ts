@@ -7,6 +7,7 @@ import { products, productVariants, renderChecks, renders } from "@/lib/db/schem
 import { readPrivateFile } from "@/lib/storage";
 import { parseCheck, pieceCount, type CheckPiece, type RenderCheck } from "./check-rules";
 import { inputCopy, productPicture } from "./pictures";
+import { safeError } from "@/lib/log/safe-error";
 
 // The product check made after every render: is each piece the real product, and was anything else drawn? Results
 // live in render_checks. Until that table exists (its migration is run by the owner) every read here returns
@@ -50,7 +51,7 @@ export async function startCheck(studioId: string, renderId: string) {
   try {
     await save(studioId, renderId, { status: "checking", result: null, error: null });
   } catch (error) {
-    if (!missingTable(error)) console.error("Could not mark the render for checking", renderId, error);
+    if (!missingTable(error)) console.error("Could not mark the render for checking", renderId, safeError(error));
   }
 }
 
@@ -106,7 +107,7 @@ export async function checkFinishedRender(studioId: string, renderId: string, la
     await save(studioId, renderId, { status: "ready", result, model: models.verify, costUsd: costUsd == null ? null : costUsd.toFixed(4), error: null });
     return true;
   } catch (error) {
-    console.error("Render check failed", renderId, error);
+    console.error("Render check failed", renderId, safeError(error));
     if (!lastAttempt) throw error;
     await save(studioId, renderId, { status: "failed", error: "The render could not be checked just now." }).catch(() => undefined);
     return false;

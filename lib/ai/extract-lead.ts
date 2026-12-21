@@ -5,6 +5,7 @@ import { extractLeadHeuristic, type LeadDraft } from "@/lib/leads/extract";
 import { leadSources } from "@/lib/leads/pipeline";
 import { proposalTypes } from "@/lib/proposals/types";
 import { aiMocked, models } from "./models";
+import { safeError } from "@/lib/log/safe-error";
 
 // Reads a pasted enquiry, such as an email or a website form, into the fields of a new lead. Nothing is saved
 // until the designer checks the form and presses Add Lead.
@@ -49,7 +50,7 @@ export async function extractLead(enquiry: string): Promise<LeadDraft> {
       notes: [output.notes.trim(), "", "Original enquiry:", enquiry.trim()].join("\n").slice(0, 4000),
     };
   } catch (error) {
-    console.error("Reading the enquiry with AI failed", error);
+    console.error("Reading the enquiry with AI failed", safeError(error));
     return fallback;
   }
 }

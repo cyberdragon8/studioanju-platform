@@ -14,6 +14,7 @@ import { draftExtraHoursInvoice, elapsedMinutes, parseDuration } from "@/lib/tim
 import { getFeeSettings, runningTimer, unbilledEntries } from "@/lib/time/queries";
 import { feeSettingsSchema, parseHoursAllowed, revisionRoundSchema, startTimerSchema, studioTimeSettingsSchema, timeEntrySchema } from "@/lib/validation/time";
 import { addDays, todayInBrisbane } from "@/lib/xero/drafts";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -142,7 +143,7 @@ export async function startTimer(input: unknown) {
     await db.insert(timeEntries).values({ studioId: ctx.studio.id, projectId: parsed.data.projectId, userId: ctx.user.id, entryDate: todayInBrisbane(now), minutes: 0, category: parsed.data.category, note: parsed.data.note || null, billable: parsed.data.billable, timerStartedAt: now });
   } catch (error) {
     // Two starts at once: the database allows one running timer for each person.
-    console.error("Starting a timer failed", error);
+    console.error("Starting a timer failed", safeError(error));
     return fail("A timer is already running. Stop it before starting another.");
   }
   return { ok: true as const };

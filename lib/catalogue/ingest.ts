@@ -11,6 +11,7 @@ import { copyGalleryWhere } from "./gallery-copy";
 import { makeVariantsWhere } from "./picture-store";
 import { refreshProductRollups } from "./rollups";
 import { copyImagesWhere, embedProductBatch } from "./upsert";
+import { safeError } from "@/lib/log/safe-error";
 
 // The one ingest pipeline. Every way a product enters or changes (supplier imports, price lists, Add From a Link,
 // the Web Clipper, Add One Product, edits and Refresh From the Supplier Page) ends by queueing it, so search,
@@ -115,7 +116,7 @@ export async function finishIngest(studioId: string, scope: IngestScope, totals?
     if (supplierIds.length) await indexRecords(studioId, "supplier", supplierIds);
   } catch (error) {
     // The nightly knowledge run catches anything missed here.
-    console.error("Indexing suppliers after ingest failed", error);
+    console.error("Indexing suppliers after ingest failed", safeError(error));
   }
   if (totals && totals.batches) console.info("Ingest finished", { studioId, ...totals });
 }

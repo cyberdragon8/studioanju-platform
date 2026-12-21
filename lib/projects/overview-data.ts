@@ -10,13 +10,14 @@ import { listRooms } from "@/lib/projects/queries";
 import { todayInBrisbane } from "@/lib/xero/drafts";
 import { loadProjectFlow } from "./flow";
 import { daysBetween, type OverviewFacts, type WaitingCounts } from "./overview";
+import { safeError } from "@/lib/log/safe-error";
 
 // What a project's front page and its navigation need to say what is waiting on the studio. Each read is an extra:
 // a problem with one never stops the project showing, it just leaves that count out.
 
 const safe = <T,>(work: Promise<T>, fallback: T, what: string) =>
   work.catch((error) => {
-    console.error(`Project overview: ${what} failed`, error);
+    console.error(`Project overview: ${what} failed`, safeError(error));
     return fallback;
   });
 

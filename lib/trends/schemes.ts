@@ -5,6 +5,7 @@ import { schemeTrendNotes, trendThemes } from "@/lib/db/schema";
 import { trendsReady } from "./ready";
 import type { TrendContext } from "./rules";
 import { schemeNoteText, schemeThemes } from "./scheme-note";
+import { safeError } from "@/lib/log/safe-error";
 
 // A scheme's studio note on the approved themes it leans to, such as "Leans to this month's trends: warm clay
 // neutrals (rising) and honed travertine (steady)." Worked out from the scheme's direction vector, palette and
@@ -35,6 +36,6 @@ export async function saveSchemeTrendNote(studioId: string, schemeId: string, ct
       .values({ schemeId, studioId, briefId: ctx.briefId, note })
       .onConflictDoUpdate({ target: schemeTrendNotes.schemeId, set: { note, briefId: ctx.briefId, createdAt: new Date() } });
   } catch (error) {
-    console.error("Saving a scheme's trend note failed", error instanceof Error ? error.message : error);
+    console.error("Saving a scheme's trend note failed", safeError(error));
   }
 }

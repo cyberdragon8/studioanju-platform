@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/pricing/money";
 import { getConnection, xero, XeroError, XeroReconnectError, type XeroConnection } from "./client";
 import { batchPaymentPayload, billPayload, cardPaymentPayload, contactPayload, invoicePayload, localStatus, parseXeroDocument, whereValue, type XeroDocumentState, type XeroMapping } from "./payloads";
 import type { XeroEvent } from "./webhook";
+import { safeError } from "@/lib/log/safe-error";
 
 // Everything that moves records between the studio and Xero. Each step is safe to run twice: contacts are
 // matched before they are created, documents are updated once they have a Xero id, and every send carries a
@@ -22,7 +23,7 @@ export const mappingOf = (c: XeroConnection): XeroMapping => ({
 });
 
 export async function logSync(studioId: string, entry: { action: string; targetType?: string; targetId?: string; ok: boolean; message: string }) {
-  await db.insert(xeroSyncLog).values({ studioId, ...entry, message: entry.message.slice(0, 500) }).catch((error) => console.error("Xero sync log failed", error));
+  await db.insert(xeroSyncLog).values({ studioId, ...entry, message: entry.message.slice(0, 500) }).catch((error) => console.error("Xero sync log failed", safeError(error)));
 }
 
 // The message shown to the person, whatever went wrong.
@@ -242,7 +243,7 @@ export async function handleXeroEvents(events: XeroEvent[]): Promise<void> {
     if (event.category !== "INVOICE") continue;
     const [connection] = await db.select({ studioId: xeroConnections.studioId }).from(xeroConnections).where(and(eq(xeroConnections.tenantId, event.tenantId), eq(xeroConnections.status, "connected"))).limit(1);
     if (!connection) continue;
-    await refreshDocument(connection.studioId, event.resourceId).catch((error) => console.error("Xero webhook refresh failed", error));
+    await refreshDocument(connection.studioId, event.resourceId).catch((error) => console.error("Xero webhook refresh failed", safeError(error)));
   }
 }
 

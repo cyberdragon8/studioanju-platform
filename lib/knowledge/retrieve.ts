@@ -7,6 +7,7 @@ import { knowledgeChunks, projects } from "@/lib/db/schema";
 import { readable, type Viewer } from "./access";
 import { keywordQuery, mergeResults } from "./merge";
 import type { KnowledgeHit, SourceType } from "./types";
+import { safeError } from "@/lib/log/safe-error";
 
 // Hybrid search over the knowledge index: by meaning (the question's vector against each passage's) and by words
 // (Postgres full text), merged and re-ranked in lib/knowledge/merge.ts. Every query names the studio and the
@@ -27,7 +28,7 @@ async function queryVector(text: string): Promise<number[] | null> {
     vectorCache.set(key, { vector, at: Date.now() });
     return vector;
   } catch (error) {
-    console.error("Embedding a question failed", error instanceof Error ? error.message : error);
+    console.error("Embedding a question failed", safeError(error));
     return null;
   }
 }
@@ -87,7 +88,7 @@ export async function searchKnowledge(studioId: string, viewer: Viewer, query: s
     return readable(merged, viewer);
   } catch (error) {
     // The assistant still answers from its other tools if the index cannot be read.
-    console.error("Searching the assistant's index failed", error instanceof Error ? error.message : error);
+    console.error("Searching the assistant's index failed", safeError(error));
     return [];
   }
 }

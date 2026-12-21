@@ -2,6 +2,7 @@ import "server-only";
 import type { Enquiry } from "@/lib/validation/enquiry";
 import { sendEmail } from "./index";
 import { enquiryAcknowledgementEmail, enquiryNoticeEmail } from "./templates";
+import { safeError } from "@/lib/log/safe-error";
 
 // Emails for an enquiry from the studio's website. A failed email never undoes the lead that was saved.
 // sendEmail adds the footer that names the sender and says why the person is receiving it, from the kind.
@@ -20,7 +21,7 @@ export async function sendEnquiryNotice(input: { studioId: string; leadId: strin
     });
     return true;
   } catch (error) {
-    console.error("Enquiry notice failed", error);
+    console.error("Enquiry notice failed", safeError(error));
     return false;
   }
 }
@@ -52,7 +53,7 @@ export async function sendEnquiryAcknowledgement(input: {
     });
     return true;
   } catch (error) {
-    console.error("Enquiry acknowledgement failed", error);
+    console.error("Enquiry acknowledgement failed", safeError(error));
     return false;
   }
 }

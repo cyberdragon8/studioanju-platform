@@ -8,6 +8,7 @@ import { portalInviteEmail } from "@/lib/email/templates";
 import { buildInvitePreview, type InvitePreview } from "./invite-preview";
 import { recordConsent } from "@/lib/email/preferences";
 import { memberships, users } from "@/lib/db/schema";
+import { safeError } from "@/lib/log/safe-error";
 
 // Client portal access: who a client sign in belongs to, and the email that tells someone their portal is ready.
 
@@ -31,7 +32,7 @@ export async function planClientUser(studioId: string, person: { name: string; e
 export async function emailPortalWelcome(input: { studioId: string; to: string; name: string; studioName: string; projectNames: string[]; origin?: string; signed?: boolean }): Promise<boolean> {
   const link = `${input.origin ?? (await appOrigin())}/sign-in`;
   // An invited client gets service messages, and reminders about their own project until they turn them off.
-  await recordConsent({ studioId: input.studioId, address: input.to, source: "invited_client", detail: "Invited to the client portal." }).catch((error: Error) => console.error("Recording where consent came from failed", error.message));
+  await recordConsent({ studioId: input.studioId, address: input.to, source: "invited_client", detail: "Invited to the client portal." }).catch((error: Error) => console.error("Recording where consent came from failed", safeError(error)));
   try {
     await sendEmail({
       kind: "portal_invite",
@@ -42,7 +43,7 @@ export async function emailPortalWelcome(input: { studioId: string; to: string; 
     });
     return true;
   } catch (error) {
-    console.error("Portal welcome email failed", error);
+    console.error("Portal welcome email failed", safeError(error));
     return false;
   }
 }

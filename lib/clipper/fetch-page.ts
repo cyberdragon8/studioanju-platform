@@ -4,6 +4,7 @@ import { FetchBlockedError, FetchStatusError, safeFetch, type SafeResponse } fro
 import { BOT_USER_AGENT } from "@/lib/net/user-agent";
 import { robotsAllows } from "@/lib/scraping/site";
 import { documentLinks, extractFromHtml, fillGaps, looksLikeBlockPage, mergeShopify, shopifyProductJsonUrl, type ClippedPage } from "./extract";
+import { safeError } from "@/lib/log/safe-error";
 
 // Reads one product page a signed-in designer asked for. It visits as itself, follows the site's rules for
 // automated visitors, and never goes around a refusal: no proxy, no pretending to be a browser, no retries
@@ -120,7 +121,7 @@ export async function readProductPage(input: string): Promise<ReadResult> {
       const read = await extractProductPage(html, url);
       if (read) page = page ? fillGaps(page, read) : { ...read, documents: documentLinks(html, url) };
     } catch (error) {
-      console.error("Reading a product page with AI failed", error instanceof Error ? error.message : error);
+      console.error("Reading a product page with AI failed", safeError(error));
     }
   }
   if (!page) throw new ClipFetchError("nothing_found", "No product could be found on that page. Check it is the page for one product, or enter the product by hand.");

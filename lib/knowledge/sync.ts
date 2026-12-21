@@ -8,6 +8,7 @@ import { supplierRequestLines } from "@/lib/db/schema";
 import { indexGroup, indexingEnabled, indexProject, indexRecords } from "./indexer";
 import { groupFor } from "./sources";
 import type { SourceType } from "./types";
+import { safeError } from "@/lib/log/safe-error";
 
 // Index on write. Server actions call these when they change something, and the index catches up straight after
 // the response is sent, so nobody waits. Nothing here ever throws: a missed update is caught by the nightly job
@@ -34,7 +35,7 @@ async function guarded(label: string, work: () => Promise<unknown>) {
   try {
     await work();
   } catch (error) {
-    console.error("Updating the assistant's index failed", label, error instanceof Error ? error.message : error);
+    console.error("Updating the assistant's index failed", label, safeError(error));
   } finally {
     pending.delete(label);
   }

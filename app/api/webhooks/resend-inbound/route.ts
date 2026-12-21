@@ -3,6 +3,7 @@ import { assistInbound } from "@/lib/mail/assist";
 import { deliveryEvents, recordDelivery } from "@/lib/mail/delivery";
 import { receiveInbound } from "@/lib/mail/inbound";
 import { verifyWebhook } from "@/lib/orders/webhook";
+import { safeError } from "@/lib/log/safe-error";
 
 // AI reads the email and drafts a reply after the provider has had its answer.
 export const maxDuration = 60;
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   const result = await receiveInbound(event.data, request.headers.get("svix-id"));
   if (!("stored" in result)) return Response.json(result);
   if (result.assist) {
-    after(() => assistInbound(result.studioId, result.threadId, result.messageId, { draft: true }).catch((error: Error) => console.error("Mail assistance failed", error.message)));
+    after(() => assistInbound(result.studioId, result.threadId, result.messageId, { draft: true }).catch((error: Error) => console.error("Mail assistance failed", safeError(error))));
   }
   return Response.json({ stored: true });
 }

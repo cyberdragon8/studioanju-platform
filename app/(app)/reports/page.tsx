@@ -34,6 +34,7 @@ import { wholeMoney, type ReportTable } from "@/lib/reports/table";
 import { reportHref, resolveReportTab, type ReportTab } from "@/lib/reports/tabs";
 import type { Headline, ReportInput, ReportResult } from "@/lib/reports/types";
 import { cn } from "@/lib/utils";
+import { safeError } from "@/lib/log/safe-error";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -135,7 +136,7 @@ async function load<T>(slug: string, run: () => Promise<T>): Promise<T | null> {
   try {
     return await run();
   } catch (error) {
-    console.error(`Report failed on the overview: ${slug}`, error);
+    console.error(`Report failed on the overview: ${slug}`, safeError(error));
     return null;
   }
 }

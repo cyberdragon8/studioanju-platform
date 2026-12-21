@@ -11,6 +11,7 @@ import { fitHint, sizeFit, type RoomSize } from "./room-fit";
 import type { SizeLimits } from "./search-query";
 import { productTrendScores } from "@/lib/trends/queries";
 import { applyTrendTerm, trendChip, type TrendContext, type TrendScore } from "@/lib/trends/rules";
+import { safeError } from "@/lib/log/safe-error";
 
 // The one product matcher. Find Similar, catalogue search, room schemes, inspiration to products and the project
 // agent's Shop This Photo all call matchProducts. It finds candidates three ways, each with the studio's filters
@@ -197,7 +198,7 @@ export async function matchProducts(studioId: string, input: MatchInput): Promis
     try {
       return await nearestBy(studioId, where, "image", pictureVector);
     } catch (error) {
-      console.error("Picture matching failed", error instanceof Error ? error.message : error);
+      console.error("Picture matching failed", safeError(error));
       return [];
     }
   };
@@ -240,7 +241,7 @@ export async function matchProducts(studioId: string, input: MatchInput): Promis
   let trendScores: Map<string, TrendScore> | null = null;
   if (input.trend?.themes.length && fused.length) {
     trendScores = await productTrendScores(studioId, input.trend, fused.map((f) => f.id)).catch((error) => {
-      console.error("Trend scoring failed", error instanceof Error ? error.message : error);
+      console.error("Trend scoring failed", safeError(error));
       return new Map<string, TrendScore>();
     });
     fused = applyTrendTerm(fused, new Map([...trendScores].map(([id, t]) => [id, t.score])), input.trend.cap, compareFused);

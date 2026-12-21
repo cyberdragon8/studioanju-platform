@@ -15,6 +15,7 @@ import { toSimilarView, type SimilarView } from "@/lib/sourcing/similar-view";
 import { parseStyleTags, planTemplateApply, skipReasonText, summariseApply, templateFromRoom, templateFromScheme, type TemplateItem, type VariantAvailability } from "@/lib/sourcing/templates";
 import { blank } from "@/lib/validation/projects";
 import { applyTemplateSchema, templateSchema } from "@/lib/validation/sourcing";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -143,7 +144,7 @@ export async function applyTemplate(templateId: string, input: unknown) {
       try {
         suggestions = (await findSubstitutes(studioId, { productId: was.productId, priceCents: was.retailCents, widthMm: was.widthMm, depthMm: was.depthMm, heightMm: was.heightMm })).map(toSimilarView);
       } catch (error) {
-        console.error("Finding similar products for a template failed", error instanceof Error ? error.message : error);
+        console.error("Finding similar products for a template failed", safeError(error));
       }
     }
     skipped.push({ slotId, slotName: action.slotName, productName: action.item.productName, reason: skipReasonText[action.reason], suggestions });

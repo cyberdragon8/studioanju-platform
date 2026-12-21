@@ -13,6 +13,7 @@ import { runTourBuild, type BuildMode } from "@/lib/tour/readiness";
 import type { TourBuild, TourBuildStepKey } from "@/lib/db/schema";
 import { draftVisit, listUntranscribed, transcribeItem } from "@/lib/site-visits/process";
 import { understandPictures, type PictureKey } from "@/lib/pictures/indexer";
+import { safeError } from "@/lib/log/safe-error";
 
 // Background jobs as durable workflows. Each one survives a restart and is tracked, unlike work that
 // is simply left running after a page responds. Each step does one piece of work and records its own outcome.
@@ -33,7 +34,7 @@ async function understandPicturesStep(studioId: string, keys: PictureKey[]) {
   try {
     await understandPictures(studioId, keys);
   } catch (error) {
-    console.error("Understanding pictures failed", error instanceof Error ? error.message : error);
+    console.error("Understanding pictures failed", safeError(error));
   }
 }
 

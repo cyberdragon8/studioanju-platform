@@ -22,6 +22,7 @@ import { NO_INDEX } from "@/lib/metadata";
 import { canSeeReports } from "@/lib/reports/catalogue";
 import { settingsFor, settingsSections } from "@/lib/settings/sections";
 import { accountSettings, allowed } from "@/lib/shell/settings";
+import { safeError } from "@/lib/log/safe-error";
 
 // Everything behind sign in is kept out of search engines. Shared links show only the platform, never a record.
 export const metadata: Metadata = { robots: NO_INDEX };
@@ -41,7 +42,7 @@ async function inboxCount(ctx: StudioContext): Promise<number | null> {
   try {
     return (await inboxFeed(ctx, { limit: 1 })).unreadCount;
   } catch (error) {
-    console.error("Inbox count failed", error);
+    console.error("Inbox count failed", safeError(error));
     return 0;
   }
 }
@@ -51,7 +52,7 @@ async function mailCount(ctx: StudioContext): Promise<number> {
   try {
     return await unreadMailCount(ctx.studio.id, ctx.user.id, can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team"));
   } catch (error) {
-    console.error("Mail count failed", error);
+    console.error("Mail count failed", safeError(error));
     return 0;
   }
 }

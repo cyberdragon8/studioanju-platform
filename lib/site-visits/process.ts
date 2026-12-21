@@ -7,6 +7,7 @@ import { projects, siteVisitItems, siteVisits } from "@/lib/db/schema";
 import { listRooms } from "@/lib/projects/queries";
 import { readPrivateFile } from "@/lib/storage";
 import { getVisitById, listVisitItems } from "./queries";
+import { safeError } from "@/lib/log/safe-error";
 
 // The most photos sent to the model in one go. Photos are resized on the phone to about 2000 pixels first.
 const MAX_PHOTOS = 12;
@@ -29,7 +30,7 @@ export async function transcribeItem(studioId: string, itemId: string) {
   try {
     text = (await transcribeVoiceNote(await readPrivateFile(item.blobPathname))) || null;
   } catch (error) {
-    console.error("Voice note transcription failed", error);
+    console.error("Voice note transcription failed", safeError(error));
   }
   await db.update(siteVisitItems).set({ text, transcribedAt: new Date() }).where(where);
 }
@@ -68,7 +69,7 @@ export async function draftVisit(studioId: string, visitId: string) {
     await db.update(siteVisits).set({ draft, summary: draft.summary || null, status: "ready", error: null }).where(where);
     await reindexNow(studioId, { type: "site_visit", id: visitId });
   } catch (error) {
-    console.error("Site visit processing failed", error);
+    console.error("Site visit processing failed", safeError(error));
     const message = error instanceof UserFacingError ? error.message : "The visit could not be read just now. Try again, or add the details by hand.";
     await db.update(siteVisits).set({ status: "failed", error: message }).where(where);
   }

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { renders, roomSchemes } from "@/lib/db/schema";
 import { checkPending, loadChecks } from "@/lib/renders/checks";
 import type { SchemeState } from "./compare";
+import { safeError } from "@/lib/log/safe-error";
 
 // Where the work on a scheme is up to, written as it goes so the page can show it live. Writes happen one at a
 // time and in order, and a failed write never stops the work itself.
@@ -16,7 +17,7 @@ export function progressWriter(studioId: string, schemeIds: string[]) {
     last = text;
     chain = chain
       .then(() => db.update(roomSchemes).set({ progress: text }).where(and(eq(roomSchemes.studioId, studioId), inArray(roomSchemes.id, schemeIds))))
-      .catch((error) => console.error("Could not record scheme progress", error));
+      .catch((error) => console.error("Could not record scheme progress", safeError(error)));
     return chain;
   };
   return { say, done: () => chain };

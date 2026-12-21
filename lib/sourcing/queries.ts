@@ -25,6 +25,7 @@ import {
 import { checkFit, openingsFor, type FitResult, type Opening, type Size } from "./fit";
 import type { SampleLocation } from "./sample-library";
 import { productImageSrc } from "@/lib/catalogue/picture-address";
+import { safeError } from "@/lib/log/safe-error";
 
 // Reads for Fit Check, favourites, room templates and the sample library. Every query takes the studio id and filters on it.
 
@@ -57,7 +58,7 @@ export type FitChecker = {
 export const loadFitChecker = cache(async (studioId: string, projectId: string): Promise<FitChecker> => {
   // Fit warnings are an extra on other screens, so a failure here leaves those screens working without them.
   const openings = (await listAccessPoints(studioId, projectId).catch((error) => {
-    console.error("Loading access sizes failed", error instanceof Error ? error.message : error);
+    console.error("Loading access sizes failed", safeError(error));
     return [];
   })).map(toOpening);
   return { recorded: openings.length, check: (roomId, size) => checkFit(size, openingsFor(openings, roomId)) };

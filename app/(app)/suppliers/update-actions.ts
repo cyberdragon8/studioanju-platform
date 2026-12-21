@@ -14,6 +14,7 @@ import { isRoundKey, retryTrigger, updateAllTrigger } from "@/lib/scraping/round
 import { cleanSlot, describeSchedule, nextSlotTime, WAITING_NOTE } from "@/lib/scraping/schedule";
 import { importableSuppliers, loadUpdateStatus, queueRuns, stopRound } from "@/lib/scraping/updates";
 import { updateSuppliersWorkflow } from "@/workflows/update-suppliers";
+import { safeError } from "@/lib/log/safe-error";
 
 // Update All Suppliers, Stop, Retry and the schedule on a supplier's page. Starting, stopping and scheduling are for
 // studio admins. Anyone who can see the catalogue can read the status.
@@ -38,7 +39,7 @@ async function queueAndDrive(studioId: string, supplierIds: string[], trigger: s
   try {
     await start(updateSuppliersWorkflow, [trigger]);
   } catch (error) {
-    console.error("Supplier update could not start", error);
+    console.error("Supplier update could not start", safeError(error));
     await db.delete(scrapeRuns).where(and(eq(scrapeRuns.studioId, studioId), eq(scrapeRuns.trigger, trigger), eq(scrapeRuns.status, "queued"), eq(scrapeRuns.error, WAITING_NOTE)));
     return -1;
   }

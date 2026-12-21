@@ -9,6 +9,7 @@ import { isMissingTable } from "@/lib/learn/db-errors";
 import { trendsReady } from "./ready";
 import { activeBrief, buildTrendContext, DEFAULT_TREND_SETTINGS, trendScore, trendUseFor, type ScoringTheme, type TrendContext, type TrendScore, type TrendSettings, type TrendUse } from "./rules";
 import { SOURCE_SEEDS } from "./sources";
+import { safeError } from "@/lib/log/safe-error";
 
 // Reading Trends. Every query takes the studio id and filters on it. Each one is safe before the migration is run:
 // it answers as if trends were off.
@@ -181,7 +182,7 @@ export async function trendContextFor(studioId: string, projectId: string | null
     const themes = (await themesOf(studioId, [brief.id])).map(toScoring);
     return buildTrendContext({ ready: true, settings, projectMode, use, brief, themes });
   } catch (error) {
-    if (!isMissingTable(error)) console.error("Reading trends failed", error instanceof Error ? error.message : error);
+    if (!isMissingTable(error)) console.error("Reading trends failed", safeError(error));
     return null;
   }
 }

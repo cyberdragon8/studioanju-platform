@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight, CircleCheck, CircleDashed, Clock, CreditCard, Landmark, Percent, Plug } from "lucide-react";
-import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountingForms, CardAccountForm, CopyValue, FinanceSettingsForm, MappingForm } from "@/components/accounting/settings-forms";
@@ -10,6 +9,7 @@ import { Explain } from "@/components/section/explain";
 import { SettingsCard } from "@/components/settings/kit";
 import { settingsHeaderLink, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { StudioTimeSettingsForm } from "@/components/time/time-forms";
+import { configuredOrigin } from "@/lib/net/app-origin";
 import { cardPaymentsEnabled, stripeTestMode, webhookConfigured } from "@/lib/payments/stripe";
 import { requirePermission } from "@/lib/auth/session";
 import { getMarginSettings } from "@/lib/finance/margin-guard";
@@ -41,12 +41,10 @@ const notices: Record<string, { text: string; good: boolean }> = {
 // The events the card payment webhook must send. Matches docs/ENVIRONMENT.md and app/api/webhooks/stripe.
 const stripeEvents = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.expired"];
 
-// The address of the app as this visitor reached it, so the addresses to paste into Xero and Stripe are exact.
+// The app's configured address, so the addresses to paste into Xero and Stripe are exact and cannot be steered by
+// the request.
 async function currentOrigin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const protocol = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${protocol}://${host}`;
+  return configuredOrigin();
 }
 
 // The page is a guided setup: four steps in a bar, and one panel under it for the chosen step (?step=). With no

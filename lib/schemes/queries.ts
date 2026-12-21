@@ -12,6 +12,7 @@ import { matchSpots, type Spot } from "./item-labels";
 import { schemeItems, type SchemeItem } from "./scheme-items";
 import type { MixPiece, SupplierFacts } from "./supplier-mix";
 import { schemeTrendNotesFor } from "@/lib/trends/queries";
+import { safeError } from "@/lib/log/safe-error";
 
 // What the scheme screens show. Every query is scoped to the studio.
 
@@ -257,7 +258,7 @@ async function renderPieces(studioId: string, renderIds: string[]): Promise<Map<
       .where(and(eq(projectPictures.studioId, studioId), eq(projectPictures.source, "render"), eq(projectPictures.status, "ready"), inArray(projectPictures.sourceId, renderIds)));
     return new Map(rows.map((r) => [r.sourceId, (r.understanding?.pieces ?? []).map((p) => ({ type: p.type, position: p.position }))]));
   } catch (error) {
-    console.error("Reading render descriptions failed", error instanceof Error ? error.message : error);
+    console.error("Reading render descriptions failed", safeError(error));
     return new Map();
   }
 }

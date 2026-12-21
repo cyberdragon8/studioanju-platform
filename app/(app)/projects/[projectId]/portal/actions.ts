@@ -13,6 +13,7 @@ import { emailPortalWelcome, invitePreviewFor } from "@/lib/portal/access";
 import { projectAccessFor } from "@/lib/portal/logins";
 import { canGiveProjectAccess } from "@/lib/portal/status";
 import { appOrigin } from "@/lib/presentations/notify";
+import { safeError } from "@/lib/log/safe-error";
 
 // The Portal page's email actions: the live preview of the invite, Send Me a Test and Resend Invite. For anyone
 // who runs projects. Signing a client out and removing passkeys are for studio admins, in settings/team/client-actions.
@@ -47,7 +48,7 @@ export async function sendPortalInviteTest(projectId: string, name: string) {
   try {
     await sendEmail({ kind: "portal_invite", studioId: ctx.studio.id, to: ctx.user.email, fromName: ctx.studio.name, triggeredBy: ctx.user.id, reason: "You are receiving this test because you asked to see the email your client gets.", ...built });
   } catch (error) {
-    console.error("Portal invite test failed", error);
+    console.error("Portal invite test failed", safeError(error));
     return fail("The test could not be sent just now. Try again in a moment.");
   }
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "portal.invite_test_sent", targetType: "project", targetId: project.id, meta: { to: ctx.user.email } });

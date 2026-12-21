@@ -16,6 +16,7 @@ import { conversionIds, derivedId, projectFromAgreement } from "./convert";
 import { feeBreakdown } from "./fees";
 import { getAgreement, type Agreement } from "./queries";
 import { agreementPlainText, renderAgreement } from "./render";
+import { safeError } from "@/lib/log/safe-error";
 
 // Turns a signed agreement into a client and a project in one step:
 //   the client (matched by email, or new), the project with its rooms, budget and brief, the signed agreement
@@ -187,7 +188,7 @@ async function convert(studioId: string, source: Source, options: { actorUserId:
   try {
     await ensureProjectSchedule(studioId, projectId, { userId: options.actorUserId, fillDates: created });
   } catch (error) {
-    console.error("Planning the converted project failed", error instanceof Error ? error.message : error);
+    console.error("Planning the converted project failed", safeError(error));
   }
   return { projectId, projectName, clientId, created, portal, portalEmail: portal === "invited" ? email : null, invoiceId, documentId: ids.document };
 }

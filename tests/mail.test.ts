@@ -130,7 +130,7 @@ describe("inbound routing order", () => {
   });
 
   it("then a sender known on exactly one active project", async () => {
-    expect(await routeInbound({ ...base, inReplyTo: null, subject: "Hello" }, domains, lookups())).toMatchObject({ via: "sender", projectId: "project-9" });
+    expect(await routeInbound({ ...base, inReplyTo: null, subject: "Hello", senderVerified: true }, domains, lookups())).toMatchObject({ via: "sender", projectId: "project-9" });
     expect(await routeInbound({ ...base, inReplyTo: null, subject: "Hello", from: "busy@example.com" }, domains, lookups())).toMatchObject({ via: "sorting" });
   });
 

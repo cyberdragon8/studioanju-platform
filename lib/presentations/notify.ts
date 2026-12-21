@@ -1,18 +1,16 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { presentations, projectMembers, projects, users } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email";
 import { clientActivityNoticeEmail, presentationEmail } from "@/lib/email/templates";
+import { configuredOrigin } from "@/lib/net/app-origin";
 import { sendSms } from "@/lib/sms";
+import { safeError } from "@/lib/log/safe-error";
 
-// The address of the app as the current visitor reached it, so links in messages point back to the same place.
+// The address links in messages point to. Always the configured address, never one taken from the request.
 export async function appOrigin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const protocol = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${protocol}://${host}`;
+  return configuredOrigin();
 }
 
 
@@ -44,7 +42,7 @@ export async function notifyClients(input: { studioId: string; studioName: strin
       });
       if (result.ok) sent++;
     } catch (error) {
-      console.error("Client notice email failed", error);
+      console.error("Client notice email failed", safeError(error));
     }
     await sendSms({
       kind: input.reminder ? "presentation_reminder" : "presentation_ready",
@@ -78,6 +76,6 @@ export async function notifyDesigner(input: { presentationId: string; viewerName
       ...clientActivityNoticeEmail({ viewerName: input.viewerName, what: input.what, detail: input.detail, title: row.title, projectName: row.projectName, link }),
     });
   } catch (error) {
-    console.error("Designer notice failed", error);
+    console.error("Designer notice failed", safeError(error));
   }
 }

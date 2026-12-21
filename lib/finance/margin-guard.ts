@@ -10,6 +10,7 @@ import type { SellPolicy } from "@/lib/selection/figures";
 import { scheduleMarginLines, type MarginAdjust } from "@/lib/selection/margin-lines";
 import { loadSchedule } from "@/lib/selection/queries";
 import { marginAckSchema } from "@/lib/validation/cashflow";
+import { safeError } from "@/lib/log/safe-error";
 
 // The server side of the margin guardrails. Every action that commits prices to a client calls marginGate before
 // it does anything. Margin and trade cost never leave the studio: the warning is only ever returned to a person
@@ -23,7 +24,7 @@ export async function getMarginSettings(studioId: string): Promise<MarginSetting
     return marginSettingsFrom(row);
   } catch (error) {
     // Until the settings can be read, the default applies: warn below each project's target, never block.
-    console.error("Reading margin settings failed", error instanceof Error ? error.message : error);
+    console.error("Reading margin settings failed", safeError(error));
     return marginSettingsFrom(null);
   }
 }

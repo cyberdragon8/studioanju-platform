@@ -7,6 +7,7 @@ import { againstBudget, type SellPolicy } from "@/lib/selection/figures";
 import { alertEffect, alertsForChange, type AlertEffect, type AlertKind, type AlertStatus } from "./alerts";
 import { findSubstitutes, type SimilarResult } from "./find-similar";
 import { productImageSrc } from "@/lib/catalogue/picture-address";
+import { safeError } from "@/lib/log/safe-error";
 
 // Price and stock alerts. An import calls raiseAlerts once it has saved its changes. Every query is limited to the studio.
 
@@ -106,7 +107,7 @@ export async function raiseAlertsSafely(studioId: string, supplierId: string, si
   try {
     return await raiseAlerts(studioId, supplierId, since);
   } catch (error) {
-    console.error("Raising price and stock alerts failed", error instanceof Error ? error.message : error);
+    console.error("Raising price and stock alerts failed", safeError(error));
     return 0;
   }
 }
@@ -227,7 +228,7 @@ export async function listAlerts(studioId: string, options: { projectId?: string
         try {
           view.substitutes = await findSubstitutes(studioId, { productId: row.product.id, priceCents: row.alert.oldRetailCents ?? row.variant.retailCents, widthMm: row.product.widthMm, depthMm: row.product.depthMm, heightMm: row.product.heightMm });
         } catch (error) {
-          console.error("Finding substitutes failed", error instanceof Error ? error.message : error);
+          console.error("Finding substitutes failed", safeError(error));
         }
       }),
     );

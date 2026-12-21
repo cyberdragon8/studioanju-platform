@@ -12,6 +12,7 @@ import { shopPicture } from "@/lib/pictures/shop";
 import { loadPictureRef } from "@/lib/pictures/sources";
 import { getProject, listRooms } from "@/lib/projects/queries";
 import { readPrivateFile } from "@/lib/storage";
+import { safeError } from "@/lib/log/safe-error";
 
 // Studio side actions on any project picture: Shop This Photo and Use as Inspiration. Team members who manage
 // projects only, and only for a picture of a project in their own studio.
@@ -36,7 +37,7 @@ export async function shopThisPhoto(projectId: string, source: string, id: strin
   try {
     return await shopPicture(s.ctx.studio.id, projectId, s.ref.source, s.ref.sourceId);
   } catch (error) {
-    console.error("Shop This Photo failed", error instanceof Error ? error.message : error);
+    console.error("Shop This Photo failed", safeError(error));
     return fail("Matching products could not be found just now. Try again in a moment.");
   }
 }
@@ -58,7 +59,7 @@ export async function pictureToInspiration(projectId: string, source: string, id
     await jobs.analyseImages(s.ctx.studio.id, projectId);
     return { ok: true as const, already: false };
   } catch (error) {
-    if (!(error instanceof NotAnImageError)) console.error("Could not copy a picture to Inspiration", error);
+    if (!(error instanceof NotAnImageError)) console.error("Could not copy a picture to Inspiration", safeError(error));
     return fail("That picture could not be added to Inspiration. Try again.");
   }
 }

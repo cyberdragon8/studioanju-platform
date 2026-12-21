@@ -6,6 +6,7 @@ import { ensureInspirationVectors } from "@/lib/catalogue/inspiration-match";
 import { db } from "@/lib/db";
 import { inspirationItems } from "@/lib/db/schema";
 import { readPrivateFile } from "@/lib/storage";
+import { safeError } from "@/lib/log/safe-error";
 
 export async function analyseItem(studioId: string, itemId: string) {
   const where = and(eq(inspirationItems.studioId, studioId), eq(inspirationItems.id, itemId));
@@ -19,7 +20,7 @@ export async function analyseItem(studioId: string, itemId: string) {
     // Its picture vector, so it can be matched to products picture to picture. Never fails the analysis.
     await ensureInspirationVectors(studioId, [itemId]);
   } catch (error) {
-    console.error("Image analysis failed", itemId, error);
+    console.error("Image analysis failed", itemId, safeError(error));
     await db.update(inspirationItems).set({ status: "failed" }).where(where);
   }
 }

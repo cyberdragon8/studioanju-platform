@@ -2,8 +2,10 @@
 //   1. a thread token in a To or Cc address (including the older orders+token supplier address),
 //   2. the In-Reply-To and References message ids,
 //   3. a project address such as ad-0042@ it was sent or copied to, then the [AD-0042] code in the subject,
-//   4. the sender, when they are a known client, supplier or trade contact on exactly one active project,
-//   5. otherwise Needs Sorting, for a person to file.
+//   4. the sender, when they are a known client, supplier or trade contact on exactly one active project, and the
+//      sender's domain vouched for the From address (see authentication.ts),
+//   5. otherwise Needs Sorting, for a person to file. Mail that would have been filed by a sender who could not be
+//      confirmed is marked, so the person sorting it is warned.
 // Mail that cannot be tied to any studio is ignored. The database lookups are passed in, so this file stays pure.
 
 import { parseInboundAddress, parseMailbox, parseMessageIds } from "./address";
@@ -24,6 +26,8 @@ export type RouteDecision =
       projectId?: string;
       /** The mail came in through a project or studio address, so it may be a BCC or a forward from the studio. */
       viaStudioAddress: boolean;
+      /** The From address matched a known contact but could not be confirmed, so it was not used to file the mail. */
+      senderUnverified?: true;
     };
 
 export type RouteLookups = {
@@ -38,8 +42,12 @@ export type RouteLookups = {
   projectsForSender(studioId: string, email: string): Promise<string[]>;
 };
 
-/** `to` should include every address the provider says it was received for, so a blind copy is seen. */
-export type InboundEnvelope = { from: string; to: string[]; cc: string[]; subject: string; inReplyTo?: string | null; references?: string | null };
+/**
+ * `to` should include every address the provider says it was received for, so a blind copy is seen.
+ * `senderVerified` is true only when the From address passed the checks in authentication.ts. Left out, the
+ * sender is treated as unconfirmed.
+ */
+export type InboundEnvelope = { from: string; to: string[]; cc: string[]; subject: string; inReplyTo?: string | null; references?: string | null; senderVerified?: boolean };
 
 export async function routeInbound(mail: InboundEnvelope, domains: { shared: string | null; own: string[] }, lookups: RouteLookups): Promise<RouteDecision> {
   const targets = [...mail.to, ...mail.cc].map((a) => parseInboundAddress(a, domains)).filter((t) => t !== null);
@@ -92,11 +100,15 @@ export async function routeInbound(mail: InboundEnvelope, domains: { shared: str
     if (projectId) return { studioId, via: "subject", projectId, viaStudioAddress };
   }
 
-  // 4. A sender the studio knows on exactly one active project.
+  // 4. A sender the studio knows on exactly one active project, when the From address could be confirmed. A From
+  // address is easy to forge, so an unconfirmed one goes to a person with a warning instead.
   const sender = parseMailbox(mail.from);
   if (sender) {
     const projects = [...new Set(await lookups.projectsForSender(studioId, sender.email))];
-    if (projects.length === 1) return { studioId, via: "sender", projectId: projects[0], viaStudioAddress };
+    if (projects.length === 1) {
+      if (mail.senderVerified === true) return { studioId, via: "sender", projectId: projects[0], viaStudioAddress };
+      return { studioId, via: "sorting", viaStudioAddress, senderUnverified: true };
+    }
   }
 
   // 5. A person files it.

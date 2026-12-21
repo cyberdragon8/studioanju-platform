@@ -16,6 +16,7 @@ import { searchKnowledge } from "@/lib/knowledge/retrieve";
 import { ASK_ACTION } from "@/lib/reports/ai";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { todayInBrisbane } from "@/lib/selection/lead-time";
+import { safeError } from "@/lib/log/safe-error";
 
 // The studio assistant, from the Cmd K panel. Studio users ask about anything the studio has recorded and the
 // answer streams back. Before the model answers, the studio's knowledge index is searched (by meaning and by
@@ -88,16 +89,16 @@ export async function POST(request: Request) {
   }
 
   // Counted for the AI Usage report: who asked, and when. The question itself is not kept here.
-  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: ASK_ACTION }).catch((error) => console.error("Counting an assistant question failed", error));
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: ASK_ACTION }).catch((error) => console.error("Counting an assistant question failed", safeError(error)));
 
   const owner = { studioId: ctx.studio.id, userId: ctx.user.id };
   const chatId = parsed.data.id;
   const onEnd = async ({ messages: all, isAborted }: { messages: AskUIMessage[]; isAborted: boolean }) => {
     if (!chatId || isAborted) return;
-    await saveConversation(owner, chatId, all).catch((error) => console.error("Saving an assistant conversation failed", error instanceof Error ? error.message : error));
+    await saveConversation(owner, chatId, all).catch((error) => console.error("Saving an assistant conversation failed", safeError(error)));
   };
   const onError = (error: unknown) => {
-    console.error("The assistant failed", error instanceof Error ? error.message : error);
+    console.error("The assistant failed", safeError(error));
     return "The assistant could not answer just now. Try again in a moment.";
   };
 

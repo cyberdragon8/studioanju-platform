@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { floorPlans, planVersions } from "@/lib/db/schema";
 import { readPrivateFile } from "@/lib/storage";
 import { geometryFromExtraction } from "./from-extraction";
+import { safeError } from "@/lib/log/safe-error";
 
 // Every query takes the studio id and filters on it.
 
@@ -44,7 +45,7 @@ export async function runPlanExtraction(studioId: string, planId: string) {
     }
     await db.update(floorPlans).set({ geometry, status: "draft", scaleConfirmed: scaleKnown ? "from_plan" : "no", error: null, updatedAt: new Date() }).where(where);
   } catch (error) {
-    console.error("Plan extraction failed", planId, error);
+    console.error("Plan extraction failed", planId, safeError(error));
     await db.update(floorPlans).set({ status: "failed", error: "The plan could not be read. Try again, or draw the plan yourself." }).where(where);
   }
 }

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { inspirationItems, productKnowledge, products, productVariants, slotOptions } from "@/lib/db/schema";
 import type { SignalGroup } from "@/lib/db/schema/trends";
 import { countSignals, emptyGroup, type SignalRow } from "./signal-counts";
+import { safeError } from "@/lib/log/safe-error";
 
 // The studio's own signals for a Trend Brief, all from its own records:
 // - new arrivals in its catalogue in the last 60 days, by style, material and colour family, from each product's
@@ -96,7 +97,7 @@ export type StudioSignals = { catalogue: SignalGroup; chosen: SignalGroup; inspi
 export async function studioSignals(studioId: string, now = new Date()): Promise<StudioSignals> {
   const safe = (p: Promise<SignalGroup>) =>
     p.catch((error) => {
-      console.error("A trend signal could not be read", error instanceof Error ? error.message : error);
+      console.error("A trend signal could not be read", safeError(error));
       return emptyGroup();
     });
   const [catalogue, chosen, inspiration, pinterest] = await Promise.all([safe(catalogueSignals(studioId, now)), safe(chosenSignals(studioId, now)), safe(inspirationSignals(studioId, false, now)), safe(inspirationSignals(studioId, true, now))]);

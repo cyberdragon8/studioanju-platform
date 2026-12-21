@@ -9,6 +9,7 @@ import { allowedByRobots, fetchSupplierPage, loadRobots } from "@/lib/scraping/s
 import { galleriesReady, syncGalleries } from "./gallery";
 import type { FeedPageResult, PagesBatchResult } from "./gallery-backfill-driver";
 import { isTurnedAway, looksLikeChallenge, OWN_HOST_GAP_MS } from "./picture-pace";
+import { safeError } from "@/lib/log/safe-error";
 
 // The work behind Get All Pictures (gallery-backfill-driver.ts has the order and stopping rules). Imports skip
 // products that have not changed, so without this the products already in the catalogue would never get their
@@ -160,7 +161,7 @@ export async function galleryOverview(studioId: string, supplierId: string): Pro
     ]);
     return { products: Number(all?.n ?? 0), read: Number(lists?.read ?? 0), withPictures: Number(lists?.withPictures ?? 0), pictures: Number(stored?.n ?? 0) };
   } catch (error) {
-    console.error("Gallery figures could not be read", error);
+    console.error("Gallery figures could not be read", safeError(error));
     return null;
   }
 }

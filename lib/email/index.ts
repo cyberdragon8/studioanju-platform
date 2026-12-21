@@ -9,6 +9,7 @@ import { finishLog, startLog, type Related } from "./log";
 import { decideFor } from "./preferences";
 import type { SkipReason } from "./rules";
 import { unsubscribeHeaders, unsubscribeToken, unsubscribeUrls } from "./unsubscribe-token";
+import { safeError } from "@/lib/log/safe-error";
 
 export type { MessageKindId } from "./kinds";
 export { canSend } from "./preferences";
@@ -132,7 +133,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     // Loaded on demand: project mail itself sends through this file.
     await import("@/lib/mail/platform-log")
       .then(({ logPlatformEmail }) => logPlatformEmail({ studioId: input.project!.studioId, projectId: input.project!.projectId, to, subject: input.subject, text: input.text, providerId: id }))
-      .catch((error: Error) => console.error("Recording a project email failed", error.message));
+      .catch((error: Error) => console.error("Recording a project email failed", safeError(error)));
   }
   return { ok: true, logId, id };
 }

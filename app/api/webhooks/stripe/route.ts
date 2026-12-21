@@ -3,6 +3,7 @@ import { checkoutFromEvent, completeCheckout } from "@/lib/payments/complete";
 import { notifyCardPayment } from "@/lib/payments/notify";
 import { cardPaymentsEnabled, markCheckoutExpired, paymentStore, recordFee, verifyStripeEvent } from "@/lib/payments/stripe";
 import { recordCardPayment } from "@/lib/xero/sync";
+import { safeError } from "@/lib/log/safe-error";
 
 // Stripe calls this when a checkout is paid or closes. The signature is checked against STRIPE_WEBHOOK_SECRET,
 // so nobody else can mark an invoice paid. A repeated notice is recognised and changes nothing. The answer is
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
   if (result.outcome === "recorded") {
     after(async () => {
       await recordFee(result.paymentId, checkout.paymentIntentId);
-      await recordCardPayment(checkout.studioId, result.paymentId).catch((error) => console.error("Recording a card payment in Xero failed", error));
+      await recordCardPayment(checkout.studioId, result.paymentId).catch((error) => console.error("Recording a card payment in Xero failed", safeError(error)));
       await notifyCardPayment(checkout.studioId, result.paymentId);
     });
   }

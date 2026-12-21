@@ -6,6 +6,7 @@ import { extractBrief, type BriefSource } from "@/lib/ai/extract-brief";
 import { db } from "@/lib/db";
 import { documents } from "@/lib/db/schema";
 import { readPrivateFile } from "@/lib/storage";
+import { safeError } from "@/lib/log/safe-error";
 
 const MAX_TEXT = 200_000;
 
@@ -40,7 +41,7 @@ export async function runExtraction(studioId: string, documentId: string) {
     // The document's text can now be found by the assistant.
     await reindexNow(studioId, { type: "document", id: documentId });
   } catch (error) {
-    console.error("Document extraction failed", error);
+    console.error("Document extraction failed", safeError(error));
     const message = error instanceof UserFacingError ? error.message : "We could not read this document. You can try again, or enter the details by hand.";
     await db.update(documents).set({ status: "failed", error: message }).where(where);
   }

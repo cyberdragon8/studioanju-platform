@@ -4,6 +4,7 @@ import { start } from "workflow/api";
 import { HookConflictError } from "workflow/errors";
 import { ingestProductsWorkflow } from "@/workflows/ingest";
 import { ingestToken, type IngestScope } from "./ingest-plan";
+import { safeError } from "@/lib/log/safe-error";
 
 export type QueueResult = "queued" | "running" | "inline" | "failed";
 
@@ -20,7 +21,7 @@ export async function queueIngest(studioId: string, scope: IngestScope): Promise
     return "queued";
   } catch (error) {
     if (HookConflictError.is(error)) return "running";
-    console.error("Ingest could not be queued, running it after the response", error);
+    console.error("Ingest could not be queued, running it after the response", safeError(error));
     try {
       after(() => ingestProductsWorkflow(studioId, scope).catch((inner) => console.error("Ingest failed", inner)));
       return "inline";
@@ -36,7 +37,7 @@ export async function queueIngest(studioId: string, scope: IngestScope): Promise
  */
 export async function ingestAfterResponse(studioId: string, scope: IngestScope): Promise<void> {
   try {
-    after(() => queueIngest(studioId, scope).catch((error) => console.error("Ingest could not be queued", error)));
+    after(() => queueIngest(studioId, scope).catch((error) => console.error("Ingest could not be queued", safeError(error))));
   } catch {
     await queueIngest(studioId, scope);
   }

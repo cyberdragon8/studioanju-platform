@@ -6,6 +6,7 @@ import { productImages, products } from "@/lib/db/schema";
 import { readPrivateFile } from "@/lib/storage";
 import { galleryMissingVariants } from "./ingest-plan";
 import { makeVariants, variantPathname } from "./picture-variants";
+import { safeError } from "@/lib/log/safe-error";
 
 // Making and storing the small copies of catalogue pictures (see picture-variants.ts), and the ingest step that
 // makes them for pictures stored before they existed. Making them never stops a picture being stored: if they
@@ -32,7 +33,7 @@ export async function tryStoreVariants(studioId: string, bytes: Buffer): Promise
   try {
     return await storeVariants(studioId, bytes);
   } catch (error) {
-    console.warn("Making small picture copies failed", error instanceof Error ? error.message : error);
+    console.warn("Making small picture copies failed", safeError(error));
     return null;
   }
 }
@@ -121,7 +122,7 @@ export async function makeVariantsWhere(studioId: string, where: SQL, limit: num
         busy = true;
         return "busy";
       }
-      console.warn("Making picture copies failed; tried again in a week", { pathname, error: error instanceof Error ? error.message : String(error) });
+      console.warn("Making picture copies failed; tried again in a week", { pathname, error: safeError(error) });
       return null;
     }
   };

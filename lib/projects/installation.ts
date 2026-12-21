@@ -3,6 +3,7 @@ import { cache } from "react";
 import { loadReceiving } from "@/lib/deliveries/queries";
 import { rollUp } from "@/lib/deliveries/receiving";
 import { todayInBrisbane } from "@/lib/xero/drafts";
+import { safeError } from "@/lib/log/safe-error";
 
 // Installation is the one step that is never saved: a project in Ordering shows as Installation once everything on
 // order has arrived. These work that out, so every screen that shows a project's step agrees with its Overview.
@@ -14,7 +15,7 @@ export const deliveriesComplete = cache(async (studioId: string, projectId: stri
     const lines = await loadReceiving(studioId, todayInBrisbane(), projectId);
     return rollUp(lines.map((l) => l.progress)).complete;
   } catch (error) {
-    console.error("Reading deliveries for the project step failed", error instanceof Error ? error.message : error);
+    console.error("Reading deliveries for the project step failed", safeError(error));
     return false;
   }
 });
@@ -27,7 +28,7 @@ export const projectsWithDeliveriesIn = cache(async (studioId: string): Promise<
     for (const line of lines) byProject.set(line.projectId, [...(byProject.get(line.projectId) ?? []), line.progress]);
     return new Set([...byProject].filter(([, progress]) => rollUp(progress).complete).map(([id]) => id));
   } catch (error) {
-    console.error("Reading deliveries for project steps failed", error instanceof Error ? error.message : error);
+    console.error("Reading deliveries for project steps failed", safeError(error));
     return new Set();
   }
 });

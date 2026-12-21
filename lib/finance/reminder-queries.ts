@@ -31,6 +31,7 @@ import {
   type ReminderSettings,
   type ReminderStep,
 } from "./reminders";
+import { safeError } from "@/lib/log/safe-error";
 
 // Every query takes the studio id and filters on it. Reminders go to clients and never mention trade cost or margin.
 
@@ -41,7 +42,7 @@ export async function getReminderSettings(studioId: string): Promise<ReminderSet
     return { enabled: row.enabled, steps: reminderStepsFrom(row.steps), copyTo: Array.isArray(row.copyTo) ? row.copyTo.filter((e) => typeof e === "string") : [], bankDetails: row.bankDetails ?? "", saved: true };
   } catch (error) {
     // Reminders stay off if the settings cannot be read.
-    console.error("Reading reminder settings failed", error instanceof Error ? error.message : error);
+    console.error("Reading reminder settings failed", safeError(error));
     return defaultReminderSettings;
   }
 }
@@ -168,7 +169,7 @@ export async function deliverReminder(input: { studioId: string; invoiceId: stri
       html,
       fromName: input.studioName,
       reason: `You are receiving this because ${input.studioName} sends a copy of each payment reminder to this address.`,
-    }).catch((error) => console.error("Sending a copy of a payment reminder failed", error instanceof Error ? error.message : error));
+    }).catch((error) => console.error("Sending a copy of a payment reminder failed", safeError(error)));
   }
   return { ok: true };
 }
@@ -217,7 +218,7 @@ export async function sendReminder(input: { studioId: string; studioName: string
     return { ok: false, reason: `${skipLabels[why]}. The client's email choices are on their client page.`, skipped: why };
   }
   await db.update(invoiceReminders).set({ status: "sent" }).where(and(eq(invoiceReminders.studioId, studioId), eq(invoiceReminders.id, claim.id)));
-  await audit({ studioId, userId: input.userId ?? null, action: "invoice.reminder_sent", targetType: "invoice", targetId: candidate.invoice.id, meta: { projectId: candidate.invoice.projectId, sequence: input.sequence, step: step.key, manual: Boolean(input.manual) } }).catch((error) => console.error("Recording a reminder failed", error));
+  await audit({ studioId, userId: input.userId ?? null, action: "invoice.reminder_sent", targetType: "invoice", targetId: candidate.invoice.id, meta: { projectId: candidate.invoice.projectId, sequence: input.sequence, step: step.key, manual: Boolean(input.manual) } }).catch((error) => console.error("Recording a reminder failed", safeError(error)));
   return { ok: true, sequence: input.sequence };
 }
 
@@ -311,7 +312,7 @@ export async function reminderInboxItems(studioId: string, limit: number, now: D
     }));
   } catch (error) {
     // The rest of the inbox still loads.
-    console.error("Reminder inbox items failed", error instanceof Error ? error.message : error);
+    console.error("Reminder inbox items failed", safeError(error));
     return [];
   }
 }

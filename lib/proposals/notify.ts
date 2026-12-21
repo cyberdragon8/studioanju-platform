@@ -5,6 +5,7 @@ import { users } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email";
 import { agreementOutcomeEmail, agreementRequestEmail } from "@/lib/email/templates";
 import type { Conversion } from "./conversion";
+import { safeError } from "@/lib/log/safe-error";
 
 // Emails for interior design agreements. A failed email never undoes the action that sent it.
 
@@ -36,7 +37,7 @@ export async function emailAgreementRequest(input: {
     });
     return result.ok;
   } catch (error) {
-    console.error("Agreement email failed", error);
+    console.error("Agreement email failed", safeError(error));
     return false;
   }
 }
@@ -68,6 +69,6 @@ export async function notifyStudioOfAgreement(input: {
       ...agreementOutcomeEmail({ signerName: input.signerName, clientName: input.clientName, title: input.title, outcome: input.outcome, reason: input.reason, link, conversion: c }),
     });
   } catch (error) {
-    console.error("Agreement notice failed", error);
+    console.error("Agreement notice failed", safeError(error));
   }
 }

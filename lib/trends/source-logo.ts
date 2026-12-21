@@ -12,6 +12,7 @@ import { BOT_USER_AGENT } from "@/lib/net/user-agent";
 import { backgroundFor, pngsFromIco, sanitiseSvg } from "@/lib/suppliers/logo-parse";
 import { trendsReady } from "./ready";
 import { bitmapFromIco, findSourceIcon, isStockIcon, sourceHomeAddresses, type IconFetcher, type IconResult } from "./source-logo-pick";
+import { safeError } from "@/lib/log/safe-error";
 
 // Each trend source's small logo: its site icon, read once from its home page (lib/trends/source-logo-pick.ts) and
 // kept as a 128px PNG in private storage. The browser only ever loads it from our own address
@@ -72,7 +73,7 @@ export async function loadSourceLogos(studioId: string): Promise<SourceLogoIndex
     }
     return index;
   } catch (error) {
-    if (!isMissingTable(error)) console.error("Reading trend source logos failed", error instanceof Error ? error.message : error);
+    if (!isMissingTable(error)) console.error("Reading trend source logos failed", safeError(error));
     return empty;
   }
 }
@@ -227,7 +228,7 @@ export async function fetchSourceLogos(studioId: string, options: { limit?: numb
       else await del(pathname).catch(() => undefined);
     }
   } catch (error) {
-    console.error("Fetching trend source logos failed", error instanceof Error ? error.message : error);
+    console.error("Fetching trend source logos failed", safeError(error));
   } finally {
     running.delete(studioId);
   }

@@ -17,6 +17,7 @@ import { fetchSourceLogos } from "./source-logo";
 import { momentumOf, monthLabel, monthOf, themeStrength, type ThemeSnapshot } from "./rules";
 import { describeCounts, themeAgreement } from "./signal-counts";
 import { studioSignals, type StudioSignals } from "./signals";
+import { safeError } from "@/lib/log/safe-error";
 
 // Making a Trend Brief: collect the month's feeds, read the studio's own signals, draft themes with the trends model,
 // work out each theme's momentum against earlier briefs, embed each theme in the look vector space, and save it as a
@@ -55,7 +56,7 @@ export async function collectForBrief(studioId: string, briefId: string) {
     await fetchSourceLogos(studioId, { budgetMs: 60_000 });
     return collected;
   } catch (error) {
-    console.error("Collecting trend feeds failed", error instanceof Error ? error.message : error);
+    console.error("Collecting trend feeds failed", safeError(error));
     return null;
   }
 }
@@ -172,7 +173,7 @@ export async function draftBrief(studioId: string, briefId: string, now = new Da
       }
     } catch (error) {
       // Themes still match on their words without a vector.
-      console.error("Embedding trend themes failed", error instanceof Error ? error.message : error);
+      console.error("Embedding trend themes failed", safeError(error));
     }
 
     const historySnapshots = previous.map((p) => p.themes);
@@ -187,7 +188,7 @@ export async function draftBrief(studioId: string, briefId: string, now = new Da
         .where(eq(trendBriefs.id, briefId)),
     ]);
   } catch (error) {
-    console.error("Making a trend brief failed", briefId, error instanceof Error ? error.message : error);
+    console.error("Making a trend brief failed", briefId, safeError(error));
     const message = error instanceof Error && error.message.startsWith("Nothing was collected") ? error.message : "The brief could not be made just now. Try again in a moment.";
     await db.update(trendBriefs).set({ status: "failed", progress: null, error: message, updatedAt: new Date() }).where(eq(trendBriefs.id, briefId));
   }

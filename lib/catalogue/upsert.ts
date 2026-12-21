@@ -14,6 +14,7 @@ import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
 import { isSharedPace, isTurnedAway, OWN_HOST_GAP_MS, paceGroup, SHARED_HOST_CONCURRENCY } from "./picture-pace";
 import { cleanText, decodeEntities } from "@/lib/scraping/entities";
 import type { ScrapedProduct } from "@/lib/scraping/types";
+import { safeError } from "@/lib/log/safe-error";
 
 /** A scraped or imported product with entities such as &#39; or &amp;ndash; in its name, description and option names decoded. */
 export function decodeProductText(p: ScrapedProduct): ScrapedProduct {
@@ -135,7 +136,7 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
     try {
       await syncGalleries(studioId, galleries, now);
     } catch (error) {
-      console.error("Saving gallery lists failed", error instanceof Error ? error.message : error);
+      console.error("Saving gallery lists failed", safeError(error));
     }
   }
   return counts;

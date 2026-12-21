@@ -33,6 +33,7 @@ import {
   stageSchema,
   type RoomInput,
 } from "@/lib/validation/projects";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const gone = (what: string) => ({ ok: false as const, formError: `That ${what} no longer exists.` });
@@ -132,7 +133,7 @@ async function planFromDates(ctx: StudioContext, projectId: string, values: { st
     await ensureProjectSchedule(ctx.studio.id, projectId, { userId: ctx.user.id, userName: ctx.user.name });
     await syncTargetMilestone(ctx.studio.id, projectId, values.targetDate, { id: ctx.user.id, name: ctx.user.name });
   } catch (error) {
-    console.error("Planning the project from its dates failed", error instanceof Error ? error.message : error);
+    console.error("Planning the project from its dates failed", safeError(error));
   }
 }
 
@@ -415,7 +416,7 @@ export async function createProposal(projectId: string, input: unknown) {
       designerNotes: parsed.data.notes,
     });
   } catch (error) {
-    console.error("Proposal generation failed", error);
+    console.error("Proposal generation failed", safeError(error));
     return { ok: false as const, formError: "The proposal could not be written just now. Try again in a moment." };
   }
 

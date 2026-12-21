@@ -9,6 +9,7 @@ import { amountDueCents, canPayByCard } from "@/lib/payments/amounts";
 import { cardPaymentsEnabled, startCheckout } from "@/lib/payments/stripe";
 import { appOrigin } from "@/lib/presentations/notify";
 import { allowRequest } from "@/lib/security/rate-limit";
+import { safeError } from "@/lib/log/safe-error";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 
@@ -44,7 +45,7 @@ export async function startCardPayment(invoiceId: unknown) {
     });
     return { ok: true as const, url };
   } catch (error) {
-    console.error("Starting a card payment failed", error);
+    console.error("Starting a card payment failed", safeError(error));
     return fail("The payment page could not be opened. Try again shortly.");
   }
 }

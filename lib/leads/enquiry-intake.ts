@@ -9,6 +9,7 @@ import { sendEnquiryAcknowledgement, sendEnquiryNotice } from "@/lib/email/enqui
 import { recordConsent } from "@/lib/email/preferences";
 import { contactConsentLabel, marketingConsentLabel, type Enquiry } from "@/lib/validation/enquiry";
 import { ENQUIRY_ACTION, enquiryLeadValues, enquiryMeta, enquiryOriginFrom, enquiryReplyTo, pickEnquiryStudio, studioSiteUrl, type EnquiryOrigin } from "./enquiry";
+import { safeError } from "@/lib/log/safe-error";
 
 // The database side of the website enquiry intake. Every statement names the studio.
 
@@ -65,7 +66,7 @@ export function enquiryConsent(enquiry: Pick<Enquiry, "marketingConsent">): { so
  */
 export async function recordEnquiryConsent(studioId: string, enquiry: Pick<Enquiry, "email" | "consent" | "marketingConsent">): Promise<void> {
   if (enquiry.consent !== true) return;
-  await recordConsent({ studioId, address: enquiry.email, ...enquiryConsent(enquiry) }).catch((error: Error) => console.error("Recording where consent came from failed", error.message));
+  await recordConsent({ studioId, address: enquiry.email, ...enquiryConsent(enquiry) }).catch((error: Error) => console.error("Recording where consent came from failed", safeError(error)));
 }
 
 /**
@@ -111,7 +112,7 @@ export async function notifyEnquiry(input: { studio: EnquiryStudio; enquiry: Enq
       }),
     ]);
   } catch (error) {
-    console.error("Enquiry emails failed", error);
+    console.error("Enquiry emails failed", safeError(error));
   }
 }
 

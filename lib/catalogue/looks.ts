@@ -9,6 +9,7 @@ import { sniffImage } from "@/lib/inspiration/image-type";
 import { readPrivateFile } from "@/lib/storage";
 import { freshSql, knowledgeReady, profileBatch } from "./knowledge";
 import { refreshProductRollups } from "./rollups";
+import { safeError } from "@/lib/log/safe-error";
 
 // Part of every import: each new or changed product has its photo looked at by AI and gets a type, colours,
 // materials, style words and a look vector. Until then it is not proposed for any room.
@@ -71,7 +72,7 @@ export async function describeLookBatch(where: SQL, limit = 40): Promise<{ tried
           looks.set(row.id, await describeProduct({ name: row.name, category: row.category, description: row.description, image: await photoOf(row) }));
         } catch (error) {
           // Left for the next run.
-          console.error("Describing a product failed", row.id, error instanceof Error ? error.message : error);
+          console.error("Describing a product failed", row.id, safeError(error));
         }
       }
     }),

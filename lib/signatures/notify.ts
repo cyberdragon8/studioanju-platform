@@ -6,6 +6,7 @@ import { sendEmail } from "@/lib/email";
 import { signingOutcomeEmail, signingRequestEmail } from "@/lib/email/templates";
 import { signableHref } from "./document";
 import type { SignatureRequest } from "./queries";
+import { safeError } from "@/lib/log/safe-error";
 
 // Emails for e-signatures. A failed email never undoes the action that sent it.
 
@@ -23,7 +24,7 @@ export async function emailSigningRequest(input: { studioId: string; requestId?:
     });
     return true;
   } catch (error) {
-    console.error("Signing request email failed", error);
+    console.error("Signing request email failed", safeError(error));
     return false;
   }
 }
@@ -43,6 +44,6 @@ export async function notifyStudioOfResponse(input: { request: SignatureRequest;
       ...signingOutcomeEmail({ signerName: input.signerName, outcome: input.outcome, title: input.request.title, reason: input.reason, link }),
     });
   } catch (error) {
-    console.error("Signature notice failed", error);
+    console.error("Signature notice failed", safeError(error));
   }
 }

@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { isImageVector, isVector, readPhoto, similarToVector } from "@/lib/sourcing/find-similar";
 import { similarFilterSchema, toSimilarFilter, toSimilarView, type SimilarView } from "@/lib/sourcing/similar-view";
+import { safeError } from "@/lib/log/safe-error";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 
@@ -41,7 +42,7 @@ export async function findSimilarToPhoto(formData: FormData): Promise<PhotoSearc
     const results = await similarToVector(ctx.studio.id, read.vector, read.source, filter.success ? toSimilarFilter(filter.data) : {}, 24, read.imageVector);
     return { ok: true, vector: read.vector, imageVector: read.imageVector, source: read.source, summary: read.summary, results: results.map(toSimilarView) };
   } catch (error) {
-    console.error("Photo search failed", error instanceof Error ? error.message : error);
+    console.error("Photo search failed", safeError(error));
     return fail("The photo could not be read just now. Try again in a moment.");
   }
 }

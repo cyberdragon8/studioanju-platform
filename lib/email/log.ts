@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { emailLog, projects, users } from "@/lib/db/schema";
 import { isKindId, type MessageKind } from "./kinds";
 import { addEvent, emailLogRetentionCutoff, isLogStatus, nextLogStatus, redactForLog, type LogEvent, type LogStatus, type SkipReason } from "./rules";
+import { safeError } from "@/lib/log/safe-error";
 
 // The Email Log: one row for every email and text message the platform tried to send, whether it went or not.
 // Writing to it never stops or undoes a message, so every function here catches its own errors.
@@ -58,7 +59,7 @@ export async function startLog(input: LogStart): Promise<string | null> {
       .returning({ id: emailLog.id });
     return row?.id ?? null;
   } catch (error) {
-    console.error("Writing the email log failed", (error as Error).message);
+    console.error("Writing the email log failed", safeError(error));
     return null;
   }
 }
@@ -75,7 +76,7 @@ export async function finishLog(logId: string | null, status: "sent" | "failed",
       .set({ status: nextLogStatus(isLogStatus(row.status) ? row.status : "queued", status), providerId: detail.providerId ?? null, error: detail.error ? detail.error.slice(0, 500) : null, events: addEvent(row.events as LogEvent[], status, now, detail.error), updatedAt: now })
       .where(eq(emailLog.id, logId));
   } catch (error) {
-    console.error("Updating the email log failed", (error as Error).message);
+    console.error("Updating the email log failed", safeError(error));
   }
 }
 
@@ -96,7 +97,7 @@ export async function recordLogDelivery(providerId: string, status: LogStatus, d
       .where(eq(emailLog.id, row.id));
     return { studioId: row.studioId, to: row.toAddresses };
   } catch (error) {
-    console.error("Recording a delivery update in the email log failed", (error as Error).message);
+    console.error("Recording a delivery update in the email log failed", safeError(error));
     return null;
   }
 }

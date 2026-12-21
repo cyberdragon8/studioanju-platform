@@ -4,6 +4,7 @@ import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { productGalleries, productImages, products } from "@/lib/db/schema";
 import { planGallerySync, unusedFiles } from "./gallery-plan";
+import { safeError } from "@/lib/log/safe-error";
 
 // Keeps each supplier product's gallery in step with what the supplier gives: the list of extra pictures is saved on
 // product_galleries, the ingest pipeline copies each picture into our storage (gallery-copy.ts), and pictures the
@@ -121,7 +122,7 @@ export async function removePictures(studioId: string, pairs: { productId: strin
     const gone = unusedFiles(candidates, used);
     if (gone.length) await del(gone);
   } catch (error) {
-    console.warn("Deleting stored copies of dropped gallery pictures failed; they are left in storage", error instanceof Error ? error.message : error);
+    console.warn("Deleting stored copies of dropped gallery pictures failed; they are left in storage", safeError(error));
   }
   return removed;
 }

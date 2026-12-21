@@ -10,6 +10,7 @@ import { agreedTextFor, describeDevice, formatSignedAt, maskIp } from "@/lib/sig
 import { latestSigned } from "@/lib/signatures/queries";
 import type { Agreement } from "./queries";
 import { renderAgreement } from "./render";
+import { safeError } from "@/lib/log/safe-error";
 
 const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Brisbane" });
 
@@ -62,6 +63,6 @@ export async function storeSignedPdf(studioId: string, agreement: Agreement, pro
       .set({ blobPathname: pathname, sizeBytes: pdf.byteLength })
       .where(and(eq(documents.studioId, studioId), eq(documents.id, documentId)));
   } catch (error) {
-    console.error("Keeping the signed agreement PDF failed", error);
+    console.error("Keeping the signed agreement PDF failed", safeError(error));
   }
 }

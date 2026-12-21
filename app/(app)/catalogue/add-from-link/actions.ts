@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import { products, suppliers } from "@/lib/db/schema";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { clipSchema, linkSchema, refreshSchema } from "@/lib/validation/clipper";
+import { safeError } from "@/lib/log/safe-error";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -35,7 +36,7 @@ export async function readLink(input: unknown) {
     read = await readProductPage(parsed.data.url);
   } catch (error) {
     if (error instanceof ClipFetchError) return { ...fail(error.message), blocked: error.code === "robots" || error.code === "refused" };
-    console.error("Reading a product link failed", error instanceof Error ? error.message : error);
+    console.error("Reading a product link failed", safeError(error));
     return { ...fail("That page could not be read. Try again, or enter the product by hand."), blocked: false };
   }
 
@@ -93,7 +94,7 @@ export async function checkSupplierPage(productId: string) {
     return { ok: true as const, changed: hasChanges(diff), diff, foreignCurrency: page.currency && page.currency !== "AUD" ? page.currency : null };
   } catch (error) {
     if (error instanceof ClipFetchError) return fail(error.message);
-    console.error("Refreshing a product failed", error instanceof Error ? error.message : error);
+    console.error("Refreshing a product failed", safeError(error));
     return fail("The supplier's page could not be read. Try again shortly.");
   }
 }

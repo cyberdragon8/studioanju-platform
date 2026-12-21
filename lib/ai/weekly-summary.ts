@@ -3,6 +3,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { factsForModel, groundContent, standardContent, type WeeklyContent, type WeeklyFacts } from "@/lib/weekly/facts";
 import { aiMocked, models } from "./models";
+import { safeError } from "@/lib/log/safe-error";
 
 const schema = z.object({
   headline: z.string().describe("One line of at most twelve words on how the week went for this project"),
@@ -39,7 +40,7 @@ export async function writeWeeklySummary(facts: WeeklyFacts): Promise<WeeklyCont
     });
     return groundContent(output, facts);
   } catch (error) {
-    console.error("Weekly summary wording failed, using the standard wording", error);
+    console.error("Weekly summary wording failed, using the standard wording", safeError(error));
     return standardContent(facts);
   }
 }

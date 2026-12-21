@@ -13,6 +13,7 @@ import { readPrivateFile } from "@/lib/storage";
 import { addUsage, noUsage, usageCostUsd, type KnowledgeUsage } from "./knowledge-plan";
 import { lookFromProfile, pickPictures, PROFILE_VERSION, profileColumns, profileText, type ProductProfile } from "./profile";
 import { refreshProductRollups } from "./rollups";
+import { safeError } from "@/lib/log/safe-error";
 
 // Product knowledge: each product's full profile, read from up to six of its pictures and all of its words, its look
 // vector made from that profile, and true picture vectors of its main picture and gallery. Written by the ingest
@@ -184,7 +185,7 @@ export async function profileBatch(where: SQL, limit: number, order?: SQL[]): Pr
           usage = addUsage(usage, { profileInputTokens: u.inputTokens, profileOutputTokens: u.outputTokens, pictureTokens: 0, textTokens: 0 });
           results.set(row.id, { profile, pictures });
         } catch (error) {
-          console.error("Profiling a product failed", row.id, error instanceof Error ? error.message : error);
+          console.error("Profiling a product failed", row.id, safeError(error));
         }
       }
     }),
@@ -224,7 +225,7 @@ export async function profileBatch(where: SQL, limit: number, order?: SQL[]): Pr
       picturesTried = true;
     } catch (error) {
       picturesTried = true;
-      console.error("Embedding product pictures failed", error instanceof Error ? error.message : error);
+      console.error("Embedding product pictures failed", safeError(error));
     }
   }
 

@@ -1,3 +1,4 @@
+import { cronAuthorised } from "@/lib/security/cron-auth";
 import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
@@ -16,8 +17,7 @@ import { reminderDue } from "@/lib/proposals/reminders";
 // sent to someone who has opted out or whose address bounced. That is checked before the link is replaced, so a
 // person who gets no reminder keeps the link they already have.
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+  if (!cronAuthorised(request)) return new Response("Unauthorized", { status: 401 });
 
   const now = new Date();
   const waiting = await db

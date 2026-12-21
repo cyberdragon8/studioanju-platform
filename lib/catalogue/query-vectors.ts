@@ -6,6 +6,7 @@ import { aiMocked, models } from "@/lib/ai/models";
 import { db } from "@/lib/db";
 import { searchEmbeddings } from "@/lib/db/schema";
 import { normaliseQuery } from "./search-query";
+import { safeError } from "@/lib/log/safe-error";
 
 // The vector for a search's words. Asking the embedding model takes a third of a second to a second, so every
 // vector is kept: in this server's memory for repeat searches and paging, and in the search_embeddings table so
@@ -49,7 +50,7 @@ export async function knownQueryVector(text: string): Promise<{ vector: number[]
     return { vector, from: "table" };
   } catch (error) {
     // Before the table exists, or if it cannot be read, the model is asked instead.
-    console.error("Reading a saved search vector failed", error instanceof Error ? error.message : error);
+    console.error("Reading a saved search vector failed", safeError(error));
     return null;
   }
 }
@@ -65,7 +66,7 @@ export async function embedQuery(text: string): Promise<number[] | null> {
     void saveQueryVectors([{ query: key, vector }]);
     return vector;
   } catch (error) {
-    console.error("Embedding a search failed", error instanceof Error ? error.message : error);
+    console.error("Embedding a search failed", safeError(error));
     return null;
   }
 }
@@ -84,7 +85,7 @@ export async function saveQueryVectors(rows: { query: string; vector: number[] }
       .values(rows.map((r) => ({ model: models.embedding, query: normaliseQuery(r.query), embedding: r.vector })))
       .onConflictDoNothing();
   } catch (error) {
-    console.error("Saving a search vector failed", error instanceof Error ? error.message : error);
+    console.error("Saving a search vector failed", safeError(error));
   }
 }
 
@@ -135,10 +136,10 @@ export async function pictureQueryVector(text: string): Promise<number[] | null>
       .insert(searchEmbeddings)
       .values({ model: models.imageEmbedding, query: key, embedding: vector })
       .onConflictDoNothing()
-      .catch((error: unknown) => console.error("Saving a picture search vector failed", error instanceof Error ? error.message : error));
+      .catch((error: unknown) => console.error("Saving a picture search vector failed", safeError(error)));
     return vector;
   } catch (error) {
-    console.error("Embedding a search for pictures failed", error instanceof Error ? error.message : error);
+    console.error("Embedding a search for pictures failed", safeError(error));
     return null;
   }
 }
