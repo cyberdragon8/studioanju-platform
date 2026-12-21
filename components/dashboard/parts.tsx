@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight, type LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { deltaWords, type Delta } from "@/lib/reports/figures";
@@ -22,7 +22,7 @@ export function QuietLink({ href, children, className }: { href: string; childre
 /** One block of a section. The label names the region for screen readers and tests. */
 export function DashCard({ title, label, note, action, children, guide, className, bodyClassName }: { title: string; label?: string; note?: ReactNode; action?: ReactNode; children: ReactNode; guide?: string; className?: string; bodyClassName?: string }) {
   return (
-    <section aria-label={label ?? title} data-guide={guide} className={cn("min-w-0 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
+    <section aria-label={label ?? title} data-guide={guide} className={cn("flex min-w-0 flex-col overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
       <header className="flex min-h-[3.75rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border/60 px-5 py-3 sm:px-6">
         <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-heading text-[1.4rem] leading-tight">
           {title}
@@ -30,8 +30,23 @@ export function DashCard({ title, label, note, action, children, guide, classNam
         </h2>
         {action}
       </header>
-      <div className={bodyClassName}>{children}</div>
+      <div className={cn("flex flex-1 flex-col", bodyClassName)}>{children}</div>
     </section>
+  );
+}
+
+/** The calm empty state a card shows when there is nothing to do: a tick, a short line and what will show here. */
+export function UpToDate({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-1 items-center gap-3.5 px-5 py-4 sm:px-6">
+      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sage/12 text-sage">
+        <Check className="size-4" strokeWidth={2} />
+      </span>
+      <p className="min-w-0">
+        <span className="block text-[14.5px] leading-snug font-medium text-foreground">You are up to date.</span>
+        <span className="block text-[13.5px] leading-snug text-muted-foreground">{children}</span>
+      </p>
+    </div>
   );
 }
 

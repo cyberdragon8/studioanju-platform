@@ -177,7 +177,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         panels={{
           today: (
             <div data-guide="dashboard.today" className="grid gap-5">
-              <div className={cn("grid items-start gap-5", attention && "lg:grid-cols-2")}>
+              <div className={cn("grid gap-5", attention ? "lg:grid-cols-2" : "items-start")}>
                 <NeedsYouCard items={needsYou} unread={unread} seenAt={feed.seenAt} now={now} />
                 {attention ? <NeedsAttentionCard items={attention} /> : null}
               </div>

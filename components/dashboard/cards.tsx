@@ -18,7 +18,7 @@ import { phaseFor } from "@/lib/projects/steps";
 import { accentSoft, accentSolid, phaseAccent, type Accent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/lib/validation/projects";
-import { DashCard, DashFigure, FigureRow, Quiet, QuietLink } from "./parts";
+import { DashCard, DashFigure, FigureRow, Quiet, QuietLink, UpToDate } from "./parts";
 
 // The dashboard's data cards. Each is drawn in the one card style and can sit in any section, so every tab
 // shows the full picture it needs without a second way of drawing the same thing.
@@ -62,11 +62,7 @@ export function NeedsYouCard({ items, unread, seenAt, now, max = 5 }: { items: I
             ))}
         </ul>
       ) : (
-        <p className="flex items-center gap-2.5 px-5 py-3 text-sm sm:px-6">
-          <Check aria-hidden className="size-4 shrink-0 text-sage" strokeWidth={2} />
-          <span className="font-medium">You are up to date.</span>
-          <span className="truncate text-muted-foreground">New client comments, supplier replies and finished work show here.</span>
-        </p>
+        <UpToDate>New client comments, supplier replies and finished work show here.</UpToDate>
       )}
     </DashCard>
   );
@@ -109,11 +105,7 @@ export function NeedsAttentionCard({ items, max = 6 }: { items: AttentionItem[];
           {items.length > max ? <p className="border-t border-border/60 px-5 py-2.5 text-sm text-muted-foreground sm:px-6">And {items.length - max} more in Tasks.</p> : null}
         </>
       ) : (
-        <p className="flex items-center gap-2.5 px-5 py-3 text-sm sm:px-6">
-          <Check aria-hidden className="size-4 shrink-0 text-sage" strokeWidth={2} />
-          <span className="font-medium">You are up to date.</span>
-          <span className="truncate text-muted-foreground">Nothing overdue, due today or waiting too long.</span>
-        </p>
+        <UpToDate>Nothing overdue, due today or waiting too long.</UpToDate>
       )}
     </DashCard>
   );
