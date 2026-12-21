@@ -5,8 +5,10 @@ import { notFound } from "next/navigation";
 import { areas, modulesFor } from "@/content/learn/modules";
 import type { LessonModule } from "@/content/learn/types";
 import { AllLessons, type LessonGroup } from "@/components/learn/all-lessons";
+import { LearnPath } from "@/components/learn/learn-path";
+import { captured } from "@/content/learn/manifest";
 import { LearnIcon } from "@/components/learn/icons";
-import { IconTile, LessonBar, LessonStateLabel, type LessonState } from "@/components/learn/lesson-state";
+import { IconTile, LessonStateLabel, type LessonState } from "@/components/learn/lesson-state";
 import { largeAction, largePrimary } from "@/components/projects/workspace/ui";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireContext } from "@/lib/auth/session";
@@ -79,7 +81,6 @@ function cardState(m: LessonModule, p: ModuleProgress): LessonState {
   return m.pendingCapture ? "soon" : p.state;
 }
 
-const lift = "card-link transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 motion-reduce:hover:translate-y-0";
 const chip = "inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-xs font-medium text-foreground/80";
 
 export default async function LearnPage() {
@@ -118,10 +119,14 @@ export default async function LearnPage() {
         lessons: list.length,
         steps: live.reduce((n, m) => n + m.steps.length, 0),
         minutes: live.reduce((n, m) => n + m.minutes, 0),
+        done: g.done,
+        total: g.total,
         fraction: g.fraction,
         state,
         href: target ? moduleHref(target, progress.get(target.id)!) : null,
         current: !allDone && Boolean(next && a.modules.includes(next.id)),
+        // The first picture of the area's first lesson, as a small picture on its stop.
+        shot: live[0] ? captured(live[0].steps[0].id) : undefined,
       };
     })
     .filter((a) => a.list.length > 0);
@@ -234,41 +239,7 @@ export default async function LearnPage() {
           </h2>
           <p className="text-sm text-muted-foreground">From your first lead to the last invoice, in the order you work.</p>
         </div>
-        <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {path.map((a, i) => {
-            const upNext = a.current && a.state === "new";
-            const body = (
-              <>
-                <div className="flex items-start justify-between gap-3">
-                  <IconTile tone={a.current ? "brand" : "neutral"}>
-                    <LearnIcon name={a.icon} strokeWidth={1.75} />
-                  </IconTile>
-                  <span className="text-xs font-medium text-muted-foreground tabular-nums">{i + 1}</span>
-                </div>
-                <p className="mt-3 text-[15px] font-semibold leading-snug">{a.title}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {a.lessons} {a.lessons === 1 ? "Lesson" : "Lessons"}, {a.steps} Steps, {a.minutes} Min
-                </p>
-                <LessonBar fraction={a.fraction} className="mt-3" />
-                <div className="mt-2.5">
-                  <LessonStateLabel state={a.state} label={upNext ? "Up Next" : undefined} className={cn(upNext && "text-clay")} />
-                </div>
-              </>
-            );
-            const card = cn("flex h-full flex-col rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)]", a.current ? "ring-2 ring-clay/45" : "ring-1 ring-foreground/[0.06]");
-            return (
-              <li key={a.id} className="rise" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} aria-current={a.current ? "step" : undefined}>
-                {a.href ? (
-                  <Link href={a.href} className={cn(card, lift)}>
-                    {body}
-                  </Link>
-                ) : (
-                  <div className={cn(card, "opacity-70")}>{body}</div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+        <LearnPath stops={path} />
       </section>
 
       <section aria-labelledby="modules-title" className="mt-14">
