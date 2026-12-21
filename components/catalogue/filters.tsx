@@ -93,7 +93,9 @@ export function CatalogueFilters({
   const [loaded, setCounts] = useState<FacetCounts | null>(null);
   useEffect(() => {
     let live = true;
-    facets?.then((c) => live && setCounts(c)).catch(() => undefined);
+    // A promise from the server arrives in the browser as React's own thenable, whose then() returns nothing, so it is
+    // wrapped in a real promise before chaining (chaining .catch straight onto it crashed the catalogue).
+    if (facets) Promise.resolve(facets).then((c) => { if (live) setCounts(c); }, () => undefined);
     return () => {
       live = false;
     };
