@@ -1,6 +1,7 @@
 import { cleanText } from "./entities";
 import { parseMoney } from "@/lib/pricing/money";
 import { parseDimensions } from "./dimensions";
+import { galleryUrls } from "./gallery";
 import { clip, stripHtml, type ScrapedProduct, type ScrapedVariant } from "./types";
 
 // Many shops describe each product in a schema.org "Product" block inside the page. This reads those blocks.
@@ -19,20 +20,22 @@ function collect(node: unknown, found: Node[]) {
 }
 
 // A picture can be given as an address, as an object holding one, or as a list of either. Addresses that
-// start with // or / are completed from the page's own address.
-function pictureOf(value: unknown, pageUrl: string): string | null {
+// start with // or / are completed from the page's own address. Every picture, in the order given.
+function picturesOf(value: unknown, pageUrl: string): string[] {
+  const out: string[] = [];
   for (const entry of asArray(value as unknown[])) {
     const raw = typeof entry === "string" ? entry : entry && typeof entry === "object" ? (text((entry as Node).url) ?? text((entry as Node).contentUrl)) : null;
     if (!raw?.trim()) continue;
     try {
       const resolved = new URL(raw.trim(), pageUrl);
-      if (resolved.protocol === "http:" || resolved.protocol === "https:") return resolved.toString();
+      if (resolved.protocol === "http:" || resolved.protocol === "https:") out.push(resolved.toString());
     } catch {
       // Not an address. Try the next one.
     }
   }
-  return null;
+  return out;
 }
+const pictureOf = (value: unknown, pageUrl: string): string | null => picturesOf(value, pageUrl)[0] ?? null;
 
 function offerVariant(offer: Node, fallbackId: string, index: number): ScrapedVariant {
   const price = offer.price ?? (offer.priceSpecification as Node | undefined)?.price ?? offer.lowPrice;
@@ -71,6 +74,8 @@ export function parseJsonLdProducts(html: string, pageUrl: string): ScrapedProdu
     if (!variants.length) variants.push({ externalId, sku: clip(sku, 80), name: "Standard", retailCents: null, tradeCents: null, available: true });
     // A product sold in several options often carries its pictures on the options, not on the product itself.
     const picture = pictureOf(node.image, pageUrl) ?? asArray(node.hasVariant as Node[]).map((v) => pictureOf(v.image, pageUrl)).find(Boolean) ?? null;
+    // Every picture: the product's own, then each option's, main picture first.
+    const pictures = galleryUrls([picture, ...picturesOf(node.image, pageUrl), ...asArray(node.hasVariant as Node[]).flatMap((v) => picturesOf(v.image, pageUrl))].map((u) => (u && u.length <= 1000 ? u : null)));
     let absoluteUrl: string;
     try {
       absoluteUrl = new URL(url, pageUrl).toString();
@@ -89,6 +94,7 @@ export function parseJsonLdProducts(html: string, pageUrl: string): ScrapedProdu
       description: clip(stripHtml(text(node.description)), 4000),
       url: absoluteUrl,
       imageUrl: clip(picture, 1000),
+      imageUrls: pictures,
       variants,
     });
   }

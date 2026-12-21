@@ -13,6 +13,7 @@ import { parseDimensions } from "./dimensions";
 import { fillMissingSizes } from "./sizes";
 import { stripHtml } from "./types";
 import { parseMetaProduct } from "./meta";
+import { productPagePictures } from "./page-pictures";
 import { chooseChildSitemaps, fallbackSitemaps, linkedChildren, parseSitemap, parseSitemapEntries, productLinksOnPage, productUrlsFromSitemap, sitemapCandidates, topLevelPages } from "./site";
 import { choosePagesToRead, pageChoiceText, splitUnchanged, type KnownPage, type StoredProduct } from "./differential";
 import { LoginError, signInToPortal } from "./session";
@@ -303,7 +304,9 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
           const sizes = own ? (own.sizes ?? parseDimensions(stripHtml(page.text))) : null;
           // A page with no product block that links to several pages under its own address is a range page, not a product.
           const rangePage = !own && !task.unsure && linkedChildren(page.text, url) >= MIN_LINKED_PRODUCTS;
-          found.push(...(own ? [{ ...own, url, imageUrl: own.imageUrl ?? preview, sizes, pageRead: true }] : task.unsure || rangePage ? [] : parseMetaProduct(page.text, url).map((p) => ({ ...p, pageRead: true }))));
+          // Every picture of the product: its block's, the page's own gallery and its preview pictures.
+          const pictures = own ? productPagePictures(page.text, url, own) : [];
+          found.push(...(own ? [{ ...own, url, imageUrl: own.imageUrl ?? preview, imageUrls: pictures, sizes, pageRead: true }] : task.unsure || rangePage ? [] : parseMetaProduct(page.text, url).map((p) => ({ ...p, imageUrls: productPagePictures(page.text, url, null), pageRead: true }))));
         } catch (error) {
           if (error instanceof FetchStatusError && error.status >= 500) throw error;
           await record(runId, `Skipped ${new URL(url).pathname}: ${error instanceof Error ? error.message : "could not be read"}`);

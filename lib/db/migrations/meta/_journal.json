@@ -351,6 +351,13 @@
       "when": 1797815602220,
       "tag": "0049_trend_source_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797818481943,
+      "tag": "0050_product_galleries",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import { aiMocked, models } from "@/lib/ai/models";
 import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, priceSnapshots, products, productVariants } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
+import { syncGalleries, type GalleryInput } from "./gallery";
 import { pictureBlobPath, planPictureCopies, type HeldPicture } from "./pictures";
 import { clearedProductVariants, productVariantColumns, tryStoreVariants } from "./picture-store";
 import { refreshProductRollups } from "./rollups";
@@ -50,6 +51,8 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
     ? await db.select().from(productVariants).where(and(eq(productVariants.studioId, studioId), inArray(productVariants.productId, existing.map((p) => p.id))))
     : [];
 
+  // The extra pictures each imported product came with, kept as its gallery once the products are saved.
+  const galleries: GalleryInput[] = [];
   for (const item of batch) {
     counts.seen++;
     const details = { name: item.name, brand: item.brand, category: item.category, description: item.description, url: item.url, imageUrl: item.imageUrl, ...(item.extras ?? {}) };
@@ -116,6 +119,8 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
       }
     }
     if (changed && byExternal.has(item.externalId)) counts.changed++;
+    // Only supplier imports keep a gallery list. A product added by hand or clipped keeps the pictures it was given.
+    if (source === "scrape" && item.imageUrls) galleries.push({ productId: current!.id, hero: item.imageUrl, imageUrls: item.imageUrls });
   }
 
   const touched = await db
@@ -125,6 +130,14 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
     .returning({ id: products.id });
   // Prices, codes and words the catalogue searches are stored on each product, so they are worked out again here.
   await refreshProductRollups(touched.map((r) => r.id));
+  // Gallery lists are an extra: a problem here never stops the import, and the next import or Get All Pictures tries again.
+  if (galleries.length) {
+    try {
+      await syncGalleries(studioId, galleries, now);
+    } catch (error) {
+      console.error("Saving gallery lists failed", error instanceof Error ? error.message : error);
+    }
+  }
   return counts;
 }
 

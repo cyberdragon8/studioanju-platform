@@ -9,7 +9,7 @@ const text = (q: Parameters<PgDialect["sqlToQuery"]>[0]) => dialect.sqlToQuery(q
 
 const STUDIO = "11111111-1111-4111-8111-111111111111";
 const SUPPLIER = "22222222-2222-4222-8222-222222222222";
-const none: PendingCounts = { products: 0, rollups: 0, pictures: 0, variants: 0, embeddings: 0, looks: 0 };
+const none: PendingCounts = { products: 0, rollups: 0, pictures: 0, gallery: 0, variants: 0, embeddings: 0, looks: 0 };
 
 describe("which ingest stages run", () => {
   it("skips every stage when nothing is missing", () => {
@@ -19,7 +19,7 @@ describe("which ingest stages run", () => {
 
   it("runs only the stages with work, in pipeline order", () => {
     expect(stagesToRun({ ...none, products: 5, looks: 3, pictures: 2 }, { supplierId: SUPPLIER })).toEqual(["pictures", "looks"]);
-    expect(stagesToRun({ products: 9, rollups: 1, pictures: 1, variants: 1, embeddings: 1, looks: 1 }, { supplierId: SUPPLIER })).toEqual(["rollups", "pictures", "variants", "embeddings", "looks"]);
+    expect(stagesToRun({ products: 9, rollups: 1, pictures: 1, gallery: 1, variants: 1, embeddings: 1, looks: 1 }, { supplierId: SUPPLIER })).toEqual(["rollups", "pictures", "gallery", "variants", "embeddings", "looks"]);
   });
 
   it("always works out stored figures again for products changed by hand, on the first pass only", () => {
@@ -43,7 +43,7 @@ describe("which ingest stages run", () => {
 
 // A pretend catalogue: each stage has some products waiting, and a batch takes up to its batch size.
 function fakeCatalogue(waiting: Partial<Record<IngestStage, number>>, failing: Partial<Record<IngestStage, number>> = {}) {
-  const left = { rollups: 0, pictures: 0, variants: 0, embeddings: 0, looks: 0, ...waiting };
+  const left = { rollups: 0, pictures: 0, gallery: 0, variants: 0, embeddings: 0, looks: 0, ...waiting };
   const calls: { stage: IngestStage; after: string | null }[] = [];
   let finished = 0;
   const deps = {
@@ -69,7 +69,7 @@ describe("the ingest loop", () => {
   it("works through every stage in batches until nothing is left, then finishes once", async () => {
     const c = fakeCatalogue({ pictures: 90, embeddings: 150, looks: 41 });
     const totals = await driveIngest({ supplierId: SUPPLIER }, c.deps);
-    expect(c.left).toEqual({ rollups: 0, pictures: 0, variants: 0, embeddings: 0, looks: 0 });
+    expect(c.left).toEqual({ rollups: 0, pictures: 0, gallery: 0, variants: 0, embeddings: 0, looks: 0 });
     expect(totals).toMatchObject({ pictures: 90, embeddings: 150, looks: 41 });
     expect(c.calls.map((x) => x.stage)).toEqual(["pictures", "pictures", "pictures", "embeddings", "embeddings", "looks", "looks"]);
     expect(c.finished()).toBe(1);
@@ -185,7 +185,7 @@ describe("one stage failing never stops the others", () => {
 
   it("ends a stage for the pass when a batch comes back failed", async () => {
     const calls: IngestStage[] = [];
-    const left = { products: 1, rollups: 0, pictures: 0, variants: 999, embeddings: 5, looks: 0 };
+    const left = { products: 1, rollups: 0, pictures: 0, gallery: 0, variants: 999, embeddings: 5, looks: 0 };
     await driveIngest({ supplierId: SUPPLIER }, {
       pending: async () => left,
       batch: async (stage) => {

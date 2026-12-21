@@ -9,7 +9,10 @@ import { can } from "@/lib/auth/permissions";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { catalogueRulesChanged, catalogueSuppliersChanged } from "@/lib/catalogue/cached";
 import { countPending } from "@/lib/catalogue/ingest";
+import { galleriesReady } from "@/lib/catalogue/gallery";
+import { DEFAULT_PAGE_CAP } from "@/lib/catalogue/gallery-backfill-driver";
 import { queueIngest } from "@/lib/catalogue/ingest-queue";
+import { jobs } from "@/lib/jobs/start";
 import { getScrapeConfig, getSupplier, hasActiveRun } from "@/lib/catalogue/queries";
 import { encryptSecret } from "@/lib/crypto/secret-box";
 import { db } from "@/lib/db";
@@ -229,6 +232,20 @@ export async function finishProcessing(supplierId: string) {
   const result = await queueIngest(s.ctx.studio.id, { supplierId });
   if (result === "failed") return fail("Processing could not be started. Try again in a minute.");
   await log(s.ctx, "supplier.ingest_started", supplierId, { result });
+  return { ok: true as const, alreadyRunning: result === "running" };
+}
+
+// Get All Pictures: reads the supplier's feed, or its product pages a second apart, for every picture of the products
+// already in the catalogue, then the pictures are copied in the background. One run per supplier at a time.
+export async function getAllPictures(supplierId: string) {
+  const s = await scope(supplierId);
+  if (!s) return gone;
+  if (!(await galleriesReady())) return fail("All pictures are not ready yet. Try again tomorrow.");
+  const config = await getScrapeConfig(s.ctx.studio.id, supplierId);
+  if (!config?.startUrls.length) return fail("Set up the product import first, with the supplier's shop address.");
+  if (await hasActiveRun(s.ctx.studio.id, supplierId)) return fail("An import is running. Try again when it has finished.");
+  const result = await jobs.galleryBackfill(s.ctx.studio.id, supplierId, DEFAULT_PAGE_CAP);
+  await log(s.ctx, "supplier.gallery_backfill_started", supplierId, { result });
   return { ok: true as const, alreadyRunning: result === "running" };
 }
 
