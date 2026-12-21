@@ -113,7 +113,7 @@ function SourceRow({ source }: { source: SourceView }) {
   const [noting, setNoting] = useState(false);
   return (
     <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 py-3.5 first:pt-0 last:pb-0">
-      <SourceMark name={source.name} size={32} className="mt-0.5" />
+      <SourceMark sourceId={source.id} name={source.name} size={32} className="mt-0.5" />
       <div className="flex min-w-0 items-start justify-between gap-x-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

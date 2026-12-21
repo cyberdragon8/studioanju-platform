@@ -52,23 +52,28 @@ export function sourceLogoSrc(sourceId: string, pathname: string): string {
   return `/api/trends/sources/${sourceId}/logo?v=${version}`;
 }
 
+/** The studio's stored source logos by source id, and every source's id by its name in lower case. */
+export type SourceLogoIndex = { logos: Record<string, string>; ids: Record<string, string> };
+
 /**
- * Each source's logo address, by its name in lower case, so a theme's Where It Comes From (which names sources)
- * finds the same logo as the Sources list. Empty before the migration and on any trouble: the initials show.
+ * Each source's logo address by its id, and each source's id by its name in lower case, so a mark given only a name
+ * (an older brief's Where It Comes From) still finds the same logo as the Sources list. Empty before the migration
+ * and on any trouble: the initials show.
  */
-export async function loadSourceLogos(studioId: string): Promise<Record<string, string>> {
-  if (!(await sourceLogosReady())) return {};
+export async function loadSourceLogos(studioId: string): Promise<SourceLogoIndex> {
+  const empty: SourceLogoIndex = { logos: {}, ids: {} };
+  if (!(await sourceLogosReady())) return empty;
   try {
-    const rows = await db
-      .select({ id: trendSources.id, name: trendSources.name, pathname: trendSources.logoPathname })
-      .from(trendSources)
-      .where(and(eq(trendSources.studioId, studioId), sql`${trendSources.logoPathname} is not null`));
-    const logos: Record<string, string> = {};
-    for (const r of rows) if (r.pathname) logos[r.name.trim().toLowerCase()] = sourceLogoSrc(r.id, r.pathname);
-    return logos;
+    const rows = await db.select({ id: trendSources.id, name: trendSources.name, pathname: trendSources.logoPathname }).from(trendSources).where(eq(trendSources.studioId, studioId));
+    const index: SourceLogoIndex = { logos: {}, ids: {} };
+    for (const r of rows) {
+      index.ids[r.name.trim().toLowerCase()] = r.id;
+      if (r.pathname) index.logos[r.id] = sourceLogoSrc(r.id, r.pathname);
+    }
+    return index;
   } catch (error) {
     if (!isMissingTable(error)) console.error("Reading trend source logos failed", error instanceof Error ? error.message : error);
-    return {};
+    return empty;
   }
 }
 

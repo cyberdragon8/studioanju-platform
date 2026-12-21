@@ -37,3 +37,17 @@ export function distinctSources(items: { source: string }[]): string[] {
   }
   return [...seen.values()];
 }
+
+/** The distinct sources of a theme's evidence, each with its id when known, in the order first cited. */
+export function sourceRefs(items: { source: string; sourceId?: string | null }[]): { name: string; sourceId: string | null }[] {
+  const seen = new Map<string, { name: string; sourceId: string | null }>();
+  for (const i of items) {
+    const name = i.source.trim();
+    if (!name) continue;
+    const key = i.sourceId || name.toLowerCase();
+    const known = seen.get(key) ?? [...seen.values()].find((s) => s.name.toLowerCase() === name.toLowerCase());
+    if (!known) seen.set(key, { name, sourceId: i.sourceId ?? null });
+    else if (!known.sourceId && i.sourceId) known.sourceId = i.sourceId;
+  }
+  return [...seen.values()];
+}

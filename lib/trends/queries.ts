@@ -256,6 +256,24 @@ export async function itemsSince(studioId: string, since: Date, limit = 600) {
     .limit(limit);
 }
 
+/**
+ * For a theme's evidence: each collected article's source id and date, by its link. Older briefs kept only the
+ * source's name, so the page fills these in. Empty on any trouble: the name and initials still show.
+ */
+export async function evidenceDetails(studioId: string, urls: string[]): Promise<Map<string, { sourceId: string | null; date: string | null }>> {
+  const unique = [...new Set(urls.filter(Boolean))].slice(0, 500);
+  if (!unique.length) return new Map();
+  try {
+    const rows = await db
+      .select({ url: trendItems.url, sourceId: trendItems.sourceId, publishedAt: trendItems.publishedAt })
+      .from(trendItems)
+      .where(and(eq(trendItems.studioId, studioId), eq(trendItems.kind, "feed"), inArray(trendItems.url, unique)));
+    return new Map(rows.filter((r) => r.url).map((r) => [r.url as string, { sourceId: r.sourceId, date: r.publishedAt ? r.publishedAt.toISOString().slice(0, 10) : null }]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** When the studio last collected anything, and whether a brief is being made right now. */
 export async function trendActivity(studioId: string): Promise<{ lastCollected: Date | null; making: boolean }> {
   const [[collected], [making]] = await Promise.all([
