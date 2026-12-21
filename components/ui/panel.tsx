@@ -66,8 +66,8 @@ export function PanelList({ children, className, label }: { children: ReactNode;
   );
 }
 
-export function PanelRow({ children, className, "data-guide": guide }: { children: ReactNode; className?: string; "data-guide"?: string }) {
-  return <li data-slot="panel-row" data-guide={guide} className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8", className)}>{children}</li>;
+export function PanelRow({ children, className, id, "data-guide": guide }: { children: ReactNode; className?: string; id?: string; "data-guide"?: string }) {
+  return <li id={id} data-slot="panel-row" data-guide={guide} className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8", className)}>{children}</li>;
 }
 
 /** What a block shows when it has nothing in it yet, with the next step. */

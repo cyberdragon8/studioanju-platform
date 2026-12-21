@@ -79,7 +79,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ project
         {rooms.length ? (
           <PanelList label="Room budgets">
             {rooms.map((room) => (
-              <PanelRow key={room.id} className="grid gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-center">
+              <PanelRow key={room.id} id={`room-${room.id}`} className="grid scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1rem)] gap-2 transition-colors target:bg-muted/60 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-center">
                 <span className="font-medium">{room.name}</span>
                 <BudgetBar use={budgetUse(spent(room), room.budgetCents)} />
               </PanelRow>
